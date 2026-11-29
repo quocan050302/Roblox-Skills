@@ -23,10 +23,12 @@ Resolve this skill directory (`<SKILL>`) from the path of this `SKILL.md` (typic
 
 ## Quick Preflight
 
-Before starting a production, check Blender, FFmpeg, Python runtime, cached Kokoro weights, RAM, and free disk space:
+Before starting a production, check Blender, FFmpeg, Python runtime, cached Kokoro weights, RAM, free disk space, and active unified engine identity:
 
 ```bash
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/doctor.py"
+"<SKILL>/.venv/bin/python" "<SKILL>/scripts/engine_info.py"
+"<SKILL>/.venv/bin/python" "<SKILL>/scripts/smoke.py"
 ```
 
 If `.venv` does not exist yet on a fresh machine, run `"<SKILL>/install.sh"` (uses `uv` if available, falls back to `python3 -m venv`; no paid APIs or multi-GB optional model downloads).

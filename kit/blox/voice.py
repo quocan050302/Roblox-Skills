@@ -17,6 +17,7 @@ British with b (bf_emma, bf_isabella, bm_george, bm_fable). Full list: huggingfa
 import hashlib, json, os, re, sys
 import numpy as np
 
+os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
 SR = 24000
 PAD_IN, PAD_OUT = 0.08, 0.25  # silence before each line inside its shot, and the pause after it
 
@@ -33,7 +34,7 @@ def line_audio(pipes, text, voice, speed, cache):
     lang = voice[0] if voice[0] in 'ab' else 'a'
     if lang not in pipes:
         from kokoro import KPipeline
-        pipes[lang] = KPipeline(lang_code=lang)
+        pipes[lang] = KPipeline(lang_code=lang, repo_id='hexgrad/Kokoro-82M')
     chunks, words, t = [], [], 0.0
     for r in pipes[lang](text, voice=voice, speed=speed):
         a = r.audio

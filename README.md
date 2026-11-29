@@ -1,6 +1,36 @@
-# `roblox-animation` — Global Antigravity Skill
+# `roblox-animation` — Unified Local Roblox 3D Animation Engine (Antigravity + Codex)
 
-Reusable, 100% local Roblox-style blocky 3D animation studio for **Google Antigravity**, adapted from [BetaVersionHQ/beta-version-blox-studio](https://github.com/BetaVersionHQ/beta-version-blox-studio) (MIT License).
+Reusable, 100% local Roblox-style blocky 3D animation engine supporting both **Google Antigravity** and **Codex** from a single Git repository (Single Source of Truth) via symlinked agent adapters. Adapted from [BetaVersionHQ/beta-version-blox-studio](https://github.com/BetaVersionHQ/beta-version-blox-studio) (MIT License).
+
+## Unified Symlink Architecture (Antigravity + Codex)
+
+Both AI agents execute the **exact same engine revision** (`kit/`, `scripts/`, `references/`, `examples/`) while keeping agent-specific manifests, entry points, defaults, and local Python runtimes isolated:
+
+```text
+Roblox-Skills/ (Single Source of Truth Git Repo)
+├── kit/                       # Unified Blender + Kokoro + FFmpeg engine
+├── scripts/                   # Unified runner, doctor, engine_info, smoke, inspect_scene, verify
+├── references/                # API, workflow, voice audit, Codex guides, OSS licenses
+├── examples/                  # Clean starter examples (park-wave)
+└── adapters/
+    ├── antigravity/           # Symlink target for ~/.gemini/config/skills/roblox-animation
+    │   ├── SKILL.md           # Antigravity manifest (captions OFF, branding OFF defaults)
+    │   ├── kit|scripts|...    # Relative symlinks -> ../../...
+    │   └── .venv              # Local gitignored symlink -> ~/.local/share/roblox-animation-runtime/antigravity-venv
+    └── codex/                 # Symlink target for ~/.agents/skills/roblox-animation
+        ├── SKILL.md           # Codex manifest
+        ├── agents/openai.yaml # Codex UI discovery metadata
+        ├── scripts/run.sh     # Codex wrapper (BLOX_PROCS=1, BLOX_POST_PROCS=2, captions/branding ON defaults)
+        ├── assets/studio/kit  # Relative symlink -> ../../../../kit
+        └── runtime            # Local gitignored symlink -> ~/.local/share/roblox-animation-runtime/codex-runtime
+```
+
+Check engine identity and link status at any time:
+
+```bash
+./scripts/link_agents.sh status
+python3 ./scripts/engine_info.py
+```
 
 ## Installation
 

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Environment & resource preflight check for the global roblox-animation Antigravity skill."""
+"""Unified environment, resource, license, and engine-identity preflight check
+for `roblox-animation` (Antigravity + Codex)."""
+import argparse
+import importlib.metadata as importlib_metadata
 import json
 import os
 import platform
@@ -9,8 +12,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-SKILL_DIR = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = Path(__file__).resolve().parent
+SKILL_DIR = SCRIPTS_DIR.parent
 KIT_DIR = SKILL_DIR / 'kit'
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+import engine_info
 
 
 def detect_blender():
@@ -32,6 +39,12 @@ def memory_info_gb():
     """Cross-platform accurate total & available RAM in GiB (macOS, Linux, Windows)."""
     sys_name = platform.system()
     total_gb, avail_gb = None, None
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        return vm.total / (1024 ** 3), vm.available / (1024 ** 3)
+    except Exception:
+        pass
     try:
         if sys_name == 'Darwin':
             total_b = int(subprocess.check_output(['sysctl', '-n', 'hw.memsize'], text=True).strip())
@@ -75,7 +88,6 @@ def memory_info_gb():
 
 def recommended_procs(avail_gb, total_gb, per_proc_gb=4.0, max_procs=3):
     cpu = os.cpu_count() or 2
-    # On Apple Silicon unified memory (e.g. 16 GB), cap conservatively to avoid Metal OOM / swap thrash
     cap = 2 if (platform.system() == 'Darwin' and total_gb and total_gb <= 18.0) else max_procs
     usable = (avail_gb - 2.0) if avail_gb is not None else 4.0
     return max(1, min(cap, int(usable // per_proc_gb) if usable > 0 else 1, max(1, cpu // 2)))
@@ -89,9 +101,32 @@ def check_pkg(mod):
         return f'MISSING ({e.__class__.__name__})'
 
 
+def collect_package_licenses():
+    out = []
+    for dist in importlib_metadata.distributions():
+        meta = dist.metadata
+        if not meta or not meta.get('Name'):
+            continue
+        lic = meta.get('License-Expression') or meta.get('License') or ''
+        if not lic:
+            lic = ', '.join(
+                c.split('::')[-1].strip()
+                for c in (meta.get_all('Classifier') or [])
+                if c.startswith('License ::')
+            )
+        out.append({'name': meta['Name'], 'version': dist.version, 'license': lic[:180]})
+    return sorted(out, key=lambda x: x['name'].lower())
+
+
 def main():
-    as_json = '--json' in sys.argv
+    ap = argparse.ArgumentParser(description='Unified roblox-animation environment preflight')
+    ap.add_argument('--json', action='store_true', help='Print full JSON report')
+    ap.add_argument('--write-licenses', help='Write installed Python package license inventory JSON to path')
+    args = ap.parse_args()
+
+    eng = engine_info.collect_engine_info(invoked_file=__file__)
     report = {
+        'engine': eng,
         'skill_dir': str(SKILL_DIR),
         'kit_exists': KIT_DIR.is_dir(),
         'assets_ok': (KIT_DIR / 'assets' / 'textures' / 'asphalt_02').is_dir()
@@ -134,7 +169,9 @@ def main():
         report['torch_mps'] = False
         report['torch_cuda'] = False
 
-    hf_cache = Path(os.environ.get('HF_HOME', Path.home() / '.cache' / 'huggingface')) / 'hub' / 'models--hexgrad--Kokoro-82M'
+    hf_root = Path(os.environ.get('HF_HOME', Path.home() / '.cache' / 'huggingface'))
+    hf_cache = hf_root / 'hub' / 'models--hexgrad--Kokoro-82M'
+    report['hf_home'] = str(hf_root)
     report['kokoro_cached'] = hf_cache.exists()
 
     total_gb, avail_gb = memory_info_gb()
@@ -143,6 +180,11 @@ def main():
     report['ram_available_gb'] = round(avail_gb, 2) if avail_gb is not None else None
     report['disk_free_gb'] = round(du.free / (1024 ** 3), 2)
     report['recommended_blender_procs'] = recommended_procs(avail_gb, total_gb)
+
+    if args.write_licenses:
+        lic_data = collect_package_licenses()
+        Path(args.write_licenses).write_text(json.dumps(lic_data, indent=2), encoding='utf8')
+        report['licenses_written'] = {'path': args.write_licenses, 'count': len(lic_data)}
 
     required_ok = (
         report['kit_exists']
@@ -155,15 +197,25 @@ def main():
     voice_ok = not any(str(pkgs[m]).startswith('MISSING') for m in ('kokoro', 'soundfile', 'en_core_web_sm'))
     report['status'] = 'PASS' if (required_ok and voice_ok) else ('DEGRADED_NO_VOICE' if required_ok else 'FAIL')
 
-    if as_json:
+    if args.json:
         print(json.dumps(report, indent=2))
     else:
         print(f"[doctor] Status: {report['status']}")
+        print(
+            f"[doctor] Engine: adapter={eng['agent_adapter']} branch={eng['git_branch']} "
+            f"commit={str(eng['git_commit'])[:12]} sha256={eng['engine_sha256'][:16]}"
+        )
         print(f"[doctor] OS: {report['os']} | Python: {report['python']} ({report['python_exe']})")
         print(f"[doctor] Blender: {report['blender_version']} ({report['blender']})")
         print(f"[doctor] FFmpeg: {report.get('ffmpeg_version')} | FFprobe: {bool(report['ffprobe'])}")
-        print(f"[doctor] RAM: {report['ram_available_gb']}/{report['ram_total_gb']} GiB avail | Disk free: {report['disk_free_gb']} GiB | Safe Blender workers: {report['recommended_blender_procs']}")
-        print(f"[doctor] Kokoro cached: {report['kokoro_cached']} | MPS: {report['torch_mps']} | CUDA: {report['torch_cuda']}")
+        print(
+            f"[doctor] RAM: {report['ram_available_gb']}/{report['ram_total_gb']} GiB avail | "
+            f"Disk free: {report['disk_free_gb']} GiB | Safe Blender workers: {report['recommended_blender_procs']}"
+        )
+        print(
+            f"[doctor] Kokoro cached: {report['kokoro_cached']} ({report['hf_home']}) | "
+            f"MPS: {report['torch_mps']} | CUDA: {report['torch_cuda']}"
+        )
         print(f"[doctor] Packages: {json.dumps(pkgs)}")
     sys.exit(0 if required_ok else 1)
 

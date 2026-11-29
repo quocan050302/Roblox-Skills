@@ -1,0 +1,6 @@
+interface:
+  display_name: "Roblox Animation"
+  short_description: "Local blocky 3D shorts with Blender and free voice"
+  default_prompt: "Use $roblox-animation to turn my script into a vertical animated short."
+policy:
+  allow_implicit_invocation: true

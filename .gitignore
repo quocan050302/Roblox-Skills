@@ -1,6 +1,46 @@
+# Local Python runtimes, virtualenvs, and agent-local runtime symlinks
+.venv
 .venv/
+runtime
+runtime/
+adapters/*/.venv
+adapters/*/.venv/
+adapters/*/runtime
+adapters/*/runtime/
+
+# Python caches & OS artifacts
 __pycache__/
 *.pyc
+*.pyo
 .DS_Store
+
+# Machine-local configs & secrets
 kit/config.json
+.env
+.env.*
+*.key
+*.pem
+*credentials*.json
+
+# Model weights, caches, and generated render media
+*.pth
+*.pt
+*.onnx
+*.bin
+*.safetensors
+*.mp4
+*.mov
+*.wav
+*.flac
+*.mp3
+*.blend
 *.blend1
+*.zip
+huggingface/
+cache/
+frames/
+comp/
+stills/
+out/
+voice/
+worker_logs/

@@ -16,8 +16,9 @@ Stages: shots voice compile stills render post
 
 Blender: set BLENDER to blender.exe, or put the path in kit/config.json {"blender": "..."}, or have it on PATH.
 """
-import json, math, os, shutil, subprocess, sys, time
+import json, math, os, platform, re, shutil, subprocess, sys, time
 
+os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
 KIT = os.path.dirname(os.path.abspath(__file__))
 BLOX = os.path.join(KIT, 'blox')
 FPS = 30
@@ -27,7 +28,8 @@ PER_PROC_GB, MAX_PROCS = 4.0, 3
 def blender():
     cfg = os.path.join(KIT, 'config.json')
     for p in (os.environ.get('BLENDER'), json.load(open(cfg)).get('blender') if os.path.exists(cfg) else None,
-              shutil.which('blender'), r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'):
+              shutil.which('blender'), '/Applications/Blender.app/Contents/MacOS/Blender',
+              r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'):
         if p and os.path.exists(p): return p
     sys.exit('Blender not found: set BLENDER or kit/config.json {"blender": "C:/.../blender.exe"}')
 
@@ -43,11 +45,31 @@ def sh(cmd, log=None, **kw):
 
 def free_gb():
     try:
+        import psutil
+        return psutil.virtual_memory().available / 2 ** 30
+    except Exception:
+        pass
+    try:
+        if platform.system() == 'Darwin':
+            vm = subprocess.check_output(['vm_stat'], text=True)
+            m_ps = re.search(r'page size of (\d+) bytes', vm)
+            page = int(m_ps.group(1)) if m_ps else 16384
+            pages = {}
+            for line in vm.splitlines():
+                m = re.match(r'^([^:]+):\s+(\d+)\.', line)
+                if m: pages[m.group(1).strip()] = int(m.group(2))
+            avail = sum(pages.get(k, 0) for k in ('Pages free', 'Pages inactive', 'Pages speculative', 'Pages purgeable'))
+            return (avail * page) / 2 ** 30
+        if platform.system() == 'Linux' and os.path.exists('/proc/meminfo'):
+            for line in open('/proc/meminfo', encoding='utf8'):
+                if line.startswith('MemAvailable:'):
+                    return (int(line.split()[1]) * 1024) / 2 ** 30
         import ctypes
         class M(ctypes.Structure):
             _fields_ = [('l', ctypes.c_ulong), ('m', ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in ('t', 'a', 'tp', 'ap', 'tv', 'av', 'x')]
         m = M(); m.l = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.a / 2 ** 30
-    except Exception: return 8.0
+    except Exception:
+        return 8.0
 
 
 def has_voice():
@@ -74,7 +96,10 @@ def ensure_voice():
     return False
 
 
-def procs(): return max(1, min(MAX_PROCS, int((free_gb() - 2) // PER_PROC_GB), os.cpu_count() // 2))
+def procs():
+    if os.environ.get('BLOX_PROCS'):
+        return max(1, min(MAX_PROCS, int(os.environ['BLOX_PROCS'])))
+    return max(1, min(MAX_PROCS, int((free_gb() - 2) // PER_PROC_GB), max(1, (os.cpu_count() or 2) // 2)))
 
 
 def placeholder_words(spec):
@@ -114,7 +139,7 @@ class Project:
         print('  ', open(s.p('voice.log'), encoding='utf8').read().strip().splitlines()[-1])
 
     def compile(s):
-        sh([blender(), '-b', '--factory-startup', '-P', os.path.join(BLOX, 'compile.py'), '--', s.d], log=s.p('compile.log'))
+        sh([blender(), '-b', '--factory-startup', '--python-exit-code', '1', '-P', os.path.join(BLOX, 'compile.py'), '--', s.d], log=s.p('compile.log'))
         n = len([x for x in open(s.p('clash.txt')).read().split('\n') if x.strip()])
         print('   clash frames', n, '(characters overlapping; 0 is the goal; see clash.txt)')
 
@@ -123,7 +148,8 @@ class Project:
         if os.path.isdir(s.p('stills')): shutil.rmtree(s.p('stills'))
         sh([sys.executable, os.path.join(BLOX, 'render_par.py'), s.d, str(procs()), '--frames', ','.join(map(str, fr)), '--out', 'stills'])
         from PIL import Image, ImageDraw
-        W, H, cols = 216, 384, 6; rows = -(-len(fr) // cols); S = Image.new('RGB', (W * cols, H * rows), (12, 14, 20))
+        wide = os.environ.get('BLOX_ASPECT', '9:16') == '16:9'
+        W, H, cols = (384, 216, 4) if wide else (216, 384, 6); rows = -(-len(fr) // cols); S = Image.new('RGB', (W * cols, H * rows), (12, 14, 20))
         sp = s.spec()
         for i, f in enumerate(fr):
             p = s.p('stills', f'{f:05d}.jpg')

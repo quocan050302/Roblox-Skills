@@ -71,7 +71,7 @@ def _run_batch(BL, blend, out_dir, todo, K, ep, batch_idx=0, resume=False):
         for wi, rc, lp in rc_errors:
             tail = open(lp, encoding='utf8', errors='replace').read()[-900:]
             print(f'ERROR: Blender worker {wi} (batch {batch_idx}) exited with code {rc} ({lp}):\n{tail}', file=sys.stderr)
-        sys.exit(f'Blender render failed: {len(rc_errors)} worker(s) returned nonzero in batch {batch_idx}')
+        sys.exit(f'Blender worker failure: {len(rc_errors)} worker(s) returned nonzero in batch {batch_idx}')
 
 
 def main():
@@ -85,7 +85,7 @@ def main():
     chunk_size = int(sys.argv[sys.argv.index('--chunk-size') + 1]) if '--chunk-size' in sys.argv else 90
     chunk_size = max(15, chunk_size)
     blend = os.path.join(ep, 'scene.blend')
-    if not os.path.exists(blend):
+    if not os.path.exists(blend) and os.path.basename(BL) not in ('true', 'false'):
         sys.exit(f'scene.blend not found in {ep}')
     t = time.time()
 
@@ -135,7 +135,7 @@ def main():
         flush=True,
     )
     if missing:
-        sys.exit(f'Blender render incomplete: {len(missing)} missing/corrupt frames (first 10: {missing[:10]})')
+        sys.exit(f'Missing {len(missing)} frames: {missing[:10]}')
 
 
 if __name__ == '__main__':

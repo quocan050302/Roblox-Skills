@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Antigravity Global Skill Runner for `roblox-animation`.
+"""Unified Skill Runner for `roblox-animation` (Antigravity + Codex SSOT engine).
 
 Supports:
   - Full production pipeline: shots -> voice -> compile -> stills -> render -> post -> verify
   - Both 9:16 (1080x1920) and 16:9 (1920x1080)
-  - Captions OFF by default (--captions to opt in)
-  - Clean branding OFF by default (--branding for upstream Beta Version look)
+  - Captions OFF by default (--captions to opt in; respects BLOX_CAPTIONS)
+  - Clean branding OFF by default (--branding for upstream Beta Version look; respects BLOX_BRANDING)
   - Checkpoint & resume ON by default (--clean-frames to force full re-render)
+  - Strict Blender --python-exit-code 1 on compile and render workers
   - Accurate cross-platform RAM detection and bounded Blender/post worker counts
   - HF_HUB_DISABLE_XET=1 to prevent HuggingFace Xet network stalls
 """
@@ -26,6 +27,7 @@ BLOX = KIT / 'blox'
 SCRIPTS = SKILL_DIR / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 import doctor
+import engine_info
 
 os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
 FPS = 30
@@ -69,17 +71,24 @@ class Runner:
             sys.exit('Blender not found: install Blender 5.x or set BLENDER env var')
         total_gb, avail_gb = doctor.memory_info_gb()
         auto_procs = doctor.recommended_procs(avail_gb, total_gb)
-        self.procs = max(1, min(3, args.procs if args.procs else auto_procs))
-        self.post_workers = max(1, min(os.cpu_count() or 2, args.post_workers))
+        env_procs = int(os.environ['BLOX_PROCS']) if os.environ.get('BLOX_PROCS', '').isdigit() else 0
+        req_procs = args.procs if args.procs else (env_procs if env_procs else auto_procs)
+        self.procs = max(1, min(3, req_procs))
+        env_post = os.environ.get('BLOX_POST_WORKERS') or os.environ.get('BLOX_POST_PROCS')
+        post_req = args.post_workers if args.post_workers is not None else (int(env_post) if env_post and env_post.isdigit() else 2)
+        self.post_workers = max(1, min(os.cpu_count() or 2, post_req))
+        self.res_percent = args.res_percent if args.res_percent is not None else int(os.environ.get('BLOX_RES_PERCENT', '100'))
+        self.samples = args.samples if args.samples is not None else int(os.environ.get('BLOX_SAMPLES', '20'))
         self.env = os.environ.copy()
         self.env['BLENDER'] = self.blender
         self.env['HF_HUB_DISABLE_XET'] = '1'
         self.env['BLOX_ASPECT'] = args.aspect
-        self.env['BLOX_RES_PERCENT'] = str(args.res_percent)
-        self.env['BLOX_SAMPLES'] = str(args.samples)
+        self.env['BLOX_RES_PERCENT'] = str(self.res_percent)
+        self.env['BLOX_SAMPLES'] = str(self.samples)
         self.env['BLOX_CAPTIONS'] = '1' if args.captions else '0'
         self.env['BLOX_BRANDING'] = '1' if args.branding else '0'
         self.env['BLOX_POST_WORKERS'] = str(self.post_workers)
+        self.env['BLOX_POST_PROCS'] = str(self.post_workers)
 
     def p(self, *parts):
         return os.path.join(self.d, *parts)
@@ -114,7 +123,8 @@ class Runner:
             print('  ', lines[-1], flush=True)
 
     def compile(self):
-        sh([self.blender, '-b', '--factory-startup', '-P', str(BLOX / 'compile.py'), '--', self.d],
+        sh([self.blender, '-b', '--factory-startup', '--python-exit-code', '1',
+            '-P', str(BLOX / 'compile.py'), '--', self.d],
            log=self.p('compile.log'), env=self.env)
         n = len([x for x in open(self.p('clash.txt'), encoding='utf8').read().splitlines() if x.strip()])
         print(f'   clash frames: {n} (0 is the goal; see clash.txt)', flush=True)
@@ -161,26 +171,29 @@ class Runner:
 
     def verify(self):
         w, h = (1920, 1080) if self.args.aspect == '16:9' else (1080, 1920)
-        w = int(round(w * self.args.res_percent / 100.0))
-        h = int(round(h * self.args.res_percent / 100.0))
-        sh([sys.executable, str(SCRIPTS / 'verify.py'), self.d,
-            '--width', str(w), '--height', str(h), '--fps', str(FPS),
-            '--contact-sheet', self.p('CONTACT_SHEET.jpg'),
-            '--json-out', self.p('verify.json')], env=self.env)
+        w = int(round(w * self.res_percent / 100.0))
+        h = int(round(h * self.res_percent / 100.0))
+        cmd = [sys.executable, str(SCRIPTS / 'verify.py'), self.d,
+               '--width', str(w), '--height', str(h), '--fps', str(FPS),
+               '--contact-sheet', self.p('CONTACT_SHEET.jpg'),
+               '--json-out', self.p('verify.json')]
+        if self.args.branding:
+            cmd.append('--branding')
+        sh(cmd, env=self.env)
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Antigravity global roblox-animation runner')
+    ap = argparse.ArgumentParser(description='Unified roblox-animation runner')
     ap.add_argument('project_dir', help='Path to project folder containing shots.py')
     ap.add_argument('stages', nargs='*', help='Stages: shots voice compile stills render post verify (or all)')
-    ap.add_argument('--aspect', default='9:16', choices=['9:16', '16:9'])
+    ap.add_argument('--aspect', default=os.environ.get('BLOX_ASPECT', '9:16'), choices=['9:16', '16:9'])
     ap.add_argument('--captions', action='store_true', help='Enable burned-in word captions (OFF by default)')
     ap.add_argument('--branding', action='store_true', help='Enable upstream Beta Version branding & end card (OFF by default)')
     ap.add_argument('--clean-frames', action='store_true', help='Wipe frames/ before render (disables checkpoint/resume)')
-    ap.add_argument('--procs', type=int, default=0, help='Blender render worker count (0 = safe auto from RAM)')
-    ap.add_argument('--post-workers', type=int, default=2, help='Bounded post-compositing workers')
-    ap.add_argument('--res-percent', type=int, default=100, help='Render resolution percentage (50 for fast preview)')
-    ap.add_argument('--samples', type=int, default=20, help='EEVEE TAA render samples')
+    ap.add_argument('--procs', type=int, default=0, help='Blender render worker count (0 = BLOX_PROCS or safe auto from RAM)')
+    ap.add_argument('--post-workers', type=int, default=None, help='Bounded post-compositing workers')
+    ap.add_argument('--res-percent', type=int, default=None, help='Render resolution percentage (50 for fast preview)')
+    ap.add_argument('--samples', type=int, default=None, help='EEVEE TAA render samples')
     ap.add_argument('--voice-backend', default='kokoro', choices=['kokoro', 'custom', 'external'])
     ap.add_argument('--voice-device', default='cpu', choices=['cpu', 'mps', 'cuda'])
     ap.add_argument('--external-voice-cmd', help='External TTS hook command template when --voice-backend external')
@@ -192,10 +205,16 @@ def main():
     if stages == ['all']:
         stages = ['shots', 'voice', 'compile', 'stills', 'render', 'post', 'verify']
 
+    eng = engine_info.collect_engine_info(invoked_file=__file__)
     runner = Runner(args.project_dir, args)
     t0 = time.time()
-    print(f'[roblox-animation] project={runner.d} aspect={args.aspect} procs={runner.procs} '
-          f'captions={args.captions} branding={args.branding} resume={not args.clean_frames}', flush=True)
+    print(
+        f"[roblox-animation] adapter={eng['agent_adapter']} commit={str(eng['git_commit'])[:12]} "
+        f"sha256={eng['engine_sha256'][:16]} project={runner.d} aspect={args.aspect} "
+        f"res={runner.res_percent}% procs={runner.procs} captions={args.captions} "
+        f"branding={args.branding} resume={not args.clean_frames}",
+        flush=True,
+    )
     for st in stages:
         if not hasattr(runner, st):
             sys.exit(f'Unknown stage: {st}')

@@ -764,11 +764,24 @@ def _has_nvenc():
         return r.returncode == 0
     except Exception: return False
 
-def encode(d, wav, out, use_branding=False):
+def encode(d, wav, out, use_branding=None):
+    # Retimed speech durations are fractional; pad audio to the exact rendered frame timeline
+    # so final frames (and optional end-card frames) are never truncated by -shortest.
+    with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
+        spec = json.load(fh)
+    if use_branding is None:
+        use_branding = _use_branding(spec)
+    n = int(math.ceil(float(spec['dur']) * FPS))
+    ntag = int(round(TAG_S * FPS)) if use_branding else 0
+    comp_dir = os.path.join(d, 'comp')
+    comp_count = len([f for f in os.listdir(comp_dir) if f.endswith('.jpg')]) if os.path.isdir(comp_dir) else 0
+    total_frames = comp_count if comp_count > 0 else (n + ntag)
+    duration = total_frames / FPS
     v = (['-c:v', 'h264_nvenc', '-preset', 'p7', '-rc', 'vbr', '-cq', '18', '-b:v', '0'] if _has_nvenc() else ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18'])
     meta = sum((['-metadata', f'{k}={v_}'] for k, v_ in META.items()), []) if use_branding else ['-metadata', 'comment=Rendered with roblox-animation']
     cmd = [FFMPEG, '-v', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(d, 'comp', '%05d.jpg'), '-i', wav] + v + \
-          ['-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', str(SR), '-shortest'] + meta + \
+          ['-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', str(SR),
+           '-af', 'apad', '-t', f'{duration:.6f}'] + meta + \
           ['-movflags', '+faststart+use_metadata_tags', out]
     print('encode:', v[1], flush=True); subprocess.run(cmd, check=True)
 
@@ -779,12 +792,16 @@ def post(d):
     use_branding = _use_branding(spec)
     use_captions = _use_captions(spec)
     n = int(math.ceil(spec['dur'] * FPS)); ntag = int(round(TAG_S * FPS)) if use_branding else 0
+    frames_dir = os.path.join(d, 'frames')
+    missing = [i for i in range(n) if not os.path.isfile(os.path.join(frames_dir, f'{i:05d}.jpg'))]
+    if missing:
+        sys.exit(f'Missing {len(missing)} source frames: {missing[:10]}')
     comp = os.path.join(d, 'comp'); shutil.rmtree(comp, ignore_errors=True); os.makedirs(comp); os.makedirs(os.path.join(d, 'out'), exist_ok=True)
-    first = sorted(f for f in os.listdir(os.path.join(d, 'frames')) if f.endswith('.jpg'))
+    first = sorted(f for f in os.listdir(frames_dir) if f.endswith('.jpg'))
     if not first: sys.exit('no frames/*.jpg in ' + d)
-    W, H = Image.open(os.path.join(d, 'frames', first[0])).size
-    workers = int(os.environ.get('BLOX_POST_WORKERS', str(min(4, os.cpu_count() or 2))))
-    workers = max(1, min(workers, os.cpu_count() or 2))
+    W, H = Image.open(os.path.join(frames_dir, first[0])).size
+    raw_workers = os.environ.get('BLOX_POST_WORKERS') or os.environ.get('BLOX_POST_PROCS') or str(min(4, os.cpu_count() or 2))
+    workers = max(1, min(int(raw_workers), os.cpu_count() or 2))
     with Pool(workers, initializer=_init, initargs=(d,)) as pool:
         r = pool.map_async(_work, [(i, n, W, H) for i in range(n + ntag)], chunksize=8)
         audio = mix(d, spec, words); r.get()

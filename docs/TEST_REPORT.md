@@ -33,7 +33,7 @@ All tests below were executed live on this machine (`macOS 14.4.1`, `arm64` Appl
 
 ### T3 — Live Antigravity Global Skill Discovery Test
 - **Method**: Spawned fresh Antigravity `research` subagent (`conversationId: 958b2028-72cf-4d67-956c-f349073b5ad4`) to inspect its freshly loaded `<skills>` registry and validate `SKILL.md` links.
-- **Observed Result**: **`PASS`** — Antigravity discovered `/Users/macbook/.gemini/config/skills/roblox-animation/SKILL.md` with zero duplicate entries, overriding the unrelated `~/.agents/skills/roblox-animation` Codex skill without touching it.
+- **Observed Result**: **`PASS`** — Antigravity discovered `~/.gemini/config/skills/roblox-animation/SKILL.md` with zero duplicate entries, overriding the `~/.agents/skills/roblox-animation` Codex skill without touching it.
 
 ### T4 — Baseline Production Benchmark (`BASELINE_9x16.mp4`, Unmodified Upstream Engine)
 - **Commands**:
