@@ -648,10 +648,11 @@ try:
 except Exception:
     pass
 
-# ---------- per-frame keying ----------
+# ---------- per-frame keying (Two-Pass: O(N) armature/env pass -> O(1) evaluated bone camera/rule pass) ----------
 DG = bpy.context.evaluated_depsgraph_get()
 CLASH = []
 CROWD_IDS = {c['id'] for c in CROWD_ACTORS}
+FRAME_HEADS_META = []
 for f in range(N):
     t = f / FPS
     s = shot_at(t)
@@ -777,19 +778,13 @@ for f in range(N):
         safe_pose(carm, f, canim, t + cinfo['phase_offset'])
         chars.face(carm, f, cinfo['face'], viseme=None, blink=0.0, look=(0, 0))
 
-    # 3. Evaluate actual posed bone transforms so head targets & bone attachments track real motion!
-    bpy.context.view_layer.update()
-    for nm in list(heads.keys()):
-        arm = CAST[nm]
-        pb_h = arm.pose.bones.get('head')
-        if pb_h is not None:
-            eval_head = arm.matrix_world @ pb_h.tail
-            heads[nm] = (eval_head, heads[nm][1], heads[nm][2])
+    # Save shot metadata for Pass 2 exact evaluated bone transforms (avoids O(N^2) view_layer.update inside Pass 1)
+    FRAME_HEADS_META.append((t, s, tl, dur, dict(heads)))
 
-    # 4. Key non-billboarded animated props & update world-rule attachment positions before camera solve
+    # 3. Key non-rule animated props (MagnetPipeRig / GenericTrackRig)
     for rig in ANIM_RIGS.values():
         if isinstance(rig, anim_fx.RuleDisplayRig):
-            rig.update_position(t, s, cast=CAST)
+            continue
         elif isinstance(rig, anim_fx.GenericTrackRig):
             rig.key_frame(f, t, tl, dur, s, cast=CAST)
         else:
@@ -907,7 +902,34 @@ for f in range(N):
     except Exception:
         pass
 
-    # Camera
+# ---------- Pass 2A (read-only evaluation — ZERO keyframe_insert so sc.frame_set is O(1)!) ----------
+RULE_RIGS = [rig for rig in ANIM_RIGS.values() if isinstance(rig, anim_fx.RuleDisplayRig)]
+PASS2_EVAL = []
+for f in range(N):
+    t, s, tl, dur, heads = FRAME_HEADS_META[f]
+    sc.frame_set(f)
+    eval_heads = {}
+    for nm, (hp_old, yaw, k) in heads.items():
+        arm = CAST[nm]
+        pb_h = arm.pose.bones.get('head')
+        eval_h = (arm.matrix_world @ pb_h.tail).copy() if pb_h is not None else hp_old
+        eval_heads[nm] = (eval_h, yaw, k)
+    rig_pos = {}
+    for rig in RULE_RIGS:
+        wp, byaw = rig._resolve_pos(t, s, cast=CAST)
+        rig_pos[rig.name] = (wp.copy() if wp is not None else None, byaw)
+    PASS2_EVAL.append((eval_heads, rig_pos))
+
+# ---------- Pass 2B (pure keying — ZERO sc.frame_set / view_layer.update!) ----------
+for f in range(N):
+    t, s, tl, dur, _ = FRAME_HEADS_META[f]
+    heads, rig_pos = PASS2_EVAL[f]
+    for rig in RULE_RIGS:
+        wp, _ = rig_pos[rig.name]
+        if wp is not None:
+            rig._world_pos = wp
+
+    # Camera solved with exact evaluated head & rule positions
     eye, tgt, lens, foc, fst = solve_cam(s, tl, heads)
     CAM.location = eye
     CAM.rotation_euler = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
@@ -920,10 +942,8 @@ for f in range(N):
     cam_data.dof.keyframe_insert('focus_distance', frame=f)
     cam_data.dof.keyframe_insert('aperture_fstop', frame=f)
 
-    # 5. Key billboarded 3D diegetic world-rule rigs using solved camera eye
-    for rig in ANIM_RIGS.values():
-        if isinstance(rig, anim_fx.RuleDisplayRig):
-            rig.key_frame(f, t, tl, dur, s, cast=CAST, cam_eye=eye)
+    for rig in RULE_RIGS:
+        rig.key_frame(f, t, tl, dur, s, cast=CAST, cam_eye=eye, precomputed_pos=rig_pos[rig.name])
 
 # Keyframe interpolation: LINEAR inside shots, CONSTANT on shot boundary frames
 LASTF = set(c - 1 for c in CUTF[1:])

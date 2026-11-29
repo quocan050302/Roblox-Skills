@@ -636,11 +636,16 @@ class RuleDisplayRig:
             self._world_pos = wp
         return wp
 
-    def key_frame(self, f, t, tl, dur, s, cast=None, cam_eye=None):
+    def key_frame(self, f, t, tl, dur, s, cast=None, cam_eye=None, precomputed_pos=None):
         st = world_rules.evaluate_rule_entity(self.entity_cfg, self.events, t, timeline=self.timeline)
         lbl = world_rules.format_rule_display(st)
         col = world_rules.active_rule_color(st)
-        wp, base_yaw = self._resolve_pos(t, s, cast=cast)
+        if precomputed_pos is not None:
+            wp, base_yaw = precomputed_pos
+            if wp is not None:
+                self._world_pos = wp
+        else:
+            wp, base_yaw = self._resolve_pos(t, s, cast=cast)
 
         if lbl != self._prev_label and lbl is not None:
             self._last_change_t = t

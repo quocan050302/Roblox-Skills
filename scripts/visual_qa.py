@@ -266,7 +266,7 @@ def run_visual_qa(
     # Dump first frame + dense consecutive frames around every rule tick/dissolve
     wr = spec.get('world_rules') or {}
     event_targets = {0, min(n_expected - 1, 15)}
-    for ev in (metrics.get('rule_tick_events') or []):
+    for ev in (metrics.get('rule_ticks') or metrics.get('rule_tick_events') or []):
         ef = int(round(float(ev['t']) * fps))
         for off in (-2, 0, 2, 5):
             ff = max(0, min(n_expected - 1, ef + off))
