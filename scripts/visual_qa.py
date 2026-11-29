@@ -280,6 +280,149 @@ def run_visual_qa(
 
     annotated_sheet = _make_annotated_sheet(frames_dir, sheet_picks, vout / 'ANNOTATED_CONTACT_SHEET.jpg', cols=4)
 
+    # 5. Reusable Story/Retention & Countdown Continuity Checks (R2.A9.R1 — objective, zero fabricated scores)
+    kit_blox_dir = Path(__file__).resolve().parents[1] / 'kit' / 'blox'
+    if str(kit_blox_dir) not in sys.path:
+        sys.path.insert(0, str(kit_blox_dir))
+    import world_rules as _wr_mod
+
+    countdown_qa = None
+    if (spec.get('world_rules') or {}).get('entities'):
+        ok_cd, cd_errs, countdown_qa = _wr_mod.validate_countdown_schedule(
+            spec, fps=fps, blender_eval_rows=metrics.get('samples') or None
+        )
+        if not ok_cd:
+            for cerr in cd_errs:
+                sev = 'severe' if spec.get('strict_countdown_gate') else 'moderate'
+                add_defect(sev, -1, -1, f'Countdown schedule defect: {cerr}',
+                           'Fix continuous integer-frame countdown anchor/duration so digits tick 1/s without freeze or reset',
+                           'whole_scene_recompile', cerr)
+
+    # 5b. Dialogue-emotion mismatch (cheerful acting under fear/death/crisis narration)
+    FEAR_WORDS = ('death', 'die', 'dead', 'disappear', 'scared', 'fear', 'feared', 'alone', 'freak', 'ten seconds')
+    JOY_ANIMS = {'jump_joy', 'cheer', 'clap', 'wave'}
+    JOY_FACES = {'joy', 'grin', 'laugh'}
+    for si, sh in enumerate(shots):
+        if sh.get('intentional_contrast'):
+            continue
+        txt_l = str(sh.get('text') or '').lower()
+        if any(kw in txt_l for kw in FEAR_WORDS):
+            for a in (sh.get('actors') or []):
+                if a.get('anim') in JOY_ANIMS or a.get('face') in JOY_FACES:
+                    add_defect(
+                        'severe', si, int(round(float(sh['t0']) * fps)),
+                        f'Dialogue-emotion mismatch in shot {si}: actor {a.get("who")} uses anim={a.get("anim")}/face={a.get("face")} under fear/death line "{sh.get("text")}"',
+                        'Replace cheerful acting with fearful/tense/empathetic acting matching narration',
+                        f'shot:{si}',
+                    )
+
+    # 5c. Early reveal & repeated post-zero epilogue check
+    zero_t = None
+    crisis_actor = None
+    if countdown_qa:
+        for eid, einfo in (countdown_qa.get('entities') or {}).items():
+            if einfo.get('zero_s') is not None:
+                zero_t = float(einfo['zero_s'])
+                for ent in (spec.get('world_rules') or {}).get('entities', []):
+                    if ent.get('id') == eid:
+                        crisis_actor = (ent.get('attach') or {}).get('actor')
+                break
+    se_zero = ((spec.get('story_events') or {}).get('zero') or {}).get('t_s')
+    if se_zero is not None:
+        zero_t = float(se_zero)
+
+    if zero_t is not None:
+        # Check early reveal: crisis actor showing relief/joy/smile during active crisis BEFORE zero
+        crisis_start_t = None
+        if countdown_qa:
+            for einfo in (countdown_qa.get('entities') or {}).values():
+                if einfo.get('crisis_start_s') is not None:
+                    crisis_start_t = float(einfo['crisis_start_s'])
+                    break
+        for si, sh in enumerate(shots):
+            if crisis_start_t is not None and float(sh['t0']) >= crisis_start_t - 0.02 and float(sh['t1']) <= zero_t + 0.02:
+                for a in (sh.get('actors') or []):
+                    if crisis_actor and a.get('who') == crisis_actor and a.get('face') in ('smile', 'grin', 'joy', 'relief', 'laugh'):
+                        add_defect(
+                            'severe', si, int(round(float(sh['t0']) * fps)),
+                            f'Early survival reveal in shot {si}: {crisis_actor} has face={a.get("face")} before zero ({zero_t:.2f}s)',
+                            'Hold fear/worried/shock expression until after 00:00 dissolve',
+                            f'shot:{si}',
+                        )
+        # Check repeated happy epilogue poses after zero
+        post_zero_shots = [(si, sh) for si, sh in enumerate(shots) if float(sh['t0']) >= zero_t - 0.05]
+        repeat_run = 0
+        prev_sig = None
+        for si, sh in post_zero_shots:
+            sig = tuple(sorted((a.get('who'), a.get('anim'), a.get('face')) for a in (sh.get('actors') or [])))
+            if sig and sig == prev_sig:
+                repeat_run += 1
+            else:
+                repeat_run = 1
+                prev_sig = sig
+            if repeat_run >= 3:
+                add_defect(
+                    'moderate', si, int(round(float(sh['t0']) * fps)),
+                    f'Repeated post-zero epilogue pose across {repeat_run} consecutive shots ending at shot {si}',
+                    'Trim repetitive post-zero shots and end cleanly after meaning reveal',
+                    f'shot:{si}',
+                )
+        post_zero_dur = max(0.0, float(spec['dur']) - zero_t)
+        max_pz = spec.get('max_post_zero_s')
+        if max_pz is not None and post_zero_dur > float(max_pz):
+            add_defect(
+                'moderate', len(shots) - 1, n_expected - 1,
+                f'Post-zero epilogue duration {post_zero_dur:.2f}s exceeds max_post_zero_s={max_pz}s',
+                'Tighten post-zero reveal and hard-cut cleanly after final line',
+                'whole_scene_recompile',
+            )
+
+    # 5d. Actor continuity check across sets (e.g. same Classmate in school and park)
+    for req_actor in (spec.get('continuity_actors') or []):
+        sets_seen = {sh.get('set') for sh in shots if any(a.get('who') == req_actor for a in (sh.get('actors') or []))}
+        if req_actor not in (spec.get('cast') or {}):
+            add_defect('severe', -1, -1, f'Continuity actor {req_actor!r} missing from cast', 'Add actor to cast', 'whole_scene_recompile')
+        elif len(sets_seen) < 2 and len({sh.get('set') for sh in shots}) >= 2:
+            add_defect(
+                'severe', -1, -1,
+                f'Actor continuity drift: required recurring actor {req_actor!r} only appears in sets {sorted(sets_seen)}',
+                f'Reuse exact actor ID {req_actor!r} across story sets instead of recasting a stranger',
+                'whole_scene_recompile',
+            )
+
+    # 5e. Post-final-word tail length check
+    vt_p = d / 'voice_timing.json'
+    w_p = d / 'words.json'
+    last_word_end = None
+    if vt_p.is_file():
+        vt_data = json.loads(vt_p.read_text(encoding='utf8'))
+        if vt_data:
+            last_word_end = max(float(x['end']) for x in vt_data if 'end' in x)
+    elif w_p.is_file():
+        w_data = json.loads(w_p.read_text(encoding='utf8'))
+        if w_data:
+            last_word_end = max(float(x[2]) if isinstance(x, list) else float(x.get('e', 0.0)) for x in w_data)
+    post_word_tail_s = round(max(0.0, float(spec['dur']) - last_word_end), 4) if last_word_end is not None else None
+    max_tail = spec.get('max_post_word_tail_s')
+    if max_tail is not None and post_word_tail_s is not None and post_word_tail_s > float(max_tail):
+        add_defect(
+            'moderate', len(shots) - 1, n_expected - 1,
+            f'Post-final-word tail {post_word_tail_s:.3f}s exceeds max_post_word_tail_s={max_tail}s',
+            'Hard-cut cleanly 0.15-0.35s after final spoken word',
+            f'shot:{len(shots) - 1}',
+        )
+
+    # 5f. Caption obstruction audit (when CAPTION_CUES.json exists)
+    cap_p = d / 'CAPTION_CUES.json'
+    caption_qa_checked = False
+    if cap_p.is_file():
+        caption_qa_checked = True
+        cap_doc = json.loads(cap_p.read_text(encoding='utf8'))
+        for cerr in (cap_doc.get('errors') or []):
+            add_defect('severe', -1, -1, f'Caption QA defect: {cerr}',
+                       'Adjust caption safe zone or phrase wrap so timers and faces remain unobstructed',
+                       'post_only', str(cap_p))
+
     severe_n = sum(1 for df in defects if df['severity'] == 'severe')
     moderate_n = sum(1 for df in defects if df['severity'] == 'moderate')
     report = {
@@ -295,6 +438,9 @@ def run_visual_qa(
             'visible_rule_samples_checked': rule_vis_checked,
             'rule_headroom_violations': rule_headroom_violations,
             'absent_rule_violations': absent_violations,
+            'countdown_qa_ok': countdown_qa['ok'] if countdown_qa else None,
+            'caption_qa_checked': caption_qa_checked,
+            'post_word_tail_s': post_word_tail_s,
             'bloom_checks': len(bloom_checks),
             'severe_defects': severe_n,
             'moderate_defects': moderate_n,

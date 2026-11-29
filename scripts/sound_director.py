@@ -164,15 +164,16 @@ def build_sound_plan(
                     val = ev.get('value')
                     if isinstance(val, (int, float)):
                         ival = int(round(val))
-                        if 1 <= ival <= 5:
+                        if 1 <= ival <= 10:
+                            is_alert = (ival == 10 and ent.get('urgent_threshold') == 10)
                             add_cue(
                                 shot_idx=-1,
                                 actor_or_obj=ev['entity'],
-                                reason=f'countdown_tick_{ival}',
-                                event_query='timer_tick_urgent' if ival <= 3 else 'timer_tick_crisp',
+                                reason=f'countdown_red_alert_{ival}' if is_alert else f'countdown_tick_{ival}',
+                                event_query='timer_tick_urgent' if (ival <= 3 or is_alert) else 'timer_tick_crisp',
                                 onset_s=float(ev['t']),
                                 bus='sfx',
-                                gain_db=-5.0 if ival <= 3 else -7.0,
+                                gain_db=-4.5 if is_alert else (-5.0 if ival <= 3 else -7.5),
                                 priority=9,
                                 category='countdown_ui',
                                 prefer_procedural=True,
@@ -355,6 +356,7 @@ def render_stems(
         holes.append((max(0.0, gt0), min(T, gt0 + gd)))
 
     used_music_tracks: List[str] = []
+    music_provenance: List[Dict[str, Any]] = []
     if spec.get('music_tracks'):
         import shutil as _shutil, subprocess as _sp
         import music_registry
@@ -362,14 +364,29 @@ def render_stems(
         music = np.zeros((N, 2), dtype=np.float64)
         shots_list = spec.get('shots') or []
         for seg in spec['music_tracks']:
-            tid = str(seg['track_id'])
+            req_tid = str(seg['track_id'])
+            tid = req_tid
+            fallback_used = False
             tr, lp = music_registry.ensure_track_local(tid, allow_network=False)
             if lp is None or not lp.is_file():
+                if spec.get('strict_external_music'):
+                    raise FileNotFoundError(f'Requested external music track {req_tid!r} is missing from local cache (strict_external_music=True)')
                 # Clean fallback to ORIGINAL_PROCEDURAL if offline external cache absent
                 fallback_id = seg.get('fallback_track_id', 'PROC-PHONK-MELODIC')
                 tr, lp = music_registry.ensure_track_local(fallback_id, allow_network=False)
                 tid = fallback_id
+                fallback_used = True
             used_music_tracks.append(tid)
+            music_provenance.append({
+                'requested_track_id': req_tid,
+                'used_track_id': tid,
+                'fallback_used': fallback_used,
+                'origin': tr.get('origin'),
+                'status': tr.get('status'),
+                'local_sha256': tr.get('local_sha256'),
+                'src_offset_s': float(seg.get('src_offset_s', 0.0)),
+                'license_name': tr.get('license_name'),
+            })
             if 'start_t' in seg:
                 t0 = float(seg['start_t'])
             elif 'start_anchor' in seg:
@@ -522,6 +539,25 @@ def render_stems(
         'MIX_MASTER': _save('MIX_MASTER.wav', master),
         'SOUND_CUE_SHEET': str(write_cue_sheet_csv(kept_sfx + amb_cues, target_dir / 'SOUND_CUE_SHEET.csv')),
     }
+    prov_doc = {
+        'music_tracks': music_provenance,
+        'sfx_cues_used': [
+            {
+                'event_id': c['event_id'],
+                'semantic_reason': c['semantic_reason'],
+                'asset_id': c['asset_id'],
+                'source_kind': c['source_kind'],
+                'onset_s': c['onset_s'],
+                'bus': c['bus'],
+                'sha256': (c.get('asset_obj') or {}).get('sha256', ''),
+                'license': (c.get('asset_obj') or {}).get('license', 'MIT-original-procedural'),
+            }
+            for c in kept_sfx + amb_cues
+        ],
+    }
+    prov_p = target_dir / 'AUDIO_PROVENANCE.json'
+    prov_p.write_text(json.dumps(prov_doc, indent=2), encoding='utf8')
+    paths['AUDIO_PROVENANCE'] = str(prov_p)
     if music_free_master is not None:
         paths['MIX_MUSIC_FREE'] = _save('MIX_MUSIC_FREE.wav', music_free_master)
     return {
@@ -529,6 +565,7 @@ def render_stems(
         'master_audio': master,
         'music_free_audio': music_free_master,
         'used_music_tracks': used_music_tracks,
+        'music_provenance': music_provenance,
         'cues_kept': len(kept_sfx) + len(amb_cues),
         'cues_planned': len(cue_plan),
         'metrics': {

@@ -124,6 +124,9 @@ def compute_audio_key(project_dir, engine_sha256, settings=None):
             'room_tone': sp.get('room_tone', True),
             'auto_holes': sp.get('auto_holes', False),
             'branding': sp.get('branding'),
+            'captions': sp.get('captions'),
+            'caption_style': sp.get('caption_style'),
+            'caption_keywords': sp.get('caption_keywords'),
             'shots_sfx': [
                 {'t0': s.get('t0'), 't1': s.get('t1'), 'sfx': s.get('sfx'), 'silence': s.get('silence')}
                 for s in sp.get('shots', [])

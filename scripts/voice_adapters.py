@@ -300,8 +300,9 @@ def run_kokoro_project(project_dir, pad_in=None, pad_out=None, tighten=True, dev
     profiles_used = {}
     speaker_voices = {}
     for i, s in enumerate(sp['shots']):
-        txt = spoken(s.get('text', ''))
-        if not txt:
+        txt_canon = spoken(s.get('text', ''))
+        txt_tts = spoken(s.get('tts_text', txt_canon))
+        if not txt_canon:
             lines.append(None)
             continue
         v = s.get('voice', base_voice)
@@ -316,28 +317,69 @@ def run_kokoro_project(project_dir, pad_in=None, pad_out=None, tighten=True, dev
             'model_revision': prof.get('model_revision'),
         }
         speaker_voices[spk] = prof['id']
-        a, w = synthesize_kokoro_line(pipes, txt, v, spd, cache, device=device, trim=tighten)
+        a, w = synthesize_kokoro_line(pipes, txt_tts, v, spd, cache, device=device, trim=tighten)
+        # Preserve exact canonical spoken words if internal tts_text only adapted punctuation for prosody
+        canon_ws = txt_canon.split()
+        if len(canon_ws) == len(w):
+            for wi, cw in enumerate(canon_ws):
+                w[wi][0] = cw
         lines.append((a, w, spk, prof['id']))
-        print(f'  {i:3d} [{prof["id"]}/{spk}] {len(a) / SR:5.2f} s  {txt[:56]}', flush=True)
+        print(f'  {i:3d} [{prof["id"]}/{spk}] {len(a) / SR:5.2f} s  {txt_canon[:56]}', flush=True)
 
+    fps = int(sp.get('fps', 30))
+    frame_locked = bool(sp.get('frame_locked_shots', False))
     t, moved = 0.0, 0
-    for s, ln in zip(sp['shots'], lines):
+    for si, (s, ln) in enumerate(zip(sp['shots'], lines)):
         orig_dur = float(s['t1']) - float(s['t0'])
         s_in = float(s.get('pad_in', p_in))
         s_out = float(s.get('pad_out', p_out))
         if ln:
-            need = s_in + len(ln[0]) / SR + s_out
-            min_d = float(s.get('min_dur', 0.0))
-            nd = max(need, min_d) if fit_tight else max(orig_dur, need)
+            speech_dur = len(ln[0]) / SR
+            need = s_in + speech_dur + s_out
+            if s.get('exact_dur') is not None:
+                ex = float(s['exact_dur'])
+                if s_in + speech_dur > ex + 0.02:
+                    raise RuntimeError(
+                        f'Shot {si} speech ({s_in + speech_dur:.3f}s) exceeds exact_dur={ex:.3f}s; '
+                        'revise pacing/line instead of truncating voice!'
+                    )
+                nd = ex
+            else:
+                min_d = float(s.get('min_dur', 0.0))
+                nd = max(need, min_d) if fit_tight else max(orig_dur, need)
         else:
-            nd = orig_dur
-        if abs(nd - orig_dur) > 1e-3 or abs(float(s['t0']) - t) > 1e-3:
+            nd = float(s['exact_dur']) if s.get('exact_dur') is not None else orig_dur
+        if frame_locked:
+            f_start = int(round(t * fps))
+            f_dur = max(1, int(round(nd * fps)))
+            if ln and s.get('exact_dur') is None:
+                # Never shorten below spoken duration + pad_in when rounding to integer frames
+                min_f = int(np.ceil((s_in + len(ln[0]) / SR + min(s_out, 0.02)) * fps))
+                f_dur = max(f_dur, min_f)
+            t0_new = round(f_start / float(fps), 4)
+            t1_new = round((f_start + f_dur) / float(fps), 4)
+            nd = t1_new - t0_new
+        else:
+            t0_new, t1_new = round(t, 3), round(t + nd, 3)
+        if abs(nd - orig_dur) > 1e-3 or abs(float(s['t0']) - t0_new) > 1e-3:
             moved += 1
-        s['t0'], s['t1'] = round(t, 3), round(t + nd, 3)
-        t += nd
-    sp['dur'] = round(t, 3)
+        s['t0'], s['t1'] = t0_new, t1_new
+        t = t1_new
+    sp['dur'] = round(t, 4) if frame_locked else round(t, 3)
 
     remapped = _remap_spec_after_retime(sp, old_shots, sp['shots'])
+    # Verify locked world-rule frames did not drift silently under voice retime
+    wr_chk = sp.get('world_rules')
+    if isinstance(wr_chk, dict):
+        from blox import world_rules as _wr_mod
+        for ev in wr_chk.get('events') or []:
+            if ev.get('locked_frame') is not None:
+                ef_now = _wr_mod._resolve_event_frame(ev, sp, fps=fps)
+                if ef_now != int(ev['locked_frame']):
+                    raise RuntimeError(
+                        f"Voice retime shifted locked world_rules event for {ev.get('entity')} "
+                        f"from frame {ev['locked_frame']} to {ef_now}"
+                    )
 
     total = np.zeros(int(np.ceil(sp['dur'] * SR)) + SR, np.float32)
     words_legacy = []

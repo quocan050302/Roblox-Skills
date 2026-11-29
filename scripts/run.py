@@ -87,7 +87,30 @@ class Runner:
         self.post_workers = max(1, min(os.cpu_count() or 2, post_req))
         self.res_percent = args.res_percent if args.res_percent is not None else int(os.environ.get('BLOX_RES_PERCENT', '100'))
         self.samples = args.samples if args.samples is not None else int(os.environ.get('BLOX_SAMPLES', '20'))
-        self.captions = True if args.captions else (False if args.no_captions else _env_flag('BLOX_CAPTIONS', False))
+        # Precedence: CLI (--captions / --no-captions) > BLOX_CAPTIONS env > project timed.json spec['captions'] (default False!)
+        spec_captions = False
+        spec_cap_style = None
+        tp = os.path.join(self.d, 'timed.json')
+        if os.path.isfile(tp):
+            try:
+                _sp0 = json.load(open(tp, encoding='utf8'))
+                spec_captions = bool(_sp0.get('captions', False))
+                spec_cap_style = _sp0.get('caption_style')
+            except Exception:
+                pass
+        if args.captions:
+            self._captions_override = True
+            self.captions = True
+        elif args.no_captions:
+            self._captions_override = False
+            self.captions = False
+        elif os.environ.get('BLOX_CAPTIONS') not in (None, ''):
+            self._captions_override = _env_flag('BLOX_CAPTIONS', False)
+            self.captions = self._captions_override
+        else:
+            self._captions_override = None
+            self.captions = spec_captions
+        self.caption_style = args.caption_style or os.environ.get('BLOX_CAPTION_STYLE') or spec_cap_style or 'legacy'
         self.branding = True if args.branding else (False if args.no_branding else _env_flag('BLOX_BRANDING', False))
         self.no_voice = args.no_voice or _env_flag('BLOX_NO_VOICE', False)
         self.env = os.environ.copy()
@@ -96,7 +119,12 @@ class Runner:
         self.env['BLOX_ASPECT'] = args.aspect
         self.env['BLOX_RES_PERCENT'] = str(self.res_percent)
         self.env['BLOX_SAMPLES'] = str(self.samples)
-        self.env['BLOX_CAPTIONS'] = '1' if self.captions else '0'
+        if self._captions_override is not None:
+            self.env['BLOX_CAPTIONS'] = '1' if self._captions_override else '0'
+        else:
+            self.env.pop('BLOX_CAPTIONS', None)
+        if args.caption_style:
+            self.env['BLOX_CAPTION_STYLE'] = args.caption_style
         self.env['BLOX_BRANDING'] = '1' if self.branding else '0'
         self.env['BLOX_POST_WORKERS'] = str(self.post_workers)
         self.env['BLOX_POST_PROCS'] = str(self.post_workers)
@@ -112,6 +140,7 @@ class Runner:
             'procs': self.procs,
             'post_workers': self.post_workers,
             'captions': self.captions,
+            'caption_style': self.caption_style if self.captions else None,
             'branding': self.branding,
             'no_voice': self.no_voice,
             'resume': not self.args.clean_frames,
@@ -131,6 +160,14 @@ class Runner:
 
     def shots(self):
         sh([sys.executable, self.p('shots.py')], cwd=self.d, env=self.env)
+        if self._captions_override is None and os.path.isfile(self.p('timed.json')):
+            try:
+                _sp1 = json.load(open(self.p('timed.json'), encoding='utf8'))
+                self.captions = bool(_sp1.get('captions', False))
+                if _sp1.get('caption_style'):
+                    self.caption_style = str(_sp1['caption_style'])
+            except Exception:
+                pass
         own = os.path.exists(self.p('vo.wav')) and os.path.exists(self.p('words.json')) and not os.path.exists(self.p('.voice_kokoro'))
         if not own:
             json.dump(placeholder_words(self.spec()), open(self.p('words.json'), 'w', encoding='utf8'))
@@ -225,7 +262,8 @@ def build_parser():
     ap.add_argument('stages', nargs='*', help='Stages: shots voice compile stills render post verify (or all)')
     ap.add_argument('--aspect', default=os.environ.get('BLOX_ASPECT', '9:16'), choices=['9:16', '16:9'])
     ap.add_argument('--captions', action='store_true', help='Enable burned-in word captions (OFF by default)')
-    ap.add_argument('--no-captions', action='store_true', help='Force captions OFF even if BLOX_CAPTIONS=1')
+    ap.add_argument('--no-captions', action='store_true', help='Force captions OFF even if BLOX_CAPTIONS=1 or timed.json sets captions=True')
+    ap.add_argument('--caption-style', default=None, choices=['legacy', 'rbx_dynamic_story'], help='Optional caption style override')
     ap.add_argument('--branding', action='store_true', help='Enable Beta Version branding & end card (OFF by default)')
     ap.add_argument('--no-branding', action='store_true', help='Force branding OFF even if BLOX_BRANDING=1')
     ap.add_argument('--clean-frames', action='store_true', help='Wipe frames/ before render (disables checkpoint/resume)')
@@ -245,7 +283,7 @@ def build_parser():
 
 def main(argv=None, invoked_file=None):
     ap = build_parser()
-    args = ap.parse_args(argv)
+    args = ap.parse_intermixed_args(argv)
 
     stages = args.stages or ['shots', 'voice', 'compile', 'stills']
     if stages == ['all']:

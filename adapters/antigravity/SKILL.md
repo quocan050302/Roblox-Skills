@@ -48,5 +48,6 @@ Thin Antigravity adapter symlinked directly to the shared Git Single Source of T
 ```
 
 - Default output: `1080×1920` (9:16), `30 fps`, H.264/yuv420p, AAC 48 kHz stereo, `-14.0 ± 1.5 LUFS`, `<= -1.0 dBTP`, captions OFF, branding OFF.
-- Preserve supplied user scripts verbatim; use `50–65 s` naturally paced arcs for Visible World Rules stories and `20–45 s` for short science/comedy explainers.
+- Opt-in dynamic story captions: pass `--captions --caption-style rbx_dynamic_story` (or set `captions=True, caption_style='rbx_dynamic_story'` in project `timed.json`); global default remains captions OFF for all other projects.
+- Countdown/world-rule schedules use exact integer-frame clock evaluation (`RULE_EVENT_TRACE.csv`, `WORLD_RULES_QA.json`) across cuts; preserve supplied user scripts verbatim and avoid artificially stretching or truncating narration.
 - Never report fake PASS; separate automated technical checks from `PENDING_HUMAN_REVIEW`.

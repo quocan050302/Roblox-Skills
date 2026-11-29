@@ -762,14 +762,21 @@ def _badge(art, w, opacity, shadow=0.6, blur=5, off=3):
 
 def _use_captions(spec):
     env = os.environ.get('BLOX_CAPTIONS')
-    if env is not None:
+    if env is not None and env != '':
         return env == '1'
     return bool(spec.get('captions', False))
 
 
+def _caption_style(spec):
+    env = os.environ.get('BLOX_CAPTION_STYLE')
+    if env is not None and env.strip():
+        return env.strip()
+    return str(spec.get('caption_style') or 'legacy')
+
+
 def _use_branding(spec):
     env = os.environ.get('BLOX_BRANDING')
-    if env is not None:
+    if env is not None and env != '':
         return env == '1'
     return bool(spec.get('branding', False))
 
@@ -781,7 +788,17 @@ def _init(d, comp_dir=None):
     G['d'] = d; G['comp_dir'] = comp_dir or os.path.join(d, 'comp')
     G['keys'] = set(norm(k) for k in sp.get('keys', [])); words = load_words(d); cap = []
     G['captions'] = _use_captions(sp)
+    G['caption_style'] = _caption_style(sp)
+    G['caption_font_px'] = int(sp.get('caption_font_px', 82))
     G['branding'] = _use_branding(sp)
+    G['dynamic_cues'] = []
+    if G['captions'] and G['caption_style'] == 'rbx_dynamic_story':
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import captions as _cap_mod
+        w_items, _ = _cap_mod.load_word_items(d)
+        G['dynamic_cues'] = _cap_mod.build_caption_cues(w_items, spec=sp)
+        G['_cap_mod'] = _cap_mod
     for k, (w, s0, e) in enumerate(words):
         nxt = words[k + 1][1] if k + 1 < len(words) else e + 0.5
         cap.append((re.sub(r"[^\w'$%]", '', w).lower(), s0, min(nxt, s0 + 0.9)))
@@ -820,24 +837,31 @@ def comp_frame(i, n):
     im = Image.open(src).convert('RGB'); W, H = im.size; s = min(W, H) / 1080.0; t = i / FPS
     im = _finish(im)
     if G.get('captions'):
-        cur = [c for c in G['cap'] if c[1] <= t < c[2]]
-        if cur:
-            w, s0, e = cur[-1]; k = (t - s0) * FPS
-            sc = 1.0 + 0.28 * max(0.0, 1 - k / 3.0); key = norm(w) in G['keys'] or any(ch.isdigit() for ch in w)
-            size = int((118 if key else 96) * sc * s); f = _font(size)
-            while f.getlength(w) > (W * 0.90) and size > 46 * s: size -= int(6 * s) or 1; f = _font(size)
-            cx = W / 2
-            cy = (0.80 * H) if W > H else (1290 / 1920 * H)
-            dr = ImageDraw.Draw(im)
-            dr.text((cx, cy + 6 * s), w, font=f, anchor='mm', fill=(0, 0, 0), stroke_width=int(11 * sc * s), stroke_fill=(0, 0, 0))
-            dr.text((cx, cy), w, font=f, anchor='mm', fill=(255, 222, 40) if key else (255, 255, 255), stroke_width=int(10 * sc * s), stroke_fill=(20, 15, 25))
-            if G.get('branding'):
-                bb = dr.textbbox((cx, cy), w, font=f, anchor='mm', stroke_width=int(10 * sc * s))
-                mw = int(0.5 * size)
-                if mw not in G['mks']: G['mks'][mw] = _badge(G['mk'], mw, 0.95, shadow=0.7, blur=3, off=2)
-                mp, mpad = G['mks'][mw]
-                mh = mp.height - 2 * mpad; mx = int(min(W - 0.03 * W - mw, bb[2] - 0.25 * mw)) - mpad; my = int(bb[1] - 0.55 * mh) - mpad
-                im.alpha_composite(mp, (mx, my))
+        if G.get('caption_style') == 'rbx_dynamic_story' and G.get('_cap_mod') is not None:
+            cur_dyn = [c for c in G.get('dynamic_cues', []) if float(c['start_s']) <= t < float(c['end_s'])]
+            if cur_dyn:
+                im, _ = G['_cap_mod'].draw_dynamic_caption(
+                    im, cur_dyn[-1], t, base_font_px=G.get('caption_font_px', 82), font_path=FONT
+                )
+        else:
+            cur = [c for c in G['cap'] if c[1] <= t < c[2]]
+            if cur:
+                w, s0, e = cur[-1]; k = (t - s0) * FPS
+                sc = 1.0 + 0.28 * max(0.0, 1 - k / 3.0); key = norm(w) in G['keys'] or any(ch.isdigit() for ch in w)
+                size = int((118 if key else 96) * sc * s); f = _font(size)
+                while f.getlength(w) > (W * 0.90) and size > 46 * s: size -= int(6 * s) or 1; f = _font(size)
+                cx = W / 2
+                cy = (0.80 * H) if W > H else (1290 / 1920 * H)
+                dr = ImageDraw.Draw(im)
+                dr.text((cx, cy + 6 * s), w, font=f, anchor='mm', fill=(0, 0, 0), stroke_width=int(11 * sc * s), stroke_fill=(0, 0, 0))
+                dr.text((cx, cy), w, font=f, anchor='mm', fill=(255, 222, 40) if key else (255, 255, 255), stroke_width=int(10 * sc * s), stroke_fill=(20, 15, 25))
+                if G.get('branding'):
+                    bb = dr.textbbox((cx, cy), w, font=f, anchor='mm', stroke_width=int(10 * sc * s))
+                    mw = int(0.5 * size)
+                    if mw not in G['mks']: G['mks'][mw] = _badge(G['mk'], mw, 0.95, shadow=0.7, blur=3, off=2)
+                    mp, mpad = G['mks'][mw]
+                    mh = mp.height - 2 * mpad; mx = int(min(W - 0.03 * W - mw, bb[2] - 0.25 * mw)) - mpad; my = int(bb[1] - 0.55 * mh) - mpad
+                    im.alpha_composite(mp, (mx, my))
     im.convert('RGB').save(dst, quality=94)
 
 def tag_frame(i, n, W, H):
@@ -929,6 +953,7 @@ def post(d):
     words = load_words(d)
     use_branding = _use_branding(spec)
     use_captions = _use_captions(spec)
+    cap_style = _caption_style(spec)
     n = int(math.ceil(spec['dur'] * FPS)); ntag = int(round(TAG_S * FPS)) if use_branding else 0
     frames_dir = os.path.join(d, 'frames')
     if not os.path.isdir(frames_dir):
@@ -983,10 +1008,24 @@ def post(d):
         encode(d, mf_wav, mf_out, use_branding=use_branding)
         print(f'wrote music-free variant {mf_out}', flush=True)
 
+    # Export CAPTION_CUES.json & CAPTION_QA.csv when dynamic captions are enabled
+    caption_qa_summary = None
+    if use_captions and cap_style == 'rbx_dynamic_story':
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import captions as _cap_mod
+        w_items, prov_str = _cap_mod.load_word_items(d)
+        dyn_cues = _cap_mod.build_caption_cues(w_items, spec=spec)
+        caption_qa_summary = _cap_mod.validate_and_export_caption_qa(
+            d, dyn_cues, W, H, spec=spec, word_items=w_items, timing_provenance=prov_str,
+            base_font_px=int(spec.get('caption_font_px', 82)), font_path=FONT,
+        )
+        print(f'captions(rbx_dynamic_story): {len(dyn_cues)} cues, ok={caption_qa_summary["ok"]}, warnings={len(caption_qa_summary["warnings"])}', flush=True)
+
     # Save versioned audio manifest
     eng = engine_info.collect_engine_info(invoked_file=__file__)
     a_key, a_inputs = run_manifest.compute_audio_key(
-        d, eng['engine_sha256'], settings={'captions': use_captions, 'branding': use_branding}
+        d, eng['engine_sha256'], settings={'captions': use_captions, 'caption_style': cap_style, 'branding': use_branding}
     )
     run_manifest.write_atomic_json(
         os.path.join(d, run_manifest.AUDIO_MANIFEST_FILENAME),
@@ -1000,10 +1039,11 @@ def post(d):
             'encoded_frames': n + ntag,
             'branding': use_branding,
             'captions': use_captions,
+            'caption_style': cap_style if use_captions else None,
             'mp4_sha256': run_manifest.sha256_file(out),
         },
     )
-    print(f'wrote {out} ({n} frames + {ntag} end card, captions={use_captions}, branding={use_branding}, workers={workers}) in {time.time() - t_start:.0f}s', flush=True)
+    print(f'wrote {out} ({n} frames + {ntag} end card, captions={use_captions}({cap_style}), branding={use_branding}, workers={workers}) in {time.time() - t_start:.0f}s', flush=True)
     return out
 
 

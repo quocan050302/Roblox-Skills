@@ -564,6 +564,7 @@ class RuleDisplayRig:
         self.events = events or []
         self.orig_map = orig_map
         self.timeline = timeline
+        self.fps = max(1, int(fps))
         self.set_name = entity_cfg.get('set')  # optional set restriction
         self.attach = entity_cfg.get('attach')  # {'actor', 'bone', 'offset', 'world_up'}
         self.world_at = Vector(entity_cfg.get('at', [0.0, 0.0, 4.5]))
@@ -637,7 +638,7 @@ class RuleDisplayRig:
         return wp
 
     def key_frame(self, f, t, tl, dur, s, cast=None, cam_eye=None, precomputed_pos=None):
-        st = world_rules.evaluate_rule_entity(self.entity_cfg, self.events, t, timeline=self.timeline)
+        st = world_rules.evaluate_countdown_at_frame(self.entity_cfg, self.events, int(f), fps=self.fps, timeline=self.timeline)
         lbl = world_rules.format_rule_display(st)
         col = world_rules.active_rule_color(st)
         if precomputed_pos is not None:
@@ -710,6 +711,25 @@ class RuleDisplayRig:
 
     def focus_point(self, focus_name=None):
         return self._world_pos.copy()
+
+    def read_evaluated_state(self):
+        """Inspect the ACTUAL evaluated Blender scene objects at the current scene frame."""
+        vis = bool(self.root.location.z > -500.0 and self.root.scale.x > 0.05)
+        active_lbl = None
+        active_col = None
+        if vis:
+            for (lbl, col), v_root in self.variants.items():
+                if v_root.scale.x > 0.5:
+                    active_lbl = lbl
+                    active_col = col
+                    break
+        particles_active = sum(1 for ob, _, _ in self.particles if ob.location.z > -500.0 and ob.scale.x > 0.05)
+        return {
+            'visible': vis and (active_lbl is not None),
+            'blender_label': active_lbl,
+            'blender_color': active_col,
+            'particles_active': particles_active,
+        }
 
 
 def build_anim_props(sc, spec, orig_map):

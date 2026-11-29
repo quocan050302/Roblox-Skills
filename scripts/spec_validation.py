@@ -15,7 +15,7 @@ KIT_BLOX = Path(__file__).resolve().parents[1] / 'kit' / 'blox'
 if str(KIT_BLOX) not in sys.path:
     sys.path.insert(0, str(KIT_BLOX))
 from anim_tracks import VALID_INTERPS, resolve_event_time
-from world_rules import VALID_TRANSITIONS
+from world_rules import VALID_TRANSITIONS, validate_countdown_schedule
 
 SCHEMA_VERSION = '2.0'
 
@@ -27,8 +27,9 @@ VALID_ANIMS = {
     # A4 emotional & contact acting poses
     'sit_bench', 'sit_scared', 'reach_shoulder', 'comfort_sit', 'look_up',
     'walk_isolated', 'hesitate', 'warm_smile_stand',
-    # R2.A2 snappy motivated storytelling poses
+    # R2.A2 + R2.A9.R1 snappy motivated storytelling poses
     'check_overhead', 'point_shock', 'recoil', 'whisper_gossip', 'huddle_rain', 'reach_comfort',
+    'offer_hand', 'accept_hand',
 }
 VALID_EXPRS = {
     'neutral', 'smile', 'grin', 'laugh', 'shock', 'scared', 'sad', 'worried',
@@ -288,11 +289,20 @@ def validate_spec(spec, strict=True):
                 if act not in VALID_TRANSITIONS:
                     errors.append(f'world_rules.events[{evi}]: unsupported transition {act!r}')
                 try:
-                    et = resolve_event_time(ev['anchor'], spec) if 'anchor' in ev else float(ev.get('t', 0.0))
+                    if 'frame' in ev and ev['frame'] is not None:
+                        et = float(ev['frame']) / float(max(1, fps))
+                    elif 'anchor' in ev:
+                        et = resolve_event_time(ev['anchor'], spec)
+                    else:
+                        et = float(ev.get('t', 0.0))
                     if dur > 0 and (et < -0.05 or et > dur + 0.25):
                         errors.append(f'world_rules.events[{evi}]: resolved time {et:.3f}s outside [0, {dur:.3f}]')
                 except Exception as exc:
                     errors.append(f'world_rules.events[{evi}]: {exc}')
+            if spec.get('strict_countdown_gate'):
+                ok_cd, cd_errs, _ = validate_countdown_schedule(spec, fps=fps)
+                if not ok_cd:
+                    errors.extend(cd_errs)
 
     return len(errors) == 0, errors, warnings
 

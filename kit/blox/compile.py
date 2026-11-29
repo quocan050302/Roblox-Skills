@@ -465,12 +465,15 @@ def solve_cam(s, tl, heads):
         fh = fw_eff / aspect
         d = (fw_eff / 2.0) / ((12.0 / lens) * aspect)
 
-    # Auto-headroom guard when active head-attached world-rule badges exist in frame
+    # Auto-headroom guard evaluated at shot start so dissolving a rule mid-shot never causes a 1-frame camera pop
     _active_rule_actors = set()
+    _shot_f0 = int(round(float(s['t0']) * FPS))
+    _cur_f = int(round((s['t0'] + tl) * FPS))
     for _rnm, _rig in ANIM_RIGS.items():
         if isinstance(_rig, anim_fx.RuleDisplayRig) and _rig.attach and _rig.attach.get('bone') == 'head':
-            _st_r = world_rules.evaluate_rule_entity(_rig.entity_cfg, _rig.events, s['t0'] + tl, timeline=SPEC)
-            if _st_r.get('present') and not _st_r.get('dissolved'):
+            _st_r0 = world_rules.evaluate_countdown_at_frame(_rig.entity_cfg, _rig.events, _shot_f0, fps=FPS, timeline=SPEC)
+            _st_rc = world_rules.evaluate_countdown_at_frame(_rig.entity_cfg, _rig.events, _cur_f, fps=FPS, timeline=SPEC)
+            if (_st_r0.get('present') and not _st_r0.get('dissolved')) or (_st_rc.get('present') and not _st_rc.get('dissolved')):
                 _active_rule_actors.add(_rig.attach.get('actor'))
     has_rule_headroom = (not prop_shot) and bool(set(heads.keys()) & _active_rule_actors) and (kind not in ('ecu',))
 
@@ -608,6 +611,24 @@ def key_obj(o, f, loc=None, scale=None):
 # ---------- acting schedulers ----------
 SHOTS = SPEC['shots']
 CUTF = [int(round(s_['t0'] * FPS)) for s_ in SHOTS] + [N]
+# Unified integer-frame shot lookup: guarantees 100% agreement between CUTF, LASTF (CONSTANT interp),
+# and per-frame scene keying — eliminating cut-boundary EEVEE motion-blur smears!
+SHOT_INDEX_BY_FRAME = [0] * max(1, N)
+for _si in range(len(SHOTS)):
+    _fa = max(0, min(N, CUTF[_si]))
+    _fb = max(_fa, min(N, CUTF[_si + 1]))
+    for _ff in range(_fa, _fb):
+        SHOT_INDEX_BY_FRAME[_ff] = _si
+if len(SHOTS) > 0 and CUTF[-1] < N:
+    for _ff in range(CUTF[-1], N):
+        SHOT_INDEX_BY_FRAME[_ff] = len(SHOTS) - 1
+
+
+def shot_index_at_frame(f):
+    if not SHOTS:
+        return 0
+    return SHOT_INDEX_BY_FRAME[max(0, min(len(SHOT_INDEX_BY_FRAME) - 1, int(f)))]
+
 BLINK = {nm: set() for nm in CAST}
 for si, s_ in enumerate(SHOTS):
     for a in s_['actors']:
@@ -662,11 +683,11 @@ CROWD_IDS = {c['id'] for c in CROWD_ACTORS}
 FRAME_HEADS_META = []
 for f in range(N):
     t = f / FPS
-    s = shot_at(t)
-    tl = t - s['t0']
-    dur = s['t1'] - s['t0']
-    si = SHOTS.index(s)
+    si = shot_index_at_frame(f)
+    s = SHOTS[si]
     lf = f - CUTF[si]
+    tl = max(0.0, lf / FPS)
+    dur = max(1 / FPS, (CUTF[si + 1] - CUTF[si]) / FPS)
     inshot = {a['who']: a for a in s['actors']}
     heads = {}
 
@@ -871,15 +892,21 @@ for f in range(N):
         else:
             key_obj(cb, f, OFF)
 
-    # Scene-wide atmospheric story rain (`weather: 'rain'`, distinct from cartoon cloud!)
+    # Scene-wide atmospheric story rain (`weather: 'rain'` or `'rain_light'` / `rain_density`, distinct from cartoon cloud!)
     rnd_w = random.Random(91)
-    w_rain = (s.get('weather') == 'rain') or (s.get('mood') in ('rainy', 'rainy_r2') and s.get('weather', 'rain') != 'none')
+    w_kind = s.get('weather')
+    w_rain = (w_kind in ('rain', 'rain_light')) or (s.get('mood') in ('rainy', 'rainy_r2') and s.get('weather', 'rain') != 'none')
+    rain_frac = float(s.get('rain_density', 0.35 if w_kind == 'rain_light' else 1.0))
+    if isinstance(s.get('rain_fade'), (list, tuple)) and len(s['rain_fade']) == 2:
+        rf0, rf1 = float(s['rain_fade'][0]), float(s['rain_fade'][1])
+        rain_frac = lerp(rf0, rf1, ease(tl / max(dur, 0.1)))
+    rain_lim = int(round(len(WEATHER_RAIN) * max(0.0, min(1.0, rain_frac))))
     _o_set = ORIG[s['set']]
     for i, rw in enumerate(WEATHER_RAIN):
         rx = rnd_w.uniform(-11.0, 11.0)
         ry = rnd_w.uniform(-5.5, 9.0)
         sp_w = rnd_w.uniform(0.0, 1.0)
-        if w_rain:
+        if w_rain and i < rain_lim:
             h_span = 14.0
             rz = h_span - ((t * 16.0 + sp_w * h_span) % h_span)
             key_obj(rw, f, Vector((_o_set.x + rx - (h_span - rz) * 0.14, _o_set.y + ry, _o_set.z + rz)))
@@ -979,6 +1006,30 @@ for o in ids:
                     kp.interpolation = 'CONSTANT' if int(round(kp.co.x)) in LASTF else 'LINEAR'
         except Exception as e:
             print('interp', o.name, e)
+# RuleDisplayRig variant switches & hide/dissolve teleports must ALWAYS be CONSTANT so EEVEE motion blur
+# never smears 3D digits across tick swaps (e.g. 00:10->00:09) or dissolve transitions (00:00->OFF)!
+for _rig in RULE_RIGS:
+    for _vroot in _rig.variants.values():
+        _ad = getattr(_vroot, 'animation_data', None)
+        if _ad and _ad.action:
+            for _fc in all_fcurves(_ad):
+                for _kp in _fc.keyframe_points:
+                    _kp.interpolation = 'CONSTANT'
+    _rad = getattr(_rig.root, 'animation_data', None)
+    if _rad and _rad.action:
+        for _fc in all_fcurves(_rad):
+            if _fc.data_path == 'location' and _fc.array_index == 2:
+                _kps = list(_fc.keyframe_points)
+                _jump_frames = {
+                    int(round(_kps[i].co.x))
+                    for i in range(len(_kps) - 1)
+                    if abs(_kps[i + 1].co.y - _kps[i].co.y) > 100.0
+                }
+                if _jump_frames:
+                    for _fc2 in all_fcurves(_rad):
+                        for _kp2 in _fc2.keyframe_points:
+                            if int(round(_kp2.co.x)) in _jump_frames:
+                                _kp2.interpolation = 'CONSTANT'
 print('MISSING anims', sorted(MISSING))
 
 
@@ -1000,7 +1051,7 @@ step = 2
 _check_frames = sorted(set(list(range(0, N, step)) + [min(N - 1, max(0, c)) for c in CUTF[:-1]]))
 for f in _check_frames:
     sc.frame_set(f)
-    s = shot_at(f / FPS)
+    s = SHOTS[shot_index_at_frame(f)]
     names = [a['who'] for a in s['actors']]
     contact_allow = {}
     for a in s['actors']:
@@ -1030,28 +1081,39 @@ with open(_clash_tmp, 'w', encoding='utf8') as _fh:
 os.replace(_clash_tmp, os.path.join(EP, 'clash.txt'))
 print('CLASH frames', len(CLASH), 'intentional_contacts', len(INTENTIONAL_CONTACTS))
 
-# ---------- scene metrics (world + camera-projected screen coordinates at key frames) ----------
-_sample_frames = sorted(set(
+# ---------- scene metrics + full Blender-evaluated rule trace ----------
+_sample_frames = set(
     [0, max(0, N - 1)]
-    + [min(N - 1, max(0, int(round((s_['t0'] + 0.5 * (s_['t1'] - s_['t0'])) * FPS)))) for s_ in SHOTS]
+    + [min(N - 1, max(0, (CUTF[si] + CUTF[si + 1]) // 2)) for si in range(len(SHOTS))]
     + [min(N - 1, max(0, c)) for c in CUTF[:-1]]
-))
+    + [min(N - 1, max(0, c - 1)) for c in CUTF[1:]]
+)
 _wr = SPEC.get('world_rules') or {}
 _rule_ticks = []
 for _ent in (_wr.get('entities') or []):
     _ticks = world_rules.extract_rule_tick_events(_ent, _wr.get('events') or [], float(SPEC['dur']), fps=FPS, timeline=SPEC)
     _rule_ticks.extend(_ticks)
     for _tk in _ticks:
-        if 0 <= _tk['frame'] < N:
-            _sample_frames.append(_tk['frame'])
-_sample_frames = sorted(set(_sample_frames))
+        for _off in (-1, 0, 1):
+            _ff = _tk['frame'] + _off
+            if 0 <= _ff < N:
+                _sample_frames.add(_ff)
+# Also sample EVERY frame across active crisis countdown windows so actual Blender objects are verified 1:1
+_, _, _wr_pre_qa = world_rules.validate_countdown_schedule(SPEC, fps=FPS)
+for _eid, _einfo in (_wr_pre_qa.get('entities') or {}).items():
+    if _einfo.get('crisis_start_frame') is not None:
+        _f_lo = max(0, int(_einfo['crisis_start_frame']) - 3)
+        _f_hi = min(N - 1, int(_einfo.get('dissolve_frame') or _einfo.get('zero_frame') or (int(_einfo['crisis_start_frame']) + 10 * FPS)) + 6)
+        _sample_frames.update(range(_f_lo, _f_hi + 1))
+_sample_frames = sorted(_sample_frames)
 
 _metrics_frames = []
 for _sf in _sample_frames:
     sc.frame_set(_sf)
     bpy.context.view_layer.update()
-    _s = shot_at(_sf / FPS)
-    _row = {'frame': _sf, 't': round(_sf / FPS, 4), 'set': _s['set'], 'actors': {}, 'rules': {}}
+    _si = shot_index_at_frame(_sf)
+    _s = SHOTS[_si]
+    _row = {'frame': _sf, 'shot_idx': _si, 't': round(_sf / FPS, 4), 'set': _s['set'], 'actors': {}, 'rules': {}}
     for _a in _s['actors']:
         _nm = _a['who']
         _arm = CAST[_nm]
@@ -1066,14 +1128,20 @@ for _sf in _sample_frames:
     for _rnm, _rig in ANIM_RIGS.items():
         if isinstance(_rig, anim_fx.RuleDisplayRig):
             _rl = _rig.root.location
-            _vis = _rl.z > -500.0 and _rig.root.scale.x > 0.05
+            _bl_eval = _rig.read_evaluated_state()
+            _vis = bool(_bl_eval['visible'])
             _ndc = world_to_camera_view(sc, CAM, _rl) if _vis else Vector((0, 0, -1))
-            _st = world_rules.evaluate_rule_entity(_rig.entity_cfg, _rig.events, _sf / FPS, timeline=SPEC)
+            _st = world_rules.evaluate_countdown_at_frame(_rig.entity_cfg, _rig.events, _sf, fps=FPS, timeline=SPEC)
+            _exp_lbl = world_rules.format_rule_display(_st)
             _row['rules'][_rnm] = {
-                'visible': bool(_vis),
+                'visible': _vis,
                 'present': bool(_st.get('present')),
                 'dissolved': bool(_st.get('dissolved')),
-                'label': world_rules.format_rule_display(_st),
+                'label': _exp_lbl,
+                'blender_label': _bl_eval['blender_label'],
+                'blender_color': _bl_eval['blender_color'],
+                'particles_active': _bl_eval['particles_active'],
+                'matches_expected': bool((_bl_eval['blender_label'] == _exp_lbl) if _vis else (not _vis)),
                 'world': [round(float(v), 3) for v in _rl] if _vis else None,
                 'screen': [round(float(_ndc.x), 4), round(float(_ndc.y), 4), round(float(_ndc.z), 3)] if _vis else None,
                 'in_frame': bool(_vis and 0.0 <= _ndc.x <= 1.0 and 0.0 <= _ndc.y <= 1.0 and _ndc.z > 0.0),
@@ -1084,6 +1152,19 @@ with open(_m_tmp, 'w', encoding='utf8') as _mf:
     json.dump({'fps': FPS, 'frames': N, 'resolution': [RES_W, RES_H], 'res_percent': RES_PCT,
                'rule_ticks': _rule_ticks, 'samples': _metrics_frames}, _mf, indent=2)
 os.replace(_m_tmp, os.path.join(EP, 'scene_metrics.json'))
+
+if _wr.get('entities'):
+    _wr_qa = world_rules.export_rule_event_trace(
+        SPEC,
+        out_csv=os.path.join(EP, 'RULE_EVENT_TRACE.csv'),
+        out_qa_json=os.path.join(EP, 'WORLD_RULES_QA.json'),
+        blender_eval_rows=_metrics_frames,
+        voice_timing=VOICE_TIMING,
+        fps=FPS,
+    )
+    print(f'world_rules_qa: ok={_wr_qa["ok"]} trace_rows={_wr_qa["trace_rows"]} errors={len(_wr_qa["errors"])}')
+    if SPEC.get('strict_countdown_gate') and not _wr_qa['ok']:
+        raise RuntimeError('World rules countdown gate failed:\n  ' + '\n  '.join(_wr_qa['errors']))
 
 sc.render.filepath = os.path.join(EP, 'frames', '#####')
 sc.render.image_settings.file_format = 'JPEG'

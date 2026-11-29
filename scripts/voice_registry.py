@@ -373,6 +373,54 @@ def estimate_acoustic_metrics(audio: np.ndarray, sr: int = SR) -> Dict[str, Any]
     }
 
 
+def detect_unintended_sibilant_tail(audio: np.ndarray, text: str, sr: int = SR) -> Dict[str, Any]:
+    """Detect unintended high-frequency trailing sibilance (e.g. phantom /s/ after 'alone.').
+
+    Checks words whose final orthographic letter/digraph is NOT a sibilant/fricative/affricate
+    for a sustained (>70ms) high-frequency (>3.5kHz) noise burst with high ZCR (>0.25) at tail.
+    """
+    from scipy import signal as _sig
+    import re as _re
+
+    clean = _re.sub(r"[^a-zA-Z'\s]", '', str(text or '')).strip().lower()
+    last_word = clean.split()[-1] if clean.split() else ''
+    expects_sibilant = bool(_re.search(r'(s|z|x|sh|ch|ce|se|ze|ge|ts|ds|f|fe|th|t|k|p)$', last_word))
+    a = np.asarray(audio, np.float64).reshape(-1)
+    if len(a) < int(0.16 * sr):
+        return {'last_word': last_word, 'expects_sibilant': expects_sibilant, 'flagged': False, 'tail_hf_ratio': 0.0, 'tail_zcr': 0.0}
+    nz = np.where(np.abs(a) > 0.008)[0]
+    if not len(nz):
+        return {'last_word': last_word, 'expects_sibilant': expects_sibilant, 'flagged': False, 'tail_hf_ratio': 0.0, 'tail_zcr': 0.0}
+    end_i = int(nz[-1]) + 1
+    win_n = int(0.04 * sr)
+    sibilant_windows = 0
+    max_hf = 0.0
+    max_zcr = 0.0
+    for off_ms in (120, 80, 40):
+        i0 = max(0, end_i - int(off_ms * sr / 1000))
+        i1 = max(i0 + 32, end_i - int((off_ms - 40) * sr / 1000))
+        seg = a[i0:i1]
+        if len(seg) < 32:
+            continue
+        rms = float(np.sqrt(np.mean(seg * seg) + 1e-12))
+        zcr = float(np.mean(np.abs(np.diff(np.sign(seg))) > 0))
+        f_arr, pxx = _sig.welch(seg, fs=sr, nperseg=min(256, len(seg)))
+        hf = float(pxx[(f_arr >= 3500) & (f_arr <= 11000)].sum()) / (float(pxx.sum()) + 1e-12)
+        max_hf = max(max_hf, hf)
+        max_zcr = max(max_zcr, zcr)
+        if rms > 0.012 and hf >= 0.72 and zcr >= 0.25:
+            sibilant_windows += 1
+    flagged = (not expects_sibilant) and (sibilant_windows >= 2)
+    return {
+        'last_word': last_word,
+        'expects_sibilant': expects_sibilant,
+        'sibilant_windows_40ms': sibilant_windows,
+        'tail_hf_ratio': round(max_hf, 3),
+        'tail_zcr': round(max_zcr, 3),
+        'flagged': flagged,
+    }
+
+
 def validate_voice_artifact(wav_path: str, words_path: Optional[str] = None) -> Tuple[bool, Dict[str, Any]]:
     """Validate WAV finiteness, nonzero speech energy, and optional monotonic word timings."""
     errors: List[str] = []

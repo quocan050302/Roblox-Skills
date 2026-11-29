@@ -1195,6 +1195,23 @@ def _static(anim, t):
         P['torso'] = _R(5 * e, 5 * e, 14 * e)
         P['head'] = _R(2, -5 * e, 16 * e)
         root = Vector((0, -0.16, 1.45 + 0.49 - HIP_Z))
+    elif anim == 'offer_hand':
+        # Standing/seated gentle hand offer toward viewer-right (+X) companion with calm empathy
+        u = min(1.0, max(0.0, t / 0.50))
+        e = u * u * (3 - 2 * u)
+        P.update(_arm_fk(-1, fwd=10, out=5, elbow=18))
+        P.update(_arm_fk(1, fwd=48 * e + 10, out=28 * e + 6, elbow=24 * e + 10, spread=-8 * e))
+        P['torso'] = _R(4 * e, 3 * e, 12 * e)
+        P['head'] = _R(2 * e, -4 * e, 14 * e)
+    elif anim == 'accept_hand':
+        # Humbled apologetic nod reaching gently toward viewer-left (-X) companion's offered hand
+        u = min(1.0, max(0.0, t / 0.55))
+        e = u * u * (3 - 2 * u)
+        nod = 8.0 * math.sin(math.pi * min(1.0, t / 0.85))
+        P.update(_arm_fk(1, fwd=12, out=4, elbow=20))
+        P.update(_arm_fk(-1, fwd=48 * e + 10, out=28 * e + 6, elbow=24 * e + 10, spread=-8 * e))
+        P['torso'] = _R(6 * e, -3 * e, -12 * e)
+        P['head'] = _R(6 * e + nod, 4 * e, -14 * e)
     else:
         raise ValueError(anim)
     return P, root

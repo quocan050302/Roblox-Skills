@@ -95,12 +95,12 @@ def build_story_artifacts(
             st_in = world_rules.evaluate_rule_entity(ent, wr_events, t0 + 0.02, timeline=spec)
             st_out = world_rules.evaluate_rule_entity(ent, wr_events, max(t0, t1 - 0.02), timeline=spec)
             rule_in[ent['id']] = {
-                'visible': bool(st_in.get('present') and st_in.get('visible') and not st_in.get('dissolved')),
+                'visible': bool(st_in.get('present') and not st_in.get('dissolved')),
                 'label': world_rules.format_rule_display(st_in),
                 'dissolving': bool(st_in.get('dissolved')),
             }
             rule_out[ent['id']] = {
-                'visible': bool(st_out.get('present') and st_out.get('visible') and not st_out.get('dissolved')),
+                'visible': bool(st_out.get('present') and not st_out.get('dissolved')),
                 'label': world_rules.format_rule_display(st_out),
                 'dissolving': bool(st_out.get('dissolved')),
             }
@@ -239,6 +239,105 @@ def build_story_artifacts(
             'sfx_cues': len(clean_cues),
         },
     }
+
+
+def build_story_event_timeline(
+    spec: Dict[str, Any],
+    voice_timing: Optional[List[Dict[str, Any]]] = None,
+    world_rule_qa: Optional[Dict[str, Any]] = None,
+    out_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Build explicit STORY_EVENT_TIMELINE.json separating rule state from viewer knowledge.
+
+    Records milestones: world_rule_setup, conflict, crisis_start, zero, survival_reveal,
+    meaning_reveal, end — with causal chain, visual proof, and measured speech anchors.
+    """
+    fps = int(spec.get('fps', 30))
+    dur = float(spec.get('dur', 0.0))
+    shots = spec.get('shots') or []
+    se = spec.get('story_events') or {}
+    wr_qa = world_rule_qa
+    if wr_qa is None and (spec.get('world_rules') or {}).get('entities'):
+        _, _, wr_qa = world_rules.validate_countdown_schedule(spec, fps=fps)
+
+    def _resolve_milestone(key: str, fallback_t: Optional[float] = None) -> Dict[str, Any]:
+        cfg = se.get(key)
+        if isinstance(cfg, dict):
+            anchor = cfg.get('anchor')
+            t_s = world_rules.resolve_event_time(anchor, spec) if anchor is not None else float(cfg.get('t_s', fallback_t or 0.0))
+            fr = int(round(t_s * fps))
+            return {
+                'milestone': key,
+                't_s': round(t_s, 4),
+                'frame': fr,
+                'rule_state': cfg.get('rule_state', ''),
+                'viewer_learns': cfg.get('viewer_learns', ''),
+                'causal_link': cfg.get('causal_link', ''),
+                'visual_proof': cfg.get('visual_proof', ''),
+            }
+        t_s = float(fallback_t or 0.0)
+        return {
+            'milestone': key,
+            't_s': round(t_s, 4),
+            'frame': int(round(t_s * fps)),
+            'rule_state': '',
+            'viewer_learns': '',
+            'causal_link': '',
+            'visual_proof': '',
+        }
+
+    # Auto-derive crisis_start / zero from world_rules QA if not explicitly authored
+    auto_t = None
+    auto_z = None
+    for einfo in ((wr_qa or {}).get('entities') or {}).values():
+        if einfo.get('crisis_start_s') is not None:
+            auto_t = float(einfo['crisis_start_s'])
+        if einfo.get('zero_s') is not None:
+            auto_z = float(einfo['zero_s'])
+
+    word_ends: List[float] = []
+    for w in (voice_timing or []):
+        if isinstance(w, dict):
+            val = w.get('end', w.get('t1', w.get('speech_end')))
+            if val is not None:
+                word_ends.append(float(val))
+        elif isinstance(w, (list, tuple)) and len(w) >= 3:
+            word_ends.append(float(w[2]))
+    last_word_end = max(word_ends, default=dur)
+    milestones = {
+        'world_rule_setup': _resolve_milestone('world_rule_setup', 0.0),
+        'conflict': _resolve_milestone('conflict', shots[1]['t0'] if len(shots) > 1 else 0.0),
+        'crisis_start': _resolve_milestone('crisis_start', auto_t if auto_t is not None else dur * 0.5),
+        'zero': _resolve_milestone('zero', auto_z if auto_z is not None else dur * 0.8),
+        'survival_reveal': _resolve_milestone('survival_reveal', (auto_z + 0.10) if auto_z is not None else dur * 0.82),
+        'meaning_reveal': _resolve_milestone('meaning_reveal', shots[-1]['t0'] if shots else dur * 0.9),
+        'end': _resolve_milestone('end', dur),
+    }
+
+    # Check causal ordering: setup <= conflict <= crisis_start < zero <= survival_reveal <= meaning_reveal <= end
+    order_errors = []
+    if milestones['crisis_start']['t_s'] >= milestones['zero']['t_s'] and auto_z is not None:
+        order_errors.append(f"crisis_start ({milestones['crisis_start']['t_s']}s) >= zero ({milestones['zero']['t_s']}s)")
+    if milestones['survival_reveal']['t_s'] < milestones['zero']['t_s'] - 1e-4:
+        order_errors.append(f"Early reveal: survival_reveal ({milestones['survival_reveal']['t_s']}s) precedes zero ({milestones['zero']['t_s']}s)")
+    if milestones['meaning_reveal']['t_s'] < milestones['survival_reveal']['t_s'] - 1e-4:
+        order_errors.append(f"meaning_reveal ({milestones['meaning_reveal']['t_s']}s) precedes survival_reveal ({milestones['survival_reveal']['t_s']}s)")
+
+    doc = {
+        'schema_version': '1.0',
+        'created_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+        'fps': fps,
+        'duration_s': round(dur, 4),
+        'last_word_end_s': round(last_word_end, 4),
+        'post_last_word_tail_s': round(max(0.0, dur - last_word_end), 4),
+        'post_zero_duration_s': round(max(0.0, dur - milestones['zero']['t_s']), 4),
+        'causal_order_ok': len(order_errors) == 0,
+        'order_errors': order_errors,
+        'milestones': milestones,
+    }
+    if out_path:
+        _write_json(Path(out_path), doc)
+    return doc
 
 
 def compile_edit_timeline(
