@@ -172,10 +172,13 @@ class Project:
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2: sys.exit(__doc__)
-    pr = Project(sys.argv[1]); st = sys.argv[2:] or ['shots', 'voice', 'compile', 'stills']
-    if st == ['all']: st = ['shots', 'voice', 'compile', 'stills', 'render', 'post']
-    os.environ.setdefault('BLENDER', blender())
-    t0 = time.time()
-    for x in st: print(f'== {x}', flush=True); getattr(pr, x)()
-    print(f'== done in {time.time() - t0:.0f} s')
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    # Forward CLI invocations to the canonical unified runner (`scripts/run.py`)
+    # so Antigravity, Codex, and direct `kit/run.py` callers share identical manifests & defaults.
+    from pathlib import Path
+    _scripts = Path(__file__).resolve().parents[1] / 'scripts'
+    if str(_scripts) not in sys.path:
+        sys.path.insert(0, str(_scripts))
+    import run as _canonical_run
+    _canonical_run.main(sys.argv[1:], invoked_file=__file__)

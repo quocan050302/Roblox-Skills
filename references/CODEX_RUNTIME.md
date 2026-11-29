@@ -17,7 +17,7 @@ Environment defaults enforced by `scripts/run.sh`:
 - `HF_HUB_DISABLE_XET="${HF_HUB_DISABLE_XET:-1}"` (prevents HuggingFace Xet network stalls)
 - `BLOX_PROCS="${BLOX_PROCS:-1}"` (bounded 1..3; safe for 16 GB Apple Silicon unified memory)
 - `BLOX_POST_PROCS="${BLOX_POST_PROCS:-2}"`
-- `BLOX_CAPTIONS="${BLOX_CAPTIONS:-1}"`, `BLOX_BRANDING="${BLOX_BRANDING:-1}"` (overridable to `0`)
+- `BLOX_CAPTIONS="${BLOX_CAPTIONS:-0}"`, `BLOX_BRANDING="${BLOX_BRANDING:-0}"` (clean production defaults shared with Antigravity; opt-in via `1` or `--captions`/`--branding`)
 - `BLOX_RES_PERCENT=50` before `compile` for a labeled 540×960 preview; `100` (1080×1920) for production.
 - `BLOX_ASPECT=16:9` for 1920×1080 widescreen output.
 

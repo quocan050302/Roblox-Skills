@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Unified Skill Runner for `roblox-animation` (Antigravity + Codex SSOT engine).
+"""Canonical Unified Skill Runner for `roblox-animation` (Antigravity + Codex SSOT).
 
-Supports:
-  - Full production pipeline: shots -> voice -> compile -> stills -> render -> post -> verify
-  - Both 9:16 (1080x1920) and 16:9 (1920x1080)
-  - Captions OFF by default (--captions to opt in; respects BLOX_CAPTIONS)
-  - Clean branding OFF by default (--branding for upstream Beta Version look; respects BLOX_BRANDING)
-  - Checkpoint & resume ON by default (--clean-frames to force full re-render)
+Shared production defaults across BOTH adapters:
+  - 9:16 (1080x1920) vertical or --aspect 16:9 (1920x1080)
+  - Clean output: captions OFF, branding OFF by default (opt-in via --captions/--branding
+    or BLOX_CAPTIONS=1 / BLOX_BRANDING=1)
   - Strict Blender --python-exit-code 1 on compile and render workers
-  - Accurate cross-platform RAM detection and bounded Blender/post worker counts
-  - HF_HUB_DISABLE_XET=1 to prevent HuggingFace Xet network stalls
+  - Immutable render manifest validation (`render_manifest.json`) preventing stale frame reuse
+  - Checkpoint & resume ON by default (--clean-frames to wipe, --isolate-stale to quarantine mismatch)
+  - Accurate cross-platform RAM detection, bounded concurrency, and HF_HUB_DISABLE_XET=1
 """
 import argparse
 import json
@@ -25,12 +24,21 @@ SKILL_DIR = Path(__file__).resolve().parents[1]
 KIT = SKILL_DIR / 'kit'
 BLOX = KIT / 'blox'
 SCRIPTS = SKILL_DIR / 'scripts'
-sys.path.insert(0, str(SCRIPTS))
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
 import doctor
 import engine_info
+import run_manifest
 
 os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
 FPS = 30
+
+
+def _env_flag(name, default=False):
+    val = os.environ.get(name)
+    if val is None:
+        return default
+    return val.strip().lower() in ('1', 'true', 'yes', 'on')
 
 
 def sh(cmd, log=None, env=None, cwd=None):
@@ -79,16 +87,37 @@ class Runner:
         self.post_workers = max(1, min(os.cpu_count() or 2, post_req))
         self.res_percent = args.res_percent if args.res_percent is not None else int(os.environ.get('BLOX_RES_PERCENT', '100'))
         self.samples = args.samples if args.samples is not None else int(os.environ.get('BLOX_SAMPLES', '20'))
+        self.captions = True if args.captions else (False if args.no_captions else _env_flag('BLOX_CAPTIONS', False))
+        self.branding = True if args.branding else (False if args.no_branding else _env_flag('BLOX_BRANDING', False))
+        self.no_voice = args.no_voice or _env_flag('BLOX_NO_VOICE', False)
         self.env = os.environ.copy()
         self.env['BLENDER'] = self.blender
         self.env['HF_HUB_DISABLE_XET'] = '1'
         self.env['BLOX_ASPECT'] = args.aspect
         self.env['BLOX_RES_PERCENT'] = str(self.res_percent)
         self.env['BLOX_SAMPLES'] = str(self.samples)
-        self.env['BLOX_CAPTIONS'] = '1' if args.captions else '0'
-        self.env['BLOX_BRANDING'] = '1' if args.branding else '0'
+        self.env['BLOX_CAPTIONS'] = '1' if self.captions else '0'
+        self.env['BLOX_BRANDING'] = '1' if self.branding else '0'
         self.env['BLOX_POST_WORKERS'] = str(self.post_workers)
         self.env['BLOX_POST_PROCS'] = str(self.post_workers)
+        self.env.setdefault('OMP_NUM_THREADS', '4')
+        self.env.setdefault('OPENBLAS_NUM_THREADS', '4')
+
+    def effective_config(self):
+        return {
+            'project': self.d,
+            'aspect': self.args.aspect,
+            'res_percent': self.res_percent,
+            'samples': self.samples,
+            'procs': self.procs,
+            'post_workers': self.post_workers,
+            'captions': self.captions,
+            'branding': self.branding,
+            'no_voice': self.no_voice,
+            'resume': not self.args.clean_frames,
+            'isolate_stale': self.args.isolate_stale,
+            'voice_backend': self.args.voice_backend,
+        }
 
     def p(self, *parts):
         return os.path.join(self.d, *parts)
@@ -108,8 +137,8 @@ class Runner:
             print('   words.json: placeholder timings (replaced by voice stage)', flush=True)
 
     def voice(self):
-        if self.args.no_voice:
-            print('   --no-voice: skipping TTS', flush=True)
+        if self.no_voice:
+            print('   --no-voice / BLOX_NO_VOICE=1: skipping TTS', flush=True)
             return
         cmd = [sys.executable, str(SCRIPTS / 'voice_adapters.py'), self.d,
                '--backend', self.args.voice_backend, '--device', self.args.voice_device]
@@ -123,9 +152,14 @@ class Runner:
             print('  ', lines[-1], flush=True)
 
     def compile(self):
+        # Stage compile.log atomically and verify fresh scene.blend + clash.txt + clean anims
+        log_tmp = self.p(f'.compile.tmp.{os.getpid()}.log')
         sh([self.blender, '-b', '--factory-startup', '--python-exit-code', '1',
             '-P', str(BLOX / 'compile.py'), '--', self.d],
-           log=self.p('compile.log'), env=self.env)
+           log=log_tmp, env=self.env)
+        os.replace(log_tmp, self.p('compile.log'))
+        if not os.path.isfile(self.p('scene.blend')) or not os.path.isfile(self.p('clash.txt')):
+            sys.exit('Compile did not produce scene.blend and clash.txt')
         n = len([x for x in open(self.p('clash.txt'), encoding='utf8').read().splitlines() if x.strip()])
         print(f'   clash frames: {n} (0 is the goal; see clash.txt)', flush=True)
 
@@ -160,6 +194,8 @@ class Runner:
         cmd = [sys.executable, str(BLOX / 'render_par.py'), self.d, str(self.procs)]
         if not self.args.clean_frames:
             cmd.append('--resume')
+        if self.args.isolate_stale:
+            cmd.append('--isolate-stale')
         sh(cmd, log=self.p('render.log'), env=self.env)
         lines = open(self.p('render.log'), encoding='utf8').read().strip().splitlines()
         if lines:
@@ -177,19 +213,23 @@ class Runner:
                '--width', str(w), '--height', str(h), '--fps', str(FPS),
                '--contact-sheet', self.p('CONTACT_SHEET.jpg'),
                '--json-out', self.p('verify.json')]
-        if self.args.branding:
-            cmd.append('--branding')
+        cmd.append('--branding' if self.branding else '--no-branding')
+        if self.no_voice:
+            cmd.append('--no-voice')
         sh(cmd, env=self.env)
 
 
-def main():
-    ap = argparse.ArgumentParser(description='Unified roblox-animation runner')
+def build_parser():
+    ap = argparse.ArgumentParser(description='Unified roblox-animation runner (Antigravity + Codex)')
     ap.add_argument('project_dir', help='Path to project folder containing shots.py')
     ap.add_argument('stages', nargs='*', help='Stages: shots voice compile stills render post verify (or all)')
     ap.add_argument('--aspect', default=os.environ.get('BLOX_ASPECT', '9:16'), choices=['9:16', '16:9'])
     ap.add_argument('--captions', action='store_true', help='Enable burned-in word captions (OFF by default)')
-    ap.add_argument('--branding', action='store_true', help='Enable upstream Beta Version branding & end card (OFF by default)')
+    ap.add_argument('--no-captions', action='store_true', help='Force captions OFF even if BLOX_CAPTIONS=1')
+    ap.add_argument('--branding', action='store_true', help='Enable Beta Version branding & end card (OFF by default)')
+    ap.add_argument('--no-branding', action='store_true', help='Force branding OFF even if BLOX_BRANDING=1')
     ap.add_argument('--clean-frames', action='store_true', help='Wipe frames/ before render (disables checkpoint/resume)')
+    ap.add_argument('--isolate-stale', action='store_true', help='Quarantine mismatched stale frames instead of aborting on resume')
     ap.add_argument('--procs', type=int, default=0, help='Blender render worker count (0 = BLOX_PROCS or safe auto from RAM)')
     ap.add_argument('--post-workers', type=int, default=None, help='Bounded post-compositing workers')
     ap.add_argument('--res-percent', type=int, default=None, help='Render resolution percentage (50 for fast preview)')
@@ -199,20 +239,30 @@ def main():
     ap.add_argument('--external-voice-cmd', help='External TTS hook command template when --voice-backend external')
     ap.add_argument('--no-tighten', action='store_true', help='Use upstream 0.08/0.25s voice padding')
     ap.add_argument('--no-voice', action='store_true', help='Skip voice synthesis')
-    args = ap.parse_args()
+    ap.add_argument('--print-effective-config', action='store_true', help='Print resolved runner/engine JSON and exit')
+    return ap
+
+
+def main(argv=None, invoked_file=None):
+    ap = build_parser()
+    args = ap.parse_args(argv)
 
     stages = args.stages or ['shots', 'voice', 'compile', 'stills']
     if stages == ['all']:
         stages = ['shots', 'voice', 'compile', 'stills', 'render', 'post', 'verify']
 
-    eng = engine_info.collect_engine_info(invoked_file=__file__)
+    eng = engine_info.collect_engine_info(invoked_file=invoked_file or __file__)
     runner = Runner(args.project_dir, args)
+    if args.print_effective_config:
+        print(json.dumps({'engine': eng, 'config': runner.effective_config(), 'stages': stages}, indent=2))
+        return
+
     t0 = time.time()
     print(
         f"[roblox-animation] adapter={eng['agent_adapter']} commit={str(eng['git_commit'])[:12]} "
         f"sha256={eng['engine_sha256'][:16]} project={runner.d} aspect={args.aspect} "
-        f"res={runner.res_percent}% procs={runner.procs} captions={args.captions} "
-        f"branding={args.branding} resume={not args.clean_frames}",
+        f"res={runner.res_percent}% procs={runner.procs} captions={runner.captions} "
+        f"branding={runner.branding} resume={not args.clean_frames}",
         flush=True,
     )
     for st in stages:

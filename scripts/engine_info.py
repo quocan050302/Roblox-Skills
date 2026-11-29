@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Report deterministic Unified Engine identity, Git revision, and source fingerprint.
+"""Report deterministic Unified Engine identity, Git revision, and comprehensive
+source/config/asset fingerprint across Antigravity and Codex adapters.
 
-Works identically when invoked directly from the Git repo or through either the
-Antigravity or Codex symlinked skill adapters.
+Separates source fingerprint from build/render-time manifest provenance.
 """
 import hashlib
 import json
@@ -11,16 +11,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-ENGINE_GLOBS = (
-    'kit/run.py',
-    'kit/blox/*.py',
-    'scripts/run.py',
-    'scripts/doctor.py',
-    'scripts/verify.py',
-    'scripts/voice_adapters.py',
-    'scripts/inspect_scene.py',
-    'scripts/smoke.py',
-    'scripts/engine_info.py',
+SOURCE_DIRS = (
+    'kit',
+    'scripts',
+)
+SOURCE_EXTS = {'.py', '.sh', '.json', '.yaml', '.yml'}
+EXCLUDE_PARTS = {'__pycache__', '.venv', 'runtime', 'projects', 'config.json'}
+ASSET_KEY_FILES = (
+    'kit/assets/brand/fonts/LilitaOne-Regular.ttf',
+    'requirements.txt',
+    'requirements-voice.txt',
 )
 
 
@@ -49,17 +49,30 @@ def detect_adapter(invoked_path):
 
 
 def compute_engine_fingerprint(repo_root):
-    root = Path(repo_root)
+    """Hash all source/script/schema modules plus core asset files affecting render output."""
+    root = Path(repo_root).resolve()
     files = set()
-    for pat in ENGINE_GLOBS:
-        for p in root.glob(pat):
-            if p.is_file():
+    for dname in SOURCE_DIRS:
+        base = root / dname
+        if not base.is_dir():
+            continue
+        for p in base.rglob('*'):
+            if not p.is_file() or p.is_symlink():
+                continue
+            rel_parts = set(p.relative_to(root).parts)
+            if rel_parts & EXCLUDE_PARTS:
+                continue
+            if p.suffix.lower() in SOURCE_EXTS:
                 files.add(p.relative_to(root).as_posix())
+    for rel in ASSET_KEY_FILES:
+        p = root / rel
+        if p.is_file():
+            files.add(rel)
+
     h = hashlib.sha256()
     per_file = {}
     for rel in sorted(files):
-        data = (root / rel).read_bytes()
-        fh = hashlib.sha256(data).hexdigest()
+        fh = hashlib.sha256((root / rel).read_bytes()).hexdigest()
         per_file[rel] = fh
         h.update(f'{rel}:{fh}\n'.encode('utf8'))
     return h.hexdigest(), per_file
@@ -71,6 +84,10 @@ def collect_engine_info(invoked_file=None, include_files=False):
     repo_root = resolved.parents[1]
     digest, per_file = compute_engine_fingerprint(repo_root)
     dirty_raw = _git(repo_root, 'status', '--porcelain')
+    dirty_diff_hash = None
+    if dirty_raw:
+        diff_txt = _git(repo_root, 'diff', 'HEAD') or ''
+        dirty_diff_hash = hashlib.sha256((dirty_raw + '\n' + diff_txt).encode('utf8')).hexdigest()[:16]
     info = {
         'agent_adapter': detect_adapter(invoked),
         'invoked_path': invoked,
@@ -78,8 +95,10 @@ def collect_engine_info(invoked_file=None, include_files=False):
         'engine_root': str(repo_root),
         'git_branch': _git(repo_root, 'branch', '--show-current'),
         'git_commit': _git(repo_root, 'rev-parse', 'HEAD'),
+        'git_tree': _git(repo_root, 'rev-parse', 'HEAD^{tree}'),
         'git_remote': _git(repo_root, 'remote', 'get-url', 'origin'),
         'git_dirty': bool(dirty_raw) if dirty_raw is not None else None,
+        'git_dirty_diff_hash': dirty_diff_hash,
         'engine_files_count': len(per_file),
         'engine_sha256': digest,
         'python_version': sys.version.split()[0],

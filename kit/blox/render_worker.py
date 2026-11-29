@@ -1,12 +1,30 @@
 """[ENHANCED] Headless Blender 5.x frame render worker invoked by render_par.py.
-Uses `bpy.ops.render.render(write_still=True)` per frame inside `--factory-startup`
-to avoid Blender 5.3 macOS CLI `-a`/`-f` internal break events, while supporting
-frame-level checkpoint skipping and explicit error exits (`--python-exit-code 1`).
+
+A0-A2 Hardening:
+  - Renders each frame to a same-filesystem temp file (`.tmp_<frame>_<pid>.jpg`),
+    verifies non-empty JPEG SOI/EOI markers (`\xff\xd8` ... `\xff\xd9`), then
+    atomically promotes via `os.replace` so crashed/interrupted workers never
+    leave truncated/corrupt JPEGs in `frames/`.
+  - Uses `--factory-startup --python-exit-code 1` to avoid Blender 5.3 macOS CLI
+    `-a`/`-f` break events.
 """
 import os
 import sys
 import time
 import bpy
+
+
+def _valid_jpeg_markers(path):
+    if not os.path.isfile(path):
+        return False
+    sz = os.path.getsize(path)
+    if sz < 128:
+        return False
+    with open(path, 'rb') as fh:
+        head = fh.read(2)
+        fh.seek(max(0, sz - 2))
+        tail = fh.read(2)
+    return head == b'\xff\xd8' and tail == b'\xff\xd9'
 
 
 def main():
@@ -26,18 +44,24 @@ def main():
     sc.render.image_settings.quality = 93
     sc.render.use_file_extension = True
 
+    pid = os.getpid()
     t0 = time.time()
     rendered = 0
     for idx, f in enumerate(frames):
         dst = os.path.join(out_dir, f'{f:05d}.jpg')
-        if resume and os.path.exists(dst) and os.path.getsize(dst) >= 1000:
+        if resume and _valid_jpeg_markers(dst):
             continue
         tf = time.time()
+        tmp_base = os.path.join(out_dir, f'.tmp_{f:05d}_{pid}')
+        tmp_dst = tmp_base + '.jpg'
+        if os.path.exists(tmp_dst):
+            os.remove(tmp_dst)
         sc.frame_set(f)
-        sc.render.filepath = os.path.join(out_dir, f'{f:05d}')
+        sc.render.filepath = tmp_base
         bpy.ops.render.render(write_still=True)
-        if not (os.path.exists(dst) and os.path.getsize(dst) >= 1000):
-            raise RuntimeError(f'Frame {f} missing or empty after render: {dst}')
+        if not _valid_jpeg_markers(tmp_dst):
+            raise RuntimeError(f'Frame {f} missing or truncated after render: {tmp_dst}')
+        os.replace(tmp_dst, dst)
         rendered += 1
         if rendered == 1 or rendered % 10 == 0 or idx == len(frames) - 1:
             print(f'[render_worker] frame {f} ({idx + 1}/{len(frames)}) in {time.time() - tf:.2f}s', flush=True)
@@ -46,4 +70,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

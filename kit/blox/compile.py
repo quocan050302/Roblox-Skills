@@ -771,11 +771,17 @@ for f in range(0, N, step):
                     if BVHTree.FromObject(x[0], dg).overlap(BVHTree.FromObject(y[0], dg)):
                         CLASH.append(f'{f}:{x[0].name}/{y[0].name}')
                         break
-open(os.path.join(EP, 'clash.txt'), 'w').write('\n'.join(CLASH))
+_clash_tmp = os.path.join(EP, f'.clash.tmp.{os.getpid()}.txt')
+with open(_clash_tmp, 'w', encoding='utf8') as _fh:
+    _fh.write('\n'.join(CLASH))
+os.replace(_clash_tmp, os.path.join(EP, 'clash.txt'))
 print('CLASH frames', len(CLASH))
 
 sc.render.filepath = os.path.join(EP, 'frames', '#####')
 sc.render.image_settings.file_format = 'JPEG'
 sc.render.image_settings.quality = 93
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(EP, 'scene.blend'))
-print(f'saved {os.path.join(EP, "scene.blend")} frames {N} res {RES_W}x{RES_H}@{RES_PCT}%')
+_blend_tmp = os.path.join(EP, f'.scene.tmp.{os.getpid()}.blend')
+_blend_dst = os.path.join(EP, 'scene.blend')
+bpy.ops.wm.save_as_mainfile(filepath=_blend_tmp)
+os.replace(_blend_tmp, _blend_dst)
+print(f'saved {_blend_dst} frames {N} res {RES_W}x{RES_H}@{RES_PCT}%')

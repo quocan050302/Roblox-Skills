@@ -7,6 +7,7 @@ Deps: numpy, scipy, pillow; ffmpeg on PATH (or env FFMPEG).
 Every SFX is synthesized here in numpy, so the kit ships no third-party audio.
 """
 import os, sys, json, re, math, io, base64, shutil, subprocess, time
+from pathlib import Path
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -15,6 +16,12 @@ from scipy.signal import resample_poly, lfilter, butter, sosfilt
 from scipy.ndimage import minimum_filter1d, maximum_filter1d, uniform_filter1d
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = Path(HERE).resolve().parents[1]
+SCRIPTS_DIR = REPO_ROOT / 'scripts'
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+import engine_info
+import run_manifest
 ASSETS = os.path.join(os.path.dirname(HERE), 'assets')
 BRAND = os.path.join(ASSETS, 'brand')
 FONT = os.path.join(BRAND, 'fonts', 'LilitaOne-Regular.ttf')
@@ -677,9 +684,11 @@ def _use_branding(spec):
 
 
 G = {}
-def _init(d):
-    sp = json.load(open(os.path.join(d, 'timed.json'), encoding='utf8'))
-    G['d'] = d; G['keys'] = set(norm(k) for k in sp.get('keys', [])); words = load_words(d); cap = []
+def _init(d, comp_dir=None):
+    with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
+        sp = json.load(fh)
+    G['d'] = d; G['comp_dir'] = comp_dir or os.path.join(d, 'comp')
+    G['keys'] = set(norm(k) for k in sp.get('keys', [])); words = load_words(d); cap = []
     G['captions'] = _use_captions(sp)
     G['branding'] = _use_branding(sp)
     for k, (w, s0, e) in enumerate(words):
@@ -709,11 +718,11 @@ def _finish(im):
     base = im.convert('RGBA'); base.alpha_composite(p, (x, y)); return base
 
 def comp_frame(i, n):
-    d = G['d']; src = os.path.join(d, 'frames', f'{min(i, n - 1):05d}.jpg')
-    if not os.path.exists(src):  # hold the nearest rendered frame
-        k = next((k for k in list(range(i, -1, -1)) + list(range(i + 1, n)) if os.path.exists(os.path.join(d, 'frames', f'{k:05d}.jpg'))), None)
-        src = os.path.join(d, 'frames', f'{k:05d}.jpg')
-    dst = os.path.join(d, 'comp', f'{i:05d}.jpg')
+    d = G['d']
+    src = os.path.join(d, 'frames', f'{i:05d}.jpg')
+    if not os.path.isfile(src):
+        raise FileNotFoundError(f'Missing source frame {i:05d}.jpg in {os.path.join(d, "frames")}')
+    dst = os.path.join(G['comp_dir'], f'{i:05d}.jpg')
     if not G.get('branding') and not G.get('captions'):
         shutil.copyfile(src, dst)
         return
@@ -749,7 +758,7 @@ def tag_frame(i, n, W, H):
     dr.text((W / 2, 0.45 * H + wm.height / 2 + 30 * s), TAG_TEXT, font=f, anchor='mt', fill=(190, 205, 230))
     k = (i - n) / max(1, int(round(TAG_S * FPS)) - 1)  # short fade in from the last frame's black edge
     if k < 0.2: im = Image.blend(Image.new('RGBA', (W, H), (0, 0, 0, 255)), im, 0.5 + 2.5 * k)
-    im.convert('RGB').save(os.path.join(G['d'], 'comp', f'{i:05d}.jpg'), quality=94)
+    im.convert('RGB').save(os.path.join(G['comp_dir'], f'{i:05d}.jpg'), quality=94)
 
 def _work(args):
     i, n, W, H = args
@@ -765,48 +774,139 @@ def _has_nvenc():
     except Exception: return False
 
 def encode(d, wav, out, use_branding=None):
-    # Retimed speech durations are fractional; pad audio to the exact rendered frame timeline
-    # so final frames (and optional end-card frames) are never truncated by -shortest.
+    # Retimed speech durations are fractional; pad audio to the exact expected timeline
+    # and encode atomically (temp -> decode/frame-count probe -> os.replace) so old MP4s are never clobbered.
     with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
         spec = json.load(fh)
     if use_branding is None:
         use_branding = _use_branding(spec)
     n = int(math.ceil(float(spec['dur']) * FPS))
     ntag = int(round(TAG_S * FPS)) if use_branding else 0
+    total_frames = n + ntag
     comp_dir = os.path.join(d, 'comp')
-    comp_count = len([f for f in os.listdir(comp_dir) if f.endswith('.jpg')]) if os.path.isdir(comp_dir) else 0
-    total_frames = comp_count if comp_count > 0 else (n + ntag)
+    if not os.path.isdir(comp_dir):
+        sys.exit(f'Missing comp directory: {comp_dir}')
+    expected_names = {f'{i:05d}.jpg' for i in range(total_frames)}
+    actual_names = {f for f in os.listdir(comp_dir) if f.endswith('.jpg')}
+    missing_comp = sorted(expected_names - actual_names)
+    extra_comp = sorted(actual_names - expected_names)
+    if missing_comp:
+        sys.exit(f'Missing {len(missing_comp)} comp frames: {missing_comp[:10]}')
+    if extra_comp:
+        sys.exit(f'Unexpected {len(extra_comp)} extra comp frames: {extra_comp[:10]}')
+    dims_first = None
+    for i in range(total_frames):
+        ok, info = run_manifest.validate_jpeg_file(os.path.join(comp_dir, f'{i:05d}.jpg'), expected_dims=dims_first)
+        if not ok:
+            sys.exit(f'Invalid comp frame {i:05d}.jpg: {info}')
+        if dims_first is None:
+            dims_first = info
+
     duration = total_frames / FPS
     v = (['-c:v', 'h264_nvenc', '-preset', 'p7', '-rc', 'vbr', '-cq', '18', '-b:v', '0'] if _has_nvenc() else ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18'])
     meta = sum((['-metadata', f'{k}={v_}'] for k, v_ in META.items()), []) if use_branding else ['-metadata', 'comment=Rendered with roblox-animation']
-    cmd = [FFMPEG, '-v', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(d, 'comp', '%05d.jpg'), '-i', wav] + v + \
-          ['-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', str(SR),
+    out_dir = os.path.dirname(os.path.abspath(out))
+    os.makedirs(out_dir, exist_ok=True)
+    tmp_out = os.path.join(out_dir, f'.{os.path.basename(out)}.tmp.{os.getpid()}.mp4')
+    if os.path.exists(tmp_out):
+        os.remove(tmp_out)
+    cmd = [FFMPEG, '-v', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(comp_dir, '%05d.jpg'), '-i', wav] + v + \
+          ['-pix_fmt', 'yuv420p', '-r', str(FPS), '-frames:v', str(total_frames),
+           '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', str(SR),
            '-af', 'apad', '-t', f'{duration:.6f}'] + meta + \
-          ['-movflags', '+faststart+use_metadata_tags', out]
-    print('encode:', v[1], flush=True); subprocess.run(cmd, check=True)
+          ['-movflags', '+faststart+use_metadata_tags', tmp_out]
+    print('encode:', v[1], flush=True)
+    try:
+        subprocess.run(cmd, check=True)
+        dec_n, method, st = run_manifest.probe_decoded_frame_count(tmp_out, ffmpeg_bin=FFMPEG)
+        if dec_n != total_frames:
+            raise RuntimeError(f'Decoded frame count {dec_n} ({method}) != expected {total_frames}')
+        os.replace(tmp_out, out)
+    except Exception:
+        if os.path.exists(tmp_out):
+            try:
+                os.remove(tmp_out)
+            except OSError:
+                pass
+        raise
 
 
 def post(d):
     d = os.path.abspath(d); t_start = time.time(); name = os.path.basename(d.rstrip('\\/'))
-    spec = json.load(open(os.path.join(d, 'timed.json'), encoding='utf8')); words = load_words(d)
+    with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
+        spec = json.load(fh)
+    words = load_words(d)
     use_branding = _use_branding(spec)
     use_captions = _use_captions(spec)
     n = int(math.ceil(spec['dur'] * FPS)); ntag = int(round(TAG_S * FPS)) if use_branding else 0
     frames_dir = os.path.join(d, 'frames')
-    missing = [i for i in range(n) if not os.path.isfile(os.path.join(frames_dir, f'{i:05d}.jpg'))]
+    if not os.path.isdir(frames_dir):
+        sys.exit(f'Missing frames directory: {frames_dir}')
+    expected_names = {f'{i:05d}.jpg' for i in range(n)}
+    actual_names = {f for f in os.listdir(frames_dir) if f.endswith('.jpg')}
+    missing = [i for i in range(n) if f'{i:05d}.jpg' not in actual_names]
     if missing:
         sys.exit(f'Missing {len(missing)} source frames: {missing[:10]}')
-    comp = os.path.join(d, 'comp'); shutil.rmtree(comp, ignore_errors=True); os.makedirs(comp); os.makedirs(os.path.join(d, 'out'), exist_ok=True)
-    first = sorted(f for f in os.listdir(frames_dir) if f.endswith('.jpg'))
-    if not first: sys.exit('no frames/*.jpg in ' + d)
-    W, H = Image.open(os.path.join(frames_dir, first[0])).size
-    raw_workers = os.environ.get('BLOX_POST_WORKERS') or os.environ.get('BLOX_POST_PROCS') or str(min(4, os.cpu_count() or 2))
+    extra = sorted(actual_names - expected_names)
+    if extra:
+        sys.exit(f'Unexpected {len(extra)} stale/extra source frames in {frames_dir}: {extra[:10]}')
+    W, H = None, None
+    for i in range(n):
+        ok, info = run_manifest.validate_jpeg_file(os.path.join(frames_dir, f'{i:05d}.jpg'), expected_dims=(W, H) if W else None)
+        if not ok:
+            sys.exit(f'Invalid source frame {i:05d}.jpg: {info}')
+        if W is None:
+            W, H = info
+
+    comp_stage = os.path.join(d, f'.comp_stage_{os.getpid()}')
+    shutil.rmtree(comp_stage, ignore_errors=True)
+    os.makedirs(comp_stage, exist_ok=True)
+    os.makedirs(os.path.join(d, 'out'), exist_ok=True)
+    raw_workers = os.environ.get('BLOX_POST_WORKERS') or os.environ.get('BLOX_POST_PROCS') or str(min(2, os.cpu_count() or 2))
     workers = max(1, min(int(raw_workers), os.cpu_count() or 2))
-    with Pool(workers, initializer=_init, initargs=(d,)) as pool:
-        r = pool.map_async(_work, [(i, n, W, H) for i in range(n + ntag)], chunksize=8)
-        audio = mix(d, spec, words); r.get()
-    wav = os.path.join(d, 'mix.wav'); wavfile.write(wav, SR, audio)
-    out = os.path.join(d, 'out', f'{name}.mp4'); encode(d, wav, out, use_branding=use_branding)
+    try:
+        with Pool(workers, initializer=_init, initargs=(d, comp_stage)) as pool:
+            r = pool.map_async(_work, [(i, n, W, H) for i in range(n + ntag)], chunksize=8)
+            audio = mix(d, spec, words); r.get()
+        comp = os.path.join(d, 'comp')
+        old_comp = os.path.join(d, f'.comp_old_{os.getpid()}')
+        if os.path.exists(old_comp):
+            shutil.rmtree(old_comp, ignore_errors=True)
+        if os.path.exists(comp):
+            os.replace(comp, old_comp)
+        os.replace(comp_stage, comp)
+        shutil.rmtree(old_comp, ignore_errors=True)
+    except Exception:
+        shutil.rmtree(comp_stage, ignore_errors=True)
+        raise
+
+    wav = os.path.join(d, 'mix.wav')
+    wav_tmp = os.path.join(d, f'.mix.tmp.{os.getpid()}.wav')
+    wavfile.write(wav_tmp, SR, audio)
+    os.replace(wav_tmp, wav)
+    out = os.path.join(d, 'out', f'{name}.mp4')
+    encode(d, wav, out, use_branding=use_branding)
+
+    # Save versioned audio manifest
+    eng = engine_info.collect_engine_info(invoked_file=__file__)
+    a_key, a_inputs = run_manifest.compute_audio_key(
+        d, eng['engine_sha256'], settings={'captions': use_captions, 'branding': use_branding}
+    )
+    run_manifest.write_atomic_json(
+        os.path.join(d, run_manifest.AUDIO_MANIFEST_FILENAME),
+        {
+            'schema_version': run_manifest.SCHEMA_VERSION,
+            'created_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+            'audio_key': a_key,
+            'audio_inputs': a_inputs,
+            'mix_lufs': round(lufs(audio), 2),
+            'mix_tp_dbtp': round(true_peak(audio), 2),
+            'encoded_frames': n + ntag,
+            'branding': use_branding,
+            'captions': use_captions,
+            'mp4_sha256': run_manifest.sha256_file(out),
+        },
+    )
     print(f'wrote {out} ({n} frames + {ntag} end card, captions={use_captions}, branding={use_branding}, workers={workers}) in {time.time() - t_start:.0f}s', flush=True)
     return out
 
