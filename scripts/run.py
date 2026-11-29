@@ -113,7 +113,16 @@ class Runner:
         self.caption_style = args.caption_style or os.environ.get('BLOX_CAPTION_STYLE') or spec_cap_style or 'legacy'
         self.branding = True if args.branding else (False if args.no_branding else _env_flag('BLOX_BRANDING', False))
         self.no_voice = args.no_voice or _env_flag('BLOX_NO_VOICE', False)
+        self.offline = bool(getattr(args, 'offline', False))
+        self.allow_music_download = bool(getattr(args, 'allow_music_download', False)) and not self.offline
+        self.require_external_music = bool(getattr(args, 'require_external_music', False))
+        self.music_id = getattr(args, 'music_id', None)
+        self.no_music = bool(getattr(args, 'no_music', False))
+        self.meme_policy_cli = getattr(args, 'meme_policy', None)
+        self.runtime_root = getattr(args, 'runtime_root', None) or os.environ.get('BLOX_RUNTIME_ROOT')
         self.env = os.environ.copy()
+        if self.runtime_root:
+            self.env['BLOX_RUNTIME_ROOT'] = str(self.runtime_root)
         self.env['BLENDER'] = self.blender
         self.env['HF_HUB_DISABLE_XET'] = '1'
         self.env['BLOX_ASPECT'] = args.aspect
@@ -146,6 +155,13 @@ class Runner:
             'resume': not self.args.clean_frames,
             'isolate_stale': self.args.isolate_stale,
             'voice_backend': self.args.voice_backend,
+            'offline': self.offline,
+            'allow_music_download': self.allow_music_download,
+            'require_external_music': self.require_external_music,
+            'music_id': self.music_id,
+            'no_music': self.no_music,
+            'meme_policy': self.meme_policy_cli,
+            'runtime_root': self.runtime_root,
         }
 
     def p(self, *parts):
@@ -188,7 +204,55 @@ class Runner:
         if lines:
             print('  ', lines[-1], flush=True)
 
+    def audio_preflight(self):
+        """Shared AUDIO_PREFLIGHT checkpoint before compile: resolves music/SFX/promoted memes,
+        acquires authorized music only if allowed, caches beatmaps, freezes AUDIO_PLAN.json,
+        and compiles beat-aware EDIT_TIMELINE.json / EDIT_MARKERS.csv / BEAT_ALIGNMENT_REPORT.csv."""
+        import sound_director
+        import story_director
+        sp = self.spec()
+        pol_ovr = {}
+        if self.no_music:
+            pol_ovr['mode'] = 'none'
+            pol_ovr['require_external_music'] = False
+        elif self.music_id:
+            pol_ovr['mode'] = 'explicit'
+            pol_ovr['preferred_track_id'] = self.music_id
+        if self.require_external_music and not self.no_music:
+            pol_ovr['require_external_music'] = True
+            pol_ovr['fallback'] = 'error'
+        if self.offline:
+            pol_ovr['allow_network'] = False
+        elif self.allow_music_download:
+            pol_ovr['allow_network'] = True
+        meme_ovr = {'mode': self.meme_policy_cli} if self.meme_policy_cli else None
+        rt = Path(self.runtime_root) if self.runtime_root else None
+        plan = sound_director.prepare_audio_plan(
+            self.d, spec=sp, policy=pol_ovr or None, meme_policy=meme_ovr,
+            runtime_root_override=rt, allow_network=(False if self.offline else (True if self.allow_music_download else None)),
+        )
+        story_director.compile_edit_timeline(sp, out_dir=Path(self.d), audio_plan=plan)
+        segs = plan.get('music_segments') or []
+        used_ids = [s.get('used_track_id') for s in segs]
+        print(
+            f"   AUDIO_PREFLIGHT frozen: plan={plan['plan_sha256'][:12]} mode={plan['music_policy']['mode']} "
+            f"tracks={used_ids} cues={len(plan.get('sfx_cues') or [])} beats={len(plan.get('timeline_beats_s') or [])}",
+            flush=True,
+        )
+        return plan
+
+    def _needs_audio_preflight(self):
+        if getattr(self.args, 'audio_preflight', False) or self.no_music or self.music_id or self.require_external_music or self.meme_policy_cli:
+            return True
+        if not os.path.isfile(self.p('timed.json')):
+            return False
+        sp = self.spec()
+        return bool(sp.get('music_policy') or sp.get('music_tracks') or sp.get('meme_policy') or sp.get('world_rules'))
+
     def compile(self):
+        # Run shared AUDIO_PREFLIGHT before Blender compilation when project uses music/world-rule/meme audio policy
+        if self._needs_audio_preflight():
+            self.audio_preflight()
         # Stage compile.log atomically and verify fresh scene.blend + clash.txt + clean anims
         log_tmp = self.p(f'.compile.tmp.{os.getpid()}.log')
         sh([self.blender, '-b', '--factory-startup', '--python-exit-code', '1',
@@ -277,6 +341,15 @@ def build_parser():
     ap.add_argument('--external-voice-cmd', help='External TTS hook command template when --voice-backend external')
     ap.add_argument('--no-tighten', action='store_true', help='Use upstream 0.08/0.25s voice padding')
     ap.add_argument('--no-voice', action='store_true', help='Skip voice synthesis')
+    ap.add_argument('--audio-preflight', action='store_true', help='Run shared AUDIO_PREFLIGHT before compile/post')
+    ap.add_argument('--allow-music-download', action='store_true', help='Permit authorized external NCS download during preflight')
+    ap.add_argument('--offline', action='store_true', help='Forbid all network access during audio preflight')
+    ap.add_argument('--require-external-music', action='store_true', help='Fail closed if verified external music is unavailable (no silent procedural fallback)')
+    ap.add_argument('--music-id', default=None, help='Explicit music track_id override')
+    ap.add_argument('--no-music', action='store_true', help='Disable background music cleanly (zero MUSIC_STEM, keep voice/SFX)')
+    ap.add_argument('--meme-policy', default=None, choices=['auto', 'off'], help='Promoted user meme SFX selection policy')
+    ap.add_argument('--audio-audit', action='store_true', help='Print shared runtime music/SFX/meme inventory audit and exit')
+    ap.add_argument('--runtime-root', default=None, help='Override shared BLOX_RUNTIME_ROOT directory')
     ap.add_argument('--print-effective-config', action='store_true', help='Print resolved runner/engine JSON and exit')
     return ap
 
@@ -285,9 +358,25 @@ def main(argv=None, invoked_file=None):
     ap = build_parser()
     args = ap.parse_intermixed_args(argv)
 
+    if args.audio_audit:
+        import music_registry, sfx_registry, sfx_meme_pack
+        rt = Path(args.runtime_root) if args.runtime_root else None
+        m_inv = music_registry.load_local_music_inventory(rt) or music_registry.audit_music_library(allow_network=False, runtime_root_override=rt, analyze_beats=False)
+        s_inv = sfx_registry.load_local_sfx_inventory(rt)
+        u_inv = sfx_meme_pack.load_user_meme_inventory(rt)
+        print(json.dumps({
+            'runtime_root': str(music_registry.runtime_root(rt)),
+            'music': (m_inv or {}).get('summary'),
+            'sfx': (s_inv or {}).get('summary'),
+            'user_meme_pack': (u_inv or {}).get('summary'),
+        }, indent=2))
+        return
+
     stages = args.stages or ['shots', 'voice', 'compile', 'stills']
     if stages == ['all']:
         stages = ['shots', 'voice', 'compile', 'stills', 'render', 'post', 'verify']
+    if args.audio_preflight and 'audio_preflight' not in stages and 'compile' not in stages:
+        stages = ['audio_preflight'] + stages
 
     eng = engine_info.collect_engine_info(invoked_file=invoked_file or __file__)
     runner = Runner(args.project_dir, args)

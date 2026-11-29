@@ -32,17 +32,21 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def decode_mono_float(path: Path, sr: int = ANALYSIS_SR) -> Tuple[np.ndarray, int]:
+def decode_mono_float(path: Path, sr: int = ANALYSIS_SR, strict_xerror: bool = False) -> Tuple[np.ndarray, int]:
     """Decode any audio file (WAV/MP3/AAC) into mono float32 at `sr` via FFmpeg."""
     ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'
-    r = subprocess.run(
-        [ffmpeg, '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'],
-        capture_output=True,
-        check=True,
-    )
+    cmd = [ffmpeg, '-v', 'error']
+    if strict_xerror:
+        cmd.append('-xerror')
+    cmd += ['-i', str(path), '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-']
+    r = subprocess.run(cmd, capture_output=True)
+    if r.returncode != 0 or (strict_xerror and r.stderr.strip()):
+        raise ValueError(f'FFmpeg decode failed (rc={r.returncode}) for {path}: {r.stderr.decode("utf8", errors="replace").strip()[:200]}')
     y = np.frombuffer(r.stdout, dtype=np.float32)
     if len(y) == 0:
         raise ValueError(f'Decoded audio is empty: {path}')
+    if not np.all(np.isfinite(y)):
+        raise ValueError(f'Decoded audio contains non-finite samples: {path}')
     return y, sr
 
 
@@ -263,9 +267,94 @@ def analyze_track(
         'energy_curve': energy_curve,
     }
     ok, errs = validate_beat_grid(out)
+    # Mark silence / very low confidence explicitly so consumers never invent beat snaps
+    rms_peak = float(np.max(np.abs(y))) if len(y) else 0.0
+    if rms_peak < 1e-4:
+        ok = False
+        errs.append('Audio is silent')
+        out['grid_status'] = 'silent_audio'
+        out['low_confidence'] = True
+    elif conf < 0.18 and grid_status != 'manual_override_confirmed':
+        out['low_confidence'] = True
+        out['grid_status'] = 'low_confidence_no_snap'
+    else:
+        out['low_confidence'] = False
     out['validation_ok'] = ok
     out['validation_errors'] = errs
     return out
+
+
+def get_or_analyze_beatmap(
+    audio_path: Path,
+    beatmaps_dir: Path,
+    fps: int = 30,
+    bpm_min: float = 75.0,
+    bpm_max: float = 175.0,
+    manual_overrides: Optional[Dict[str, Any]] = None,
+) -> Tuple[Dict[str, Any], Path, bool]:
+    """Load cached beatmap keyed by (source_sha256, ALGO_VERSION, fps) or analyze and save atomically."""
+    import os
+    p = Path(audio_path).resolve()
+    sha = sha256_file(p)
+    bdir = Path(beatmaps_dir)
+    bdir.mkdir(parents=True, exist_ok=True)
+    cache_key = hashlib.sha256(f'{sha}:{ALGO_VERSION}:{int(fps)}:{bpm_min}:{bpm_max}'.encode('utf8')).hexdigest()[:20]
+    cache_p = bdir / f'{sha[:16]}_{cache_key}.beatmap.json'
+    if cache_p.is_file() and manual_overrides is None:
+        try:
+            cached = json.loads(cache_p.read_text(encoding='utf8'))
+            if (
+                cached.get('source_sha256') == sha
+                and cached.get('algorithm_version') == ALGO_VERSION
+                and int(cached.get('fps', 0)) == int(fps)
+                and cached.get('validation_ok')
+            ):
+                return cached, cache_p, True
+        except Exception:
+            pass
+    bm = analyze_track(p, fps=fps, bpm_min=bpm_min, bpm_max=bpm_max, manual_overrides=manual_overrides)
+    bm['beatmap_cache_key'] = cache_key
+    tmp = cache_p.with_suffix(f'.tmp.{os.getpid()}.json')
+    tmp.write_text(json.dumps(bm, indent=1), encoding='utf8')
+    os.replace(tmp, cache_p)
+    return bm, cache_p, False
+
+
+def project_beats_to_timeline(
+    beat_map: Dict[str, Any],
+    start_t: float,
+    end_t: float,
+    src_offset_s: float = 0.0,
+    fps: int = 30,
+) -> Dict[str, Any]:
+    """Project source-file beat timestamps onto video timeline accounting for `src_offset_s` & loops."""
+    dur_src = float(beat_map.get('duration_s') or 0.0)
+    if dur_src <= 0.05 or end_t <= start_t:
+        return {'beats_s': [], 'strong_beats_s': [], 'beats_frame': [], 'strong_beats_frame': []}
+    src_beats = list(beat_map.get('beats_s') or [])
+    src_strong = set(beat_map.get('strong_beats_s') or [])
+    seg_dur = end_t - start_t
+    out_b: List[float] = []
+    out_s: List[float] = []
+    # Walk source loops covering [src_offset_s, src_offset_s + seg_dur]
+    loop_idx = 0
+    while loop_idx * dur_src < src_offset_s + seg_dur + 0.05:
+        base_src = loop_idx * dur_src
+        for b in src_beats:
+            pos_in_seg = (base_src + float(b)) - src_offset_s
+            if -1e-4 <= pos_in_seg <= seg_dur + 1e-4:
+                tl = round(start_t + max(0.0, pos_in_seg), 4)
+                if not out_b or tl > out_b[-1] + 1e-3:
+                    out_b.append(tl)
+                    if b in src_strong:
+                        out_s.append(tl)
+        loop_idx += 1
+    return {
+        'beats_s': out_b,
+        'strong_beats_s': out_s,
+        'beats_frame': map_beats_to_frames(out_b, fps=fps),
+        'strong_beats_frame': map_beats_to_frames(out_s, fps=fps),
+    }
 
 
 def export_markers_csv(beat_map: Dict[str, Any], out_csv: Path, extra_events: Optional[List[Dict[str, Any]]] = None):
@@ -331,7 +420,7 @@ def snap_accent_with_constraints(
             'shift_frames': 0, 'snapped': False, 'reason': 'outside_tolerance',
         }
     for lo, hi in (protected_intervals or []):
-        if lo <= nearest <= hi and not (lo <= event_t <= hi):
+        if (lo <= event_t <= hi) or (lo <= nearest <= hi):
             return {
                 'orig_t': round(event_t, 4), 'final_t': round(event_t, 4),
                 'nearest_beat_s': round(nearest, 4), 'shift_frames': 0,

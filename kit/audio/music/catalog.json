@@ -1,13 +1,15 @@
 {
-  "schema_version": "1.0",
-  "policy_note": "External licensed music assets are cached strictly outside public Git under ${BLOX_RUNTIME_ROOT}/music_packs/. Metadata, official URLs, retrieval dates, and required attribution blocks live here.",
+  "schema_version": "2.0",
+  "updated_utc": "2026-11-29T13:02:01Z",
+  "policy_note": "External NCS tracks are NEVER stored in public Git; they are downloaded on demand from official NCS URLs into ${BLOX_RUNTIME_ROOT}/music_packs/ncs/ (shared by Antigravity & Codex) under the official NCS Usage Policy (https://ncs.io/usage-policy) for independent creator UGC videos. Original/Instrumental/Slowed variants share composition_id and count ONCE toward the 50-composition target. ORIGINAL_PROCEDURAL tracks are MIT-licensed local synthesis and never count toward the 50 external compositions.",
+  "target_external_compositions": 50,
   "tracks": [
     {
       "track_id": "NCS-PHONK-01",
       "title": "Hide Your Heart (Instrumental)",
       "artist": "VOLT VISION, BRIGHTDVWN",
       "origin": "ncs_official",
-      "category": "melodic_mystery_phonk",
+      "category": "melodic_phonk",
       "instrumental": true,
       "energy": "medium_high",
       "official_page_url": "https://ncs.io/hideyourheart",
@@ -18,13 +20,40 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: VOLT VISION, BRIGHTDVWN - Hide Your Heart [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/hideyourheart",
-      "tags": ["phonk", "melodic", "instrumental", "mystery", "storytelling"]
+      "tags": [
+        "phonk",
+        "melodic",
+        "instrumental",
+        "mystery",
+        "storytelling"
+      ],
+      "composition_id": "ncs:hideyourheart",
+      "slug": "hideyourheart",
+      "version_id": "instrumental",
+      "vocals": "none",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 130.0,
+      "mood": "Dark",
+      "musical_key": "A minor",
+      "catalog_duration_s": 164,
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/hideyourheart/instrumental-3cfefa8c.mp3"
+        }
+      ]
     },
     {
       "track_id": "NCS-PHONK-02",
@@ -42,13 +71,40 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: Jeja - Bad Habit (ft. Zaug) - Phonk Version [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/badhabit-phonk",
-      "tags": ["phonk", "energetic", "instrumental", "hook", "upbeat"]
+      "tags": [
+        "phonk",
+        "energetic",
+        "instrumental",
+        "hook",
+        "upbeat"
+      ],
+      "composition_id": "ncs:badhabit-phonk",
+      "slug": "badhabit-phonk",
+      "version_id": "instrumental",
+      "vocals": "none",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 145.0,
+      "mood": "Dark",
+      "musical_key": "B minor",
+      "catalog_duration_s": 99,
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/badhabit-phonk/instrumental-87f31fdb.mp3"
+        }
+      ]
     },
     {
       "track_id": "NCS-PHONK-03",
@@ -66,13 +122,39 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: ANGELPLAYA - PULL UP [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/pullup",
-      "tags": ["phonk", "drift", "instrumental", "hook"]
+      "tags": [
+        "phonk",
+        "drift",
+        "instrumental",
+        "hook"
+      ],
+      "composition_id": "ncs:pullup",
+      "slug": "pullup",
+      "version_id": "instrumental",
+      "vocals": "none",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 145.0,
+      "mood": "Angry",
+      "musical_key": "A# minor",
+      "catalog_duration_s": 123,
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/pullup/instrumental-4c8e886f.mp3"
+        }
+      ]
     },
     {
       "track_id": "NCS-PHONK-04",
@@ -90,13 +172,40 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: ANGELPLAYA - PSYCHOPATHIC [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/psychopathic",
-      "tags": ["phonk", "dark", "suspense", "instrumental", "mystery"]
+      "tags": [
+        "phonk",
+        "dark",
+        "suspense",
+        "instrumental",
+        "mystery"
+      ],
+      "composition_id": "ncs:psychopathic",
+      "slug": "psychopathic",
+      "version_id": "instrumental",
+      "vocals": "none",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 145.0,
+      "mood": "Dark",
+      "musical_key": "G# minor",
+      "catalog_duration_s": 149,
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/psychopathic/instrumental-0998d8f7.mp3"
+        }
+      ]
     },
     {
       "track_id": "NCS-PHONK-05",
@@ -114,13 +223,39 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: ANGELPLAYA - DANGEROUS [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/dangerous",
-      "tags": ["phonk", "dark", "instrumental", "escalation"]
+      "tags": [
+        "phonk",
+        "dark",
+        "instrumental",
+        "escalation"
+      ],
+      "composition_id": "ncs:dangerous",
+      "slug": "dangerous",
+      "version_id": "instrumental",
+      "vocals": "none",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 144.0,
+      "mood": "Heavy",
+      "musical_key": "C minor",
+      "catalog_duration_s": 165,
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/dangerous/instrumental-9d5df0d0.mp3"
+        }
+      ]
     },
     {
       "track_id": "NCS-PHONK-06",
@@ -138,20 +273,56 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: MXZI, Deno - FAVELA [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/favela",
-      "tags": ["brazilian_phonk", "energetic", "hook", "viral_style"]
+      "tags": [
+        "brazilian_phonk",
+        "energetic",
+        "hook",
+        "viral_style"
+      ],
+      "composition_id": "ncs:favela",
+      "slug": "favela",
+      "version_id": "original",
+      "vocals": "high",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 130.0,
+      "mood": "Eccentric",
+      "musical_key": "C major",
+      "catalog_duration_s": 139,
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/favela/slowed-7a01a6da.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/favela/super-slowed-da5ca5a6.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/favela/sped-up-63721e0f.mp3"
+        }
+      ]
     },
     {
       "track_id": "NCS-PHONK-07",
       "title": "can't help myself",
       "artist": "TWISTED, hxrtly",
       "origin": "ncs_official",
-      "category": "melodic_mystery_phonk",
+      "category": "melodic_phonk",
       "instrumental": false,
       "energy": "medium",
       "official_page_url": "https://ncs.io/canthelpmyself",
@@ -162,13 +333,2503 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["YouTube", "TikTok", "Instagram", "Twitch"],
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch"
+        ],
         "redistribution_in_skill": false,
         "attribution_required_longform": true,
         "paid_ads_commercial_license_needed": true
       },
       "attribution": "Song: TWISTED, hxrtly - can't help myself [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/canthelpmyself",
-      "tags": ["phonk", "melodic", "emotional", "storytelling"]
+      "tags": [
+        "phonk",
+        "melodic",
+        "emotional",
+        "storytelling"
+      ],
+      "composition_id": "ncs:canthelpmyself",
+      "slug": "canthelpmyself",
+      "version_id": "original",
+      "vocals": "medium",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "catalog_bpm": 114.0,
+      "mood": "Dreamy",
+      "musical_key": "G minor",
+      "catalog_duration_s": 122
+    },
+    {
+      "composition_id": "ncs:alittlebreak",
+      "slug": "alittlebreak",
+      "version_id": "original",
+      "title": "a little break",
+      "artist": "Yøuth",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 138.0,
+      "mood": "Floating",
+      "energy": "medium",
+      "musical_key": "C major",
+      "catalog_duration_s": null,
+      "official_page_url": "https://ncs.io/alittlebreak",
+      "download_url": "https://audio.ncs.io/alittlebreak/original-ed47e46e.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Yøuth - a little break [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/alittlebreak",
+      "tags": [
+        "brazilian_phonk",
+        "dreamy",
+        "eccentric",
+        "floating",
+        "medium",
+        "neurofunk",
+        "uk garage",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-08"
+    },
+    {
+      "composition_id": "ncs:feelgoodfunk",
+      "slug": "feelgoodfunk",
+      "version_id": "original",
+      "title": "Feel Good Funk",
+      "artist": "Syn Cole, Nakama",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 124.0,
+      "mood": "Quirky",
+      "energy": "medium",
+      "musical_key": "C minor",
+      "catalog_duration_s": 97,
+      "official_page_url": "https://ncs.io/feelgoodfunk",
+      "download_url": "https://audio.ncs.io/feelgoodfunk/original-d56c01cb.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/feelgoodfunk/slowed-fbedde70.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/feelgoodfunk/super-slowed-cc38eaf7.mp3"
+        },
+        {
+          "version_id": "ultra-slowed",
+          "label": "Ultra Slowed",
+          "download_url": "https://audio.ncs.io/feelgoodfunk/ultra-slowed-fb86a5e9.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/feelgoodfunk/sped-up-c20b4919.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Syn Cole, Nakama - Feel Good Funk [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/feelgoodfunk",
+      "tags": [
+        "brazilian_phonk",
+        "dark",
+        "medium",
+        "quirky",
+        "suspense",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-09"
+    },
+    {
+      "composition_id": "ncs:montagemindia",
+      "slug": "montagemindia",
+      "version_id": "original",
+      "title": "MONTAGEM INDIA",
+      "artist": "GxL",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 130.0,
+      "mood": "Angry",
+      "energy": "high",
+      "musical_key": "A# minor",
+      "catalog_duration_s": 103,
+      "official_page_url": "https://ncs.io/montagemindia",
+      "download_url": "https://audio.ncs.io/montagemindia/original-d2a2d517.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/montagemindia/slowed-fe456f48.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/montagemindia/super-slowed-4b74b690.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: GxL - MONTAGEM INDIA [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/montagemindia",
+      "tags": [
+        "angry",
+        "brazilian_phonk",
+        "elegant",
+        "heavy",
+        "high",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-10"
+    },
+    {
+      "composition_id": "ncs:warhead",
+      "slug": "warhead",
+      "version_id": "original",
+      "title": "warhead",
+      "artist": "waera",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 140.0,
+      "mood": "Quirky",
+      "energy": "medium",
+      "musical_key": "F minor",
+      "catalog_duration_s": 125,
+      "official_page_url": "https://ncs.io/warhead",
+      "download_url": "https://audio.ncs.io/warhead/original-bb7916bc.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: waera - warhead [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/warhead",
+      "tags": [
+        "brazilian_phonk",
+        "dark",
+        "heavy",
+        "medium",
+        "quirky",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-11"
+    },
+    {
+      "composition_id": "ncs:aiwa",
+      "slug": "aiwa",
+      "version_id": "original",
+      "title": "AIWA",
+      "artist": "THIRST",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "unknown",
+      "catalog_bpm": 105.0,
+      "mood": "Eccentric",
+      "energy": "medium",
+      "musical_key": "D major",
+      "catalog_duration_s": 105,
+      "official_page_url": "https://ncs.io/aiwa",
+      "download_url": "https://audio.ncs.io/aiwa/original-4f866296.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: THIRST - AIWA [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/aiwa",
+      "tags": [
+        "brazilian_phonk",
+        "eccentric",
+        "heavy",
+        "medium",
+        "mysterious",
+        "neurofunk",
+        "slowed + reverb",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-12"
+    },
+    {
+      "composition_id": "ncs:bandidofunk",
+      "slug": "bandidofunk",
+      "version_id": "original",
+      "title": "BANDIDO FUNK",
+      "artist": "Emin Nilsen, Kamran747",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "medium",
+      "catalog_bpm": 130.0,
+      "mood": "Chasing",
+      "energy": "medium",
+      "musical_key": "F minor",
+      "catalog_duration_s": 126,
+      "official_page_url": "https://ncs.io/bandidofunk",
+      "download_url": "https://audio.ncs.io/bandidofunk/original-24ff16a7.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/bandidofunk/slowed-971b6315.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/bandidofunk/sped-up-5066a029.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Emin Nilsen, Kamran747 - BANDIDO FUNK [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/bandidofunk",
+      "tags": [
+        "brazilian phonk",
+        "brazilian_phonk",
+        "chasing",
+        "dark",
+        "heavy",
+        "medium",
+        "phonk",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-13"
+    },
+    {
+      "composition_id": "ncs:combota",
+      "slug": "combota",
+      "version_id": "original",
+      "title": "COM BOTA",
+      "artist": "crysstales, cape",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 115.0,
+      "mood": "Happy",
+      "energy": "high",
+      "musical_key": "B minor",
+      "catalog_duration_s": 86,
+      "official_page_url": "https://ncs.io/combota",
+      "download_url": "https://audio.ncs.io/combota/original-bdaa4822.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/combota/slowed-17c06cea.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/combota/super-slowed-587f92ac.mp3"
+        },
+        {
+          "version_id": "ultra-slowed",
+          "label": "Ultra Slowed",
+          "download_url": "https://audio.ncs.io/combota/ultra-slowed-bbd5a638.mp3"
+        },
+        {
+          "version_id": "extreme-slowed",
+          "label": "Extreme Slowed",
+          "download_url": "https://audio.ncs.io/combota/extreme-slowed-1dfc0fe3.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/combota/sped-up-f7572eb6.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: crysstales, cape - COM BOTA [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/combota",
+      "tags": [
+        "brazilian phonk",
+        "brazilian_phonk",
+        "happy",
+        "heavy",
+        "high",
+        "suspense",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-14"
+    },
+    {
+      "composition_id": "ncs:cricket",
+      "slug": "cricket",
+      "version_id": "original",
+      "title": "Cricket (we nice)",
+      "artist": "ORGAN",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 136.0,
+      "mood": "Heavy",
+      "energy": "high",
+      "musical_key": "D# minor",
+      "catalog_duration_s": 160,
+      "official_page_url": "https://ncs.io/cricket",
+      "download_url": "https://audio.ncs.io/cricket/original-00333a34.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: ORGAN - Cricket (we nice) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/cricket",
+      "tags": [
+        "bass house",
+        "brazilian_phonk",
+        "heavy",
+        "high",
+        "suspense",
+        "trap",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-15"
+    },
+    {
+      "composition_id": "ncs:fearlessfunk",
+      "slug": "fearlessfunk",
+      "version_id": "original",
+      "title": "Fearless Funk",
+      "artist": "DR MØB, Chris Linton",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 130.0,
+      "mood": "Dark",
+      "energy": "high",
+      "musical_key": "A major",
+      "catalog_duration_s": 139,
+      "official_page_url": "https://ncs.io/fearlessfunk",
+      "download_url": "https://audio.ncs.io/fearlessfunk/original-502e3c47.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/fearlessfunk/slowed-3f197a0c.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/fearlessfunk/super-slowed-7ccc9a4a.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/fearlessfunk/sped-up-86175d6d.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: DR MØB, Chris Linton - Fearless Funk [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/fearlessfunk",
+      "tags": [
+        "brazilian_phonk",
+        "dark",
+        "heavy",
+        "high",
+        "suspense",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-16"
+    },
+    {
+      "composition_id": "ncs:herbody",
+      "slug": "herbody",
+      "version_id": "original",
+      "title": "Her Body",
+      "artist": "QKReign, DMHP_SKN",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 132.0,
+      "mood": "Chasing",
+      "energy": "medium",
+      "musical_key": "F# minor",
+      "catalog_duration_s": 126,
+      "official_page_url": "https://ncs.io/herbody",
+      "download_url": "https://audio.ncs.io/herbody/original-f50ffe79.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: QKReign, DMHP_SKN - Her Body [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/herbody",
+      "tags": [
+        "brazilian_phonk",
+        "chasing",
+        "dark",
+        "heavy",
+        "hyperpop",
+        "medium",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-17"
+    },
+    {
+      "composition_id": "ncs:kapoeiraphonk",
+      "slug": "kapoeiraphonk",
+      "version_id": "original",
+      "title": "Kapoeira Phonk",
+      "artist": "HXDES, DYNAMIS",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "medium",
+      "catalog_bpm": 130.0,
+      "mood": "Angry",
+      "energy": "medium",
+      "musical_key": "G minor",
+      "catalog_duration_s": 93,
+      "official_page_url": "https://ncs.io/kapoeiraphonk",
+      "download_url": "https://audio.ncs.io/kapoeiraphonk/original-41a76b3a.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/kapoeiraphonk/slowed-260012ae.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/kapoeiraphonk/sped-up-7ce51a3c.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: HXDES, DYNAMIS - Kapoeira Phonk [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/kapoeiraphonk",
+      "tags": [
+        "angry",
+        "bass house",
+        "brazilian_phonk",
+        "heavy",
+        "medium",
+        "suspense",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-18"
+    },
+    {
+      "composition_id": "ncs:metyou",
+      "slug": "metyou",
+      "version_id": "original",
+      "title": "Met You",
+      "artist": "if found",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 162.0,
+      "mood": "Dark",
+      "energy": "very high",
+      "musical_key": "D# minor",
+      "catalog_duration_s": 191,
+      "official_page_url": "https://ncs.io/metyou",
+      "download_url": "https://audio.ncs.io/metyou/original-a835b036.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: if found - Met You [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/metyou",
+      "tags": [
+        "brazilian_phonk",
+        "dark",
+        "heavy",
+        "suspense",
+        "very high",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-19"
+    },
+    {
+      "composition_id": "ncs:montagemfavela",
+      "slug": "montagemfavela",
+      "version_id": "original",
+      "title": "MONTAGEM FAVELA",
+      "artist": "CHASHKAKEFIRA",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 128.0,
+      "mood": "Restless",
+      "energy": "medium",
+      "musical_key": "F# minor",
+      "catalog_duration_s": 94,
+      "official_page_url": "https://ncs.io/montagemfavela",
+      "download_url": "https://audio.ncs.io/montagemfavela/original-dc57ef5b.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/montagemfavela/slowed-d31ed5eb.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/montagemfavela/super-slowed-ff7de534.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/montagemfavela/sped-up-2ee5d58d.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: CHASHKAKEFIRA - MONTAGEM FAVELA [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/montagemfavela",
+      "tags": [
+        "brazilian phonk",
+        "brazilian_phonk",
+        "dark",
+        "heavy",
+        "medium",
+        "restless",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-20"
+    },
+    {
+      "composition_id": "ncs:montagemtoma",
+      "slug": "montagemtoma",
+      "version_id": "original",
+      "title": "Montagem Toma",
+      "artist": "MXZI, SK3TCH01, X972",
+      "origin": "ncs_official",
+      "category": "brazilian_phonk",
+      "instrumental": false,
+      "vocals": "medium",
+      "catalog_bpm": 130.0,
+      "mood": "Restless",
+      "energy": "high",
+      "musical_key": "C# minor",
+      "catalog_duration_s": 123,
+      "official_page_url": "https://ncs.io/montagemtoma",
+      "download_url": "https://audio.ncs.io/montagemtoma/original-f1bcf6f2.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/montagemtoma/slowed-7b2792a5.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/montagemtoma/super-slowed-9da4c2c2.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/montagemtoma/sped-up-86519a2f.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: MXZI, SK3TCH01, X972 - Montagem Toma [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/montagemtoma",
+      "tags": [
+        "brazilian phonk",
+        "brazilian_phonk",
+        "dark",
+        "heavy",
+        "high",
+        "restless",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-21"
+    },
+    {
+      "composition_id": "ncs:escape_vip",
+      "slug": "escape_vip",
+      "version_id": "instrumental",
+      "title": "Escape (Juan Dileju & Sam Ourt VIP Mix)",
+      "artist": "Juan Dileju, Sam Ourt, AKIAL",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 118.0,
+      "mood": "Dark",
+      "energy": "high",
+      "musical_key": "C minor",
+      "catalog_duration_s": 137,
+      "official_page_url": "https://ncs.io/escape_vip",
+      "download_url": "https://audio.ncs.io/escape_vip/instrumental-cad6910a.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/escape_vip/instrumental-cad6910a.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Juan Dileju, Sam Ourt, AKIAL - Escape (Juan Dileju & Sam Ourt VIP Mix) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/escape_vip",
+      "tags": [
+        "dark",
+        "dark_phonk",
+        "high",
+        "instrumental",
+        "mysterious",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-22"
+    },
+    {
+      "composition_id": "ncs:favhella",
+      "slug": "favhella",
+      "version_id": "instrumental",
+      "title": "FAVHELLA (feat. Mc Guidanny)",
+      "artist": "ANGELPLAYA, T-Mass",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 130.0,
+      "mood": "Angry",
+      "energy": "high",
+      "musical_key": "G minor",
+      "catalog_duration_s": 116,
+      "official_page_url": "https://ncs.io/favhella",
+      "download_url": "https://audio.ncs.io/favhella/instrumental-b54347ae.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/favhella/instrumental-b54347ae.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: ANGELPLAYA, T-Mass - FAVHELLA (feat. Mc Guidanny) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/favhella",
+      "tags": [
+        "angry",
+        "bass house",
+        "dark_phonk",
+        "future house",
+        "heavy",
+        "high",
+        "instrumental",
+        "suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-23"
+    },
+    {
+      "composition_id": "ncs:vv_dangerous",
+      "slug": "vv_dangerous",
+      "version_id": "instrumental",
+      "title": "Dangerous",
+      "artist": "VOLT VISION, Beneath My Shade",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 132.0,
+      "mood": "Angry",
+      "energy": "high",
+      "musical_key": "G minor",
+      "catalog_duration_s": 122,
+      "official_page_url": "https://ncs.io/vv_dangerous",
+      "download_url": "https://audio.ncs.io/vv_dangerous/instrumental-b9f7b5e7.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/vv_dangerous/slowed-bdc19982.mp3"
+        },
+        {
+          "version_id": "super-slowed",
+          "label": "Super Slowed",
+          "download_url": "https://audio.ncs.io/vv_dangerous/super-slowed-1a711301.mp3"
+        },
+        {
+          "version_id": "ultra-slowed",
+          "label": "Ultra Slowed",
+          "download_url": "https://audio.ncs.io/vv_dangerous/ultra-slowed-b271d038.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/vv_dangerous/sped-up-97a16c11.mp3"
+        },
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/vv_dangerous/instrumental-b9f7b5e7.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: VOLT VISION, Beneath My Shade - Dangerous [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/vv_dangerous",
+      "tags": [
+        "angry",
+        "dark_phonk",
+        "heavy",
+        "high",
+        "instrumental",
+        "phonk",
+        "suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-24"
+    },
+    {
+      "composition_id": "ncs:bladefury",
+      "slug": "bladefury",
+      "version_id": "original",
+      "title": "Blade Fury",
+      "artist": "VØJ, ATSMXN",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 120.0,
+      "mood": "Angry",
+      "energy": "very high",
+      "musical_key": "F minor",
+      "catalog_duration_s": 120,
+      "official_page_url": "https://ncs.io/bladefury",
+      "download_url": "https://audio.ncs.io/bladefury/original-8b603661.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: VØJ, ATSMXN - Blade Fury [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/bladefury",
+      "tags": [
+        "angry",
+        "bass house",
+        "dark_phonk",
+        "heavy",
+        "suspense",
+        "very high",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-25"
+    },
+    {
+      "composition_id": "ncs:industrykiss",
+      "slug": "industrykiss",
+      "version_id": "original",
+      "title": "INDUSTRY KISS",
+      "artist": "DIPIENS, HRXSTAL",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 154.0,
+      "mood": "Dark",
+      "energy": "high",
+      "musical_key": "E minor",
+      "catalog_duration_s": 93,
+      "official_page_url": "https://ncs.io/industrykiss",
+      "download_url": "https://audio.ncs.io/industrykiss/original-78c5fa5b.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/industrykiss/slowed-17259123.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/industrykiss/sped-up-218de831.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: DIPIENS, HRXSTAL - INDUSTRY KISS [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/industrykiss",
+      "tags": [
+        "chasing",
+        "dark",
+        "dark_phonk",
+        "electro house",
+        "heavy",
+        "high",
+        "jersey club",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-26"
+    },
+    {
+      "composition_id": "ncs:bane",
+      "slug": "bane",
+      "version_id": "original",
+      "title": "BANE",
+      "artist": "Emin Nilsen",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": false,
+      "vocals": "high",
+      "catalog_bpm": 140.0,
+      "mood": "Dreamy",
+      "energy": "medium",
+      "musical_key": "A minor",
+      "catalog_duration_s": 121,
+      "official_page_url": "https://ncs.io/bane",
+      "download_url": "https://audio.ncs.io/bane/original-75e71cba.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/bane/slowed-3838a4c9.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/bane/sped-up-6be8a908.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Emin Nilsen - BANE [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/bane",
+      "tags": [
+        "brazilian phonk",
+        "dark",
+        "dark_phonk",
+        "dreamy",
+        "heavy",
+        "jersey club",
+        "medium",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-27"
+    },
+    {
+      "composition_id": "ncs:curse",
+      "slug": "curse",
+      "version_id": "original",
+      "title": "Curse",
+      "artist": "Strybo",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": false,
+      "vocals": "medium",
+      "catalog_bpm": 130.0,
+      "mood": "Mysterious",
+      "energy": "high",
+      "musical_key": "F# minor",
+      "catalog_duration_s": 90,
+      "official_page_url": "https://ncs.io/curse",
+      "download_url": "https://audio.ncs.io/curse/original-0460d9ff.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Strybo - Curse [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/curse",
+      "tags": [
+        "dark",
+        "dark_phonk",
+        "heavy",
+        "high",
+        "mysterious",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-28"
+    },
+    {
+      "composition_id": "ncs:e_shadows",
+      "slug": "e_shadows",
+      "version_id": "original",
+      "title": "shadows",
+      "artist": "criticaleye, SHIRO, EVILDXER",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": false,
+      "vocals": "medium",
+      "catalog_bpm": 124.0,
+      "mood": "Running",
+      "energy": "high",
+      "musical_key": "D minor",
+      "catalog_duration_s": 207,
+      "official_page_url": "https://ncs.io/e_shadows",
+      "download_url": "https://audio.ncs.io/e_shadows/original-63e5e147.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/e_shadows/slowed-d7ffcd4f.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: criticaleye, SHIRO, EVILDXER - shadows [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/e_shadows",
+      "tags": [
+        "dark_phonk",
+        "elegant",
+        "high",
+        "running",
+        "vocal",
+        "witch house"
+      ],
+      "track_id": "NCS-PHONK-29"
+    },
+    {
+      "composition_id": "ncs:enemies",
+      "slug": "enemies",
+      "version_id": "original",
+      "title": "Enemies",
+      "artist": "ATSMXN, XTOM",
+      "origin": "ncs_official",
+      "category": "dark_phonk",
+      "instrumental": false,
+      "vocals": "medium",
+      "catalog_bpm": 125.0,
+      "mood": "Angry",
+      "energy": "very high",
+      "musical_key": "D minor",
+      "catalog_duration_s": 114,
+      "official_page_url": "https://ncs.io/enemies",
+      "download_url": "https://audio.ncs.io/enemies/original-e7b55501.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: ATSMXN, XTOM - Enemies [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/enemies",
+      "tags": [
+        "angry",
+        "dark",
+        "dark_phonk",
+        "heavy",
+        "phonk",
+        "very high",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-30"
+    },
+    {
+      "composition_id": "ncs:faster",
+      "slug": "faster",
+      "version_id": "original",
+      "title": "Faster",
+      "artist": "Razihel",
+      "origin": "ncs_official",
+      "category": "drift_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 122.0,
+      "mood": "Heavy",
+      "energy": "high",
+      "musical_key": "F# minor",
+      "catalog_duration_s": 127,
+      "official_page_url": "https://ncs.io/faster",
+      "download_url": "https://audio.ncs.io/faster/original-b3b5b954.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Razihel - Faster [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/faster",
+      "tags": [
+        "dark",
+        "drift_phonk",
+        "heavy",
+        "high",
+        "instrumental",
+        "phonk",
+        "vocal_free",
+        "witch house"
+      ],
+      "track_id": "NCS-PHONK-31"
+    },
+    {
+      "composition_id": "ncs:bussinxxephyrrremixremix",
+      "slug": "bussinxxephyrrremixremix",
+      "version_id": "original",
+      "title": "BUSSIN' (xxephyrr remix)",
+      "artist": "xxephyrr, TWISTED",
+      "origin": "ncs_official",
+      "category": "drift_phonk",
+      "instrumental": false,
+      "vocals": "low",
+      "catalog_bpm": 130.0,
+      "mood": "Heavy",
+      "energy": "high",
+      "musical_key": "F minor",
+      "catalog_duration_s": 99,
+      "official_page_url": "https://ncs.io/bussinxxephyrrremixremix",
+      "download_url": "https://audio.ncs.io/bussinxxephyrrremixremix/original-2e03bd1f.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: xxephyrr, TWISTED - BUSSIN' (xxephyrr remix) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/bussinxxephyrrremixremix",
+      "tags": [
+        "drift_phonk",
+        "heavy",
+        "high",
+        "suspense",
+        "vocal"
+      ],
+      "track_id": "NCS-PHONK-32"
+    },
+    {
+      "composition_id": "ncs:bh_alone",
+      "slug": "bh_alone",
+      "version_id": "instrumental",
+      "title": "Alone",
+      "artist": "BEAUZ, Heleen",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 105.0,
+      "mood": "Heavy",
+      "energy": "medium",
+      "musical_key": "C# minor",
+      "catalog_duration_s": 158,
+      "official_page_url": "https://ncs.io/bh_alone",
+      "download_url": "https://audio.ncs.io/bh_alone/instrumental-9c1d7f08.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/bh_alone/instrumental-9c1d7f08.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: BEAUZ, Heleen - Alone [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/bh_alone",
+      "tags": [
+        "elegant",
+        "heavy",
+        "instrumental",
+        "medium",
+        "melodic_phonk",
+        "mysterious",
+        "trap",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-33"
+    },
+    {
+      "composition_id": "ncs:devil",
+      "slug": "devil",
+      "version_id": "instrumental",
+      "title": "Devil",
+      "artist": "Barren Gates",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 151.0,
+      "mood": "Heavy",
+      "energy": "high",
+      "musical_key": "F# minor",
+      "catalog_duration_s": 176,
+      "official_page_url": "https://ncs.io/devil",
+      "download_url": "https://audio.ncs.io/devil/instrumental-6b45dac9.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/devil/slowed-1a792e24.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/devil/sped-up-6763c5ad.mp3"
+        },
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/devil/instrumental-6b45dac9.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Barren Gates - Devil [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/devil",
+      "tags": [
+        "heavy",
+        "high",
+        "instrumental",
+        "melodic_phonk",
+        "suspense",
+        "trap",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-34"
+    },
+    {
+      "composition_id": "ncs:faelevate",
+      "slug": "faelevate",
+      "version_id": "instrumental",
+      "title": "Elevate",
+      "artist": "Fabian Mazur, Arcando",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 150.0,
+      "mood": "Mysterious",
+      "energy": "high",
+      "musical_key": "D minor",
+      "catalog_duration_s": 172,
+      "official_page_url": "https://ncs.io/faelevate",
+      "download_url": "https://audio.ncs.io/faelevate/instrumental-242d297d.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/faelevate/instrumental-242d297d.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Fabian Mazur, Arcando - Elevate [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/faelevate",
+      "tags": [
+        "heavy",
+        "high",
+        "instrumental",
+        "melodic_phonk",
+        "mysterious",
+        "suspense",
+        "trap",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-35"
+    },
+    {
+      "composition_id": "ncs:jpbhigh",
+      "slug": "jpbhigh",
+      "version_id": "original",
+      "title": "High",
+      "artist": "JPB",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 151.0,
+      "mood": "Eccentric",
+      "energy": "medium",
+      "musical_key": "A major",
+      "catalog_duration_s": 149,
+      "official_page_url": "https://ncs.io/jpbhigh",
+      "download_url": "https://audio.ncs.io/jpbhigh/original-c96e324e.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed",
+          "label": "Slowed",
+          "download_url": "https://audio.ncs.io/jpbhigh/slowed-0f6e1e13.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/jpbhigh/sped-up-13818196.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: JPB - High [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/jpbhigh",
+      "tags": [
+        "eccentric",
+        "elegant",
+        "floating",
+        "future bass",
+        "instrumental",
+        "medium",
+        "melodic_phonk",
+        "trap",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-36"
+    },
+    {
+      "composition_id": "ncs:locknload",
+      "slug": "locknload",
+      "version_id": "original",
+      "title": "Lock n' Load",
+      "artist": "HXI",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 130.0,
+      "mood": "Angry",
+      "energy": "high",
+      "musical_key": "E minor",
+      "catalog_duration_s": 109,
+      "official_page_url": "https://ncs.io/locknload",
+      "download_url": "https://audio.ncs.io/locknload/original-78609fcd.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: HXI - Lock n' Load [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/locknload",
+      "tags": [
+        "angry",
+        "bass house",
+        "dark",
+        "heavy",
+        "high",
+        "instrumental",
+        "melodic_phonk",
+        "phonk",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-37"
+    },
+    {
+      "composition_id": "ncs:lookatme",
+      "slug": "lookatme",
+      "version_id": "original",
+      "title": "LOOK AT ME!",
+      "artist": "Rxm リム",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 120.0,
+      "mood": "Angry",
+      "energy": "high",
+      "musical_key": "B minor",
+      "catalog_duration_s": 182,
+      "official_page_url": "https://ncs.io/lookatme",
+      "download_url": "https://audio.ncs.io/lookatme/original-c7c9bb91.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Rxm リム - LOOK AT ME! [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/lookatme",
+      "tags": [
+        "angry",
+        "dark",
+        "high",
+        "instrumental",
+        "melodic_phonk",
+        "mysterious",
+        "phonk",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-38"
+    },
+    {
+      "composition_id": "ncs:rallyup",
+      "slug": "rallyup",
+      "version_id": "instrumental",
+      "title": "Rally Up!",
+      "artist": "Grioten, XI$OW",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 130.0,
+      "mood": "Chasing",
+      "energy": "medium",
+      "musical_key": "D# minor",
+      "catalog_duration_s": 94,
+      "official_page_url": "https://ncs.io/rallyup",
+      "download_url": "https://audio.ncs.io/rallyup/instrumental-27d54b4e.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/rallyup/instrumental-27d54b4e.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Grioten, XI$OW - Rally Up! [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/rallyup",
+      "tags": [
+        "bass house",
+        "brazilian phonk",
+        "chasing",
+        "dark",
+        "heavy",
+        "instrumental",
+        "medium",
+        "melodic_phonk",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-39"
+    },
+    {
+      "composition_id": "ncs:saygoodbye",
+      "slug": "saygoodbye",
+      "version_id": "instrumental",
+      "title": "Say Goodbye (feat. Marvin Divine)",
+      "artist": "Unknown Brain, Marvin Divine",
+      "origin": "ncs_official",
+      "category": "melodic_phonk",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 172.0,
+      "mood": "Heavy",
+      "energy": "high",
+      "musical_key": "F major",
+      "catalog_duration_s": 230,
+      "official_page_url": "https://ncs.io/saygoodbye",
+      "download_url": "https://audio.ncs.io/saygoodbye/instrumental-c4422076.mp3",
+      "provider_variants": [
+        {
+          "version_id": "slowed-and-reverb",
+          "label": "Slowed & Reverb",
+          "download_url": "https://audio.ncs.io/saygoodbye/slowed-reverb-009fb46e.mp3"
+        },
+        {
+          "version_id": "super-slowed-and-reverb",
+          "label": "Super Slowed & Reverb",
+          "download_url": "https://audio.ncs.io/saygoodbye/super-slowed-reverb-dac41aaf.mp3"
+        },
+        {
+          "version_id": "sped-up",
+          "label": "Sped Up",
+          "download_url": "https://audio.ncs.io/saygoodbye/sped-up-50073e91.mp3"
+        },
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/saygoodbye/instrumental-c4422076.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Unknown Brain, Marvin Divine - Say Goodbye (feat. Marvin Divine) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/saygoodbye",
+      "tags": [
+        "elegant",
+        "heavy",
+        "high",
+        "instrumental",
+        "melodic_phonk",
+        "romantic",
+        "trap",
+        "vocal_free"
+      ],
+      "track_id": "NCS-PHONK-40"
+    },
+    {
+      "composition_id": "ncs:_crazy",
+      "slug": "_crazy",
+      "version_id": "instrumental",
+      "title": "Crazy",
+      "artist": "JVNA, BEAUZ",
+      "origin": "ncs_official",
+      "category": "emotional_instrumental",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 102.0,
+      "mood": "Romantic",
+      "energy": "high",
+      "musical_key": "G# major",
+      "catalog_duration_s": 188,
+      "official_page_url": "https://ncs.io/_crazy",
+      "download_url": "https://audio.ncs.io/_crazy/instrumental-b7074765.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/_crazy/instrumental-b7074765.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: JVNA, BEAUZ - Crazy [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/_crazy",
+      "tags": [
+        "elegant",
+        "emotional_instrumental",
+        "future bass",
+        "high",
+        "instrumental",
+        "mysterious",
+        "romantic",
+        "trap",
+        "vocal_free"
+      ],
+      "track_id": "NCS-EMOT-41"
+    },
+    {
+      "composition_id": "ncs:aandb",
+      "slug": "aandb",
+      "version_id": "original",
+      "title": "A&B",
+      "artist": "MADZI, ETikka",
+      "origin": "ncs_official",
+      "category": "emotional_instrumental",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 150.0,
+      "mood": "Heavy",
+      "energy": "high",
+      "musical_key": "D minor",
+      "catalog_duration_s": 176,
+      "official_page_url": "https://ncs.io/aandb",
+      "download_url": "https://audio.ncs.io/aandb/original-80681cc2.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: MADZI, ETikka - A&B [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/aandb",
+      "tags": [
+        "bass house",
+        "emotional_instrumental",
+        "heavy",
+        "high",
+        "instrumental",
+        "suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-EMOT-42"
+    },
+    {
+      "composition_id": "ncs:akaciaelectric",
+      "slug": "akaciaelectric",
+      "version_id": "instrumental",
+      "title": "Electric",
+      "artist": "AKACIA",
+      "origin": "ncs_official",
+      "category": "emotional_instrumental",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 160.0,
+      "mood": "Dreamy",
+      "energy": "medium",
+      "musical_key": "A minor",
+      "catalog_duration_s": 142,
+      "official_page_url": "https://ncs.io/akaciaelectric",
+      "download_url": "https://audio.ncs.io/akaciaelectric/instrumental-bfb47436.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/akaciaelectric/instrumental-bfb47436.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: AKACIA - Electric [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/akaciaelectric",
+      "tags": [
+        "dreamy",
+        "emotional_instrumental",
+        "epic",
+        "future bass",
+        "heavy dubstep",
+        "instrumental",
+        "medium",
+        "suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-EMOT-43"
+    },
+    {
+      "composition_id": "ncs:amac",
+      "slug": "amac",
+      "version_id": "instrumental",
+      "title": "AIN'T MISS A CALL",
+      "artist": "Guy Arthur",
+      "origin": "ncs_official",
+      "category": "emotional_instrumental",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 150.0,
+      "mood": "Chasing",
+      "energy": "high",
+      "musical_key": "B minor",
+      "catalog_duration_s": 154,
+      "official_page_url": "https://ncs.io/amac",
+      "download_url": "https://audio.ncs.io/amac/instrumental-f9fdb1d5.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/amac/instrumental-f9fdb1d5.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Guy Arthur - AIN'T MISS A CALL [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/amac",
+      "tags": [
+        "chasing",
+        "emotional_instrumental",
+        "heavy",
+        "high",
+        "instrumental",
+        "suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-EMOT-44"
+    },
+    {
+      "composition_id": "ncs:apart",
+      "slug": "apart",
+      "version_id": "original",
+      "title": "apart",
+      "artist": "sumu",
+      "origin": "ncs_official",
+      "category": "emotional_instrumental",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 144.0,
+      "mood": "Dreamy",
+      "energy": "low",
+      "musical_key": "G# major",
+      "catalog_duration_s": 142,
+      "official_page_url": "https://ncs.io/apart",
+      "download_url": "https://audio.ncs.io/apart/original-7bea890b.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: sumu - apart [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/apart",
+      "tags": [
+        "dreamy",
+        "emotional_instrumental",
+        "floating",
+        "instrumental",
+        "low",
+        "slowed + reverb",
+        "vocal_free"
+      ],
+      "track_id": "NCS-EMOT-45"
+    },
+    {
+      "composition_id": "ncs:adventure",
+      "slug": "adventure",
+      "version_id": "original",
+      "title": "Adventure",
+      "artist": "JJD",
+      "origin": "ncs_official",
+      "category": "mystery_suspense",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 100.0,
+      "mood": "Suspense",
+      "energy": "high",
+      "musical_key": "B major",
+      "catalog_duration_s": 298,
+      "official_page_url": "https://ncs.io/adventure",
+      "download_url": "https://audio.ncs.io/adventure/original-6e098637.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: JJD - Adventure [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/adventure",
+      "tags": [
+        "future funk",
+        "glamorous",
+        "happy",
+        "high",
+        "instrumental",
+        "melodic house",
+        "mystery_suspense",
+        "suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-MYST-46"
+    },
+    {
+      "composition_id": "ncs:alongyourway",
+      "slug": "alongyourway",
+      "version_id": "instrumental",
+      "title": "Along Your Way",
+      "artist": "Pala Chrome, Dust of Apollon",
+      "origin": "ncs_official",
+      "category": "mystery_suspense",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 174.0,
+      "mood": "Dreamy",
+      "energy": "medium",
+      "musical_key": "G major",
+      "catalog_duration_s": 261,
+      "official_page_url": "https://ncs.io/alongyourway",
+      "download_url": "https://audio.ncs.io/alongyourway/instrumental-02d9dfcc.mp3",
+      "provider_variants": [
+        {
+          "version_id": "extended",
+          "label": "Extended",
+          "download_url": "https://audio.ncs.io/alongyourway/extended-60a5d43e.mp3"
+        },
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/alongyourway/instrumental-02d9dfcc.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Pala Chrome, Dust of Apollon - Along Your Way [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/alongyourway",
+      "tags": [
+        "dreamy",
+        "epic",
+        "future bass",
+        "instrumental",
+        "medium",
+        "melodic dubstep",
+        "mystery_suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-MYST-47"
+    },
+    {
+      "composition_id": "ncs:closer",
+      "slug": "closer",
+      "version_id": "instrumental",
+      "title": "Closer (feat. Danyka Nadeau)",
+      "artist": "Au5, Danyka Nadeau",
+      "origin": "ncs_official",
+      "category": "mystery_suspense",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 151.0,
+      "mood": "Suspense",
+      "energy": "very high",
+      "musical_key": "B minor",
+      "catalog_duration_s": 253,
+      "official_page_url": "https://ncs.io/closer",
+      "download_url": "https://audio.ncs.io/closer/instrumental-5bc80814.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/closer/instrumental-5bc80814.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Au5, Danyka Nadeau - Closer (feat. Danyka Nadeau) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/closer",
+      "tags": [
+        "dreamy",
+        "epic",
+        "instrumental",
+        "melodic dubstep",
+        "mystery_suspense",
+        "suspense",
+        "very high",
+        "vocal_free"
+      ],
+      "track_id": "NCS-MYST-48"
+    },
+    {
+      "composition_id": "ncs:dhbfalling",
+      "slug": "dhbfalling",
+      "version_id": "instrumental",
+      "title": "Falling (feat. Harley Bird)",
+      "artist": "Harley Bird, Diviners",
+      "origin": "ncs_official",
+      "category": "mystery_suspense",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 126.0,
+      "mood": "Mysterious",
+      "energy": "medium",
+      "musical_key": "D major",
+      "catalog_duration_s": 200,
+      "official_page_url": "https://ncs.io/dhbfalling",
+      "download_url": "https://audio.ncs.io/dhbfalling/instrumental-edafeb2e.mp3",
+      "provider_variants": [
+        {
+          "version_id": "instrumental",
+          "label": "Instrumental",
+          "download_url": "https://audio.ncs.io/dhbfalling/instrumental-edafeb2e.mp3"
+        }
+      ],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Harley Bird, Diviners - Falling (feat. Harley Bird) [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/dhbfalling",
+      "tags": [
+        "dreamy",
+        "elegant",
+        "instrumental",
+        "medium",
+        "melodic house",
+        "mysterious",
+        "mystery_suspense",
+        "vocal_free"
+      ],
+      "track_id": "NCS-MYST-49"
+    },
+    {
+      "composition_id": "ncs:dimensions",
+      "slug": "dimensions",
+      "version_id": "original",
+      "title": "Dimensions",
+      "artist": "Last Heroes",
+      "origin": "ncs_official",
+      "category": "mystery_suspense",
+      "instrumental": true,
+      "vocals": "none",
+      "catalog_bpm": 140.0,
+      "mood": "Mysterious",
+      "energy": "very high",
+      "musical_key": "F# minor",
+      "catalog_duration_s": 231,
+      "official_page_url": "https://ncs.io/dimensions",
+      "download_url": "https://audio.ncs.io/dimensions/original-45d44f95.mp3",
+      "provider_variants": [],
+      "license_name": "NCS Usage Policy",
+      "license_url": "https://ncs.io/usage-policy",
+      "terms_retrieved_utc": "2026-11-29",
+      "rights_evidence_digest": "ncs-usage-policy-ugc-monetized-no-redistribution-no-paid-ads-2026-11-29",
+      "rights": {
+        "use_in_ugc_video": true,
+        "monetization_ugc": true,
+        "platforms": [
+          "YouTube",
+          "TikTok",
+          "Instagram",
+          "Twitch",
+          "Facebook",
+          "Snapchat"
+        ],
+        "redistribution_in_skill": false,
+        "attribution_required_longform": true,
+        "paid_ads_commercial_license_needed": true,
+        "edit_sync_allowed": "cut_to_fit_only_no_unauthorized_remix"
+      },
+      "attribution": "Song: Last Heroes - Dimensions [NCS Release]\nMusic provided by NoCopyrightSounds\nFree Download/Stream: https://ncs.io/dimensions",
+      "tags": [
+        "dreamy",
+        "instrumental",
+        "melodic dubstep",
+        "mysterious",
+        "mystery_suspense",
+        "suspense",
+        "trap",
+        "very high",
+        "vocal_free"
+      ],
+      "track_id": "NCS-MYST-50"
     },
     {
       "track_id": "PROC-PHONK-MELODIC",
@@ -186,13 +2847,25 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["All"],
+        "platforms": [
+          "All"
+        ],
         "redistribution_in_skill": true,
         "attribution_required_longform": false,
         "paid_ads_commercial_license_needed": false
       },
       "attribution": "Original procedural instrumental generated locally (ORIGINAL_PROCEDURAL, MIT).",
-      "tags": ["phonk", "procedural", "offline_fallback", "instrumental", "130bpm"]
+      "tags": [
+        "phonk",
+        "procedural",
+        "offline_fallback",
+        "instrumental",
+        "130bpm"
+      ],
+      "composition_id": "proc:proc-phonk-melodic",
+      "version_id": "procedural",
+      "vocals": "none",
+      "rights_evidence_digest": "mit-original-local"
     },
     {
       "track_id": "PROC-MYSTERY-RAIN",
@@ -210,13 +2883,24 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["All"],
+        "platforms": [
+          "All"
+        ],
         "redistribution_in_skill": true,
         "attribution_required_longform": false,
         "paid_ads_commercial_license_needed": false
       },
       "attribution": "Original procedural suspense score generated locally (ORIGINAL_PROCEDURAL, MIT).",
-      "tags": ["suspense", "rain", "procedural", "offline_fallback"]
+      "tags": [
+        "suspense",
+        "rain",
+        "procedural",
+        "offline_fallback"
+      ],
+      "composition_id": "proc:proc-mystery-rain",
+      "version_id": "procedural",
+      "vocals": "none",
+      "rights_evidence_digest": "mit-original-local"
     },
     {
       "track_id": "PROC-WARM-PAYOFF",
@@ -234,13 +2918,25 @@
       "rights": {
         "use_in_ugc_video": true,
         "monetization_ugc": true,
-        "platforms": ["All"],
+        "platforms": [
+          "All"
+        ],
         "redistribution_in_skill": true,
         "attribution_required_longform": false,
         "paid_ads_commercial_license_needed": false
       },
       "attribution": "Original procedural emotional payoff score generated locally (ORIGINAL_PROCEDURAL, MIT).",
-      "tags": ["emotional", "warm", "payoff", "procedural", "offline_fallback"]
+      "tags": [
+        "emotional",
+        "warm",
+        "payoff",
+        "procedural",
+        "offline_fallback"
+      ],
+      "composition_id": "proc:proc-warm-payoff",
+      "version_id": "procedural",
+      "vocals": "none",
+      "rights_evidence_digest": "mit-original-local"
     }
   ]
 }

@@ -125,9 +125,12 @@ def safe_extract_zip(zip_path: Path, dest_dir: Path) -> List[Path]:
     return extracted
 
 
-def decode_audio_48k(path: Path) -> Tuple[np.ndarray, int]:
-    """Decode WAV/OGG/FLAC/MP3 to stereo float64 @ 48 kHz using scipy (fast WAV) or ffmpeg fallback."""
-    if path.suffix.lower() == '.wav':
+def decode_audio_48k(path: Path, strict_xerror: bool = False) -> Tuple[np.ndarray, int]:
+    """Decode WAV/OGG/FLAC/MP3 to stereo float64 @ 48 kHz using scipy (fast WAV) or ffmpeg fallback.
+
+    When `strict_xerror=True`, always decodes through `ffmpeg -v error -xerror` and fails if stderr is non-empty.
+    """
+    if not strict_xerror and path.suffix.lower() == '.wav':
         try:
             sr, raw = wavfile.read(str(path))
             if raw.dtype == np.int16:
@@ -146,12 +149,13 @@ def decode_audio_48k(path: Path) -> Tuple[np.ndarray, int]:
                 return a, int(sr)
         except Exception:
             pass
-    # Resample / decode via ffmpeg to 48kHz stereo f32le
-    r = subprocess.run(
-        [FFMPEG, '-v', 'error', '-i', str(path), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'],
-        capture_output=True,
-        check=True,
-    )
+    cmd = [FFMPEG, '-v', 'error']
+    if strict_xerror:
+        cmd.append('-xerror')
+    cmd += ['-i', str(path), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-']
+    r = subprocess.run(cmd, capture_output=True)
+    if r.returncode != 0 or (strict_xerror and r.stderr.strip()):
+        raise RuntimeError(f'FFmpeg decode failed (rc={r.returncode}): {r.stderr.decode("utf8", errors="replace").strip()[:220]}')
     arr = np.frombuffer(r.stdout, np.float32).astype(np.float64)
     if len(arr) % 2 == 1:
         arr = arr[:-1]
@@ -478,22 +482,327 @@ def load_catalog(path: Optional[Path] = None) -> Dict[str, Any]:
     return build_catalog([], include_procedural=True)
 
 
-def resolve_asset_audio(asset: Dict[str, Any], packs_root: Optional[Path] = None) -> np.ndarray:
-    """Load or synthesize a catalog asset as stereo float64 @ 48 kHz."""
+def runtime_root(override: Optional[Path] = None) -> Path:
+    import sfx_meme_pack as _mp
+    return _mp.runtime_root(override)
+
+
+def runtime_sfx_root(override: Optional[Path] = None) -> Path:
+    return runtime_root(override) / 'sfx_packs'
+
+
+def resolve_asset_audio(
+    asset: Dict[str, Any],
+    packs_root: Optional[Path] = None,
+    strict_release: bool = False,
+) -> np.ndarray:
+    """Load or synthesize a catalog asset as stereo float64 @ 48 kHz.
+
+    Hardened release guarantees:
+      - Enforces canonical root containment (rejects path traversal & symlink escape).
+      - In `strict_release=True`, forbids `BLOX_SKIP_SFX_HASH=1` bypass, verifies rights allowlist,
+        checks SHA-256, and decodes via `strict_xerror=True`.
+      - Never resolves unpromoted/rights-unverified user meme clips.
+    """
+    import sfx_meme_pack as _mp
     if asset.get('source_kind') == 'procedural_builtin':
-        return proc_gen.generate_variant(asset['generator'], seed=asset['params']['seed'], parameters=asset['params'])
-    root = Path(packs_root) if packs_root else RUNTIME_SFX_ROOT
-    rel = asset.get('rel_path', '')
-    p = root / rel
+        a = proc_gen.generate_variant(asset['generator'], seed=asset['params']['seed'], parameters=asset['params'])
+        if strict_release:
+            an = analyze_audio(a, sr=SR)
+            if not an.get('valid'):
+                raise RuntimeError(f'Procedural SFX invalid ({an.get("reason")}): {asset.get("id")}')
+        return a
+
+    # Promoted user meme clip
+    if asset.get('pack_id') == 'user_roblox_viral_memes' or str(asset.get('id', '')).startswith('USER-MEME-'):
+        ok_r, st_r, reasons = _mp.verify_meme_rights(asset)
+        if not ok_r or not asset.get('promoted_to_production'):
+            raise PermissionError(f'Unverified/unpromoted user meme rejected ({st_r}): {"; ".join(reasons)}')
+        root = Path(packs_root).resolve() if packs_root else runtime_sfx_root()
+        p_raw = Path(asset['promoted_path']) if asset.get('promoted_path') else (root / asset.get('rel_path_prod', ''))
+        p = _mp.ensure_within(p_raw, root)
+        if not p.is_file():
+            raise FileNotFoundError(f'Promoted meme asset missing: {p}')
+        if asset.get('sha256'):
+            actual = sha256_file(p)
+            if actual != asset['sha256']:
+                raise RuntimeError(f'Promoted meme hash mismatch for {asset["id"]}: expected {asset["sha256"][:12]}, got {actual[:12]}')
+        a, _ = decode_audio_48k(p, strict_xerror=True)
+        return a
+
+    lic = str(asset.get('license') or '').strip()
+    if strict_release and lic not in ALLOWED_LICENSES:
+        raise PermissionError(f'SFX license {lic!r} not in allowlist for release: {asset.get("id")}')
+
+    root = Path(packs_root).resolve() if packs_root else runtime_sfx_root()
+    rel = str(asset.get('rel_path') or '').strip()
+    if not rel or rel.startswith('/') or '..' in Path(rel).parts:
+        raise PermissionError(f'Unsafe relative SFX path rejected: {rel!r}')
+    p = _mp.ensure_within(root / rel, root)
     if not p.is_file():
         raise FileNotFoundError(f'External SFX asset missing locally: {p} (id={asset.get("id")})')
-    # Verify hash integrity if present
-    if asset.get('sha256') and os.environ.get('BLOX_SKIP_SFX_HASH') != '1':
+    # Verify hash integrity (never allow BLOX_SKIP_SFX_HASH bypass in strict_release)
+    skip_hash = (not strict_release) and (os.environ.get('BLOX_SKIP_SFX_HASH') == '1')
+    if asset.get('sha256') and not skip_hash:
         actual = sha256_file(p)
         if actual != asset['sha256']:
             raise RuntimeError(f'SFX hash mismatch for {asset["id"]}: expected {asset["sha256"][:12]}, got {actual[:12]}')
-    a, _ = decode_audio_48k(p)
+    a, _ = decode_audio_48k(p, strict_xerror=strict_release)
     return a
+
+
+def _license_group(lic: str, source_kind: str) -> str:
+    l = str(lic or '').strip()
+    if source_kind == 'procedural_builtin':
+        return 'MIT_PROCEDURAL'
+    if l in ('CC0', 'CC0-1.0', 'PUBLIC-DOMAIN'):
+        return 'CC0'
+    if 'MIT' in l:
+        return 'MIT_SYNTH_EXTERNAL'
+    return 'OTHER_OR_UNKNOWN'
+
+
+def _git_head_if_repo(path: Path) -> Optional[str]:
+    if not (path / '.git').exists():
+        return None
+    try:
+        r = subprocess.run(['git', '-C', str(path), 'rev-parse', 'HEAD'], capture_output=True, text=True, timeout=5)
+        if r.returncode == 0:
+            return r.stdout.strip()
+    except Exception:
+        pass
+    return None
+
+
+def audit_sfx_library(
+    runtime_root_override: Optional[Path] = None,
+    catalog_path: Optional[Path] = None,
+    report_dir: Optional[Path] = None,
+    strict_xerror: bool = True,
+    max_workers: int = 4,
+) -> Dict[str, Any]:
+    """Audit EVERY entry in kit/audio/sfx/catalog.json (external files + procedural generators).
+
+    Rehashes external files, runs strict `-xerror` decode, verifies containment & allowlisted
+    licenses (distinguishing CC0 vs MIT-synthesized vs MIT-procedural honestly), verifies
+    procedural output via actual DSP generation, and computes exact + near-duplicate statistics.
+    """
+    import csv as _csv
+    from concurrent.futures import ThreadPoolExecutor
+    import sfx_meme_pack as _mp
+
+    rt = runtime_root(runtime_root_override)
+    sfx_root = rt / 'sfx_packs'
+    cat = load_catalog(catalog_path)
+    assets = list(cat.get('assets') or [])
+
+    def _audit_one(a: Dict[str, Any]) -> Dict[str, Any]:
+        aid = str(a.get('id', ''))
+        sk = str(a.get('source_kind', ''))
+        lic = str(a.get('license', ''))
+        lgrp = _license_group(lic, sk)
+        base_rec = {
+            'id': aid,
+            'name': str(a.get('name', '')),
+            'pack_id': str(a.get('pack_id', '')),
+            'category': str(a.get('category', '')),
+            'semantic_event': str(a.get('semantic_event', '')),
+            'tags': list(a.get('tags') or []),
+            'source_kind': sk,
+            'license': lic,
+            'license_group': lgrp,
+            'rel_path': a.get('rel_path'),
+            'expected_sha256': a.get('sha256', ''),
+            'local_path': None,
+            'sha256': '',
+            'duration_s': a.get('duration_s'),
+            'onset_s': a.get('onset_s'),
+            'rms_db': a.get('rms_db'),
+            'peak_db': a.get('peak_db'),
+            'audio_fp': a.get('audio_fp', ''),
+            'status': 'UNKNOWN',
+            'reason': '',
+            'renderable': False,
+        }
+        if lic not in ALLOWED_LICENSES:
+            base_rec['status'] = 'RIGHTS_BLOCKED'
+            base_rec['reason'] = f'License {lic!r} not in allowlist'
+            return base_rec
+
+        if sk == 'procedural_builtin':
+            try:
+                wav_arr = proc_gen.generate_variant(a['generator'], seed=a['params']['seed'], parameters=a['params'])
+                an = analyze_audio(wav_arr, sr=SR)
+                if not an.get('valid'):
+                    base_rec['status'] = 'CORRUPT'
+                    base_rec['reason'] = f'Procedural invalid: {an.get("reason")}'
+                    return base_rec
+                pcm = (np.clip(wav_arr, -1.0, 1.0) * 32767.0).astype(np.int16)
+                sha = hashlib.sha256(pcm.tobytes()).hexdigest()
+                base_rec.update({
+                    'sha256': sha,
+                    'duration_s': an['duration_s'],
+                    'onset_s': an['onset_s'],
+                    'rms_db': an['rms_db'],
+                    'peak_db': an['peak_db'],
+                    'audio_fp': an['audio_fp'],
+                    'status': 'READY_PROCEDURAL_VERIFIED',
+                    'renderable': True,
+                })
+                return base_rec
+            except Exception as exc:
+                base_rec['status'] = 'CORRUPT'
+                base_rec['reason'] = f'Procedural error: {exc}'
+                return base_rec
+
+        # External file check
+        rel = str(a.get('rel_path') or '').strip()
+        try:
+            lp = _mp.ensure_within(sfx_root / rel, sfx_root)
+        except Exception as exc:
+            base_rec['status'] = 'RIGHTS_BLOCKED'
+            base_rec['reason'] = str(exc)
+            return base_rec
+        if not lp.is_file():
+            base_rec['status'] = 'MISSING'
+            base_rec['reason'] = f'File not found under {sfx_root}'
+            return base_rec
+
+        base_rec['local_path'] = str(lp)
+        actual_sha = sha256_file(lp)
+        base_rec['sha256'] = actual_sha
+        if a.get('sha256') and actual_sha != a['sha256']:
+            base_rec['status'] = 'CORRUPT'
+            base_rec['reason'] = f'SHA256 mismatch: expected {a["sha256"][:12]}, got {actual_sha[:12]}'
+            return base_rec
+
+        try:
+            arr, sr = decode_audio_48k(lp, strict_xerror=strict_xerror)
+            an = analyze_audio(arr, sr=sr)
+            if not an.get('valid'):
+                base_rec['status'] = 'CORRUPT'
+                base_rec['reason'] = f'Audio invalid: {an.get("reason")}'
+                return base_rec
+            base_rec.update({
+                'duration_s': an['duration_s'],
+                'onset_s': an['onset_s'],
+                'rms_db': an['rms_db'],
+                'peak_db': an['peak_db'],
+                'audio_fp': an['audio_fp'],
+                'status': 'READY_LOCAL_VERIFIED',
+                'renderable': True,
+            })
+            return base_rec
+        except Exception as exc:
+            base_rec['status'] = 'CORRUPT'
+            base_rec['reason'] = str(exc)[:220]
+            return base_rec
+
+    workers = max(1, min(int(max_workers), 4))
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        records = list(ex.map(_audit_one, assets))
+
+    # Deduplication accounting across actually verified renderable assets
+    seen_sha: Dict[str, str] = {}
+    seen_fp: Dict[str, str] = {}
+    dedup_rows = []
+    exact_dups = 0
+    near_dups = 0
+    unique_renderable = 0
+    status_counts: Dict[str, int] = {}
+    lic_group_counts: Dict[str, int] = {}
+    cat_unique_counts: Dict[str, int] = {c: 0 for c in CATEGORIES}
+    rejected_rows = []
+
+    for r in records:
+        st = r['status']
+        status_counts[st] = status_counts.get(st, 0) + 1
+        if not r['renderable']:
+            rejected_rows.append(r)
+            continue
+        is_dup = False
+        if r['sha256'] in seen_sha:
+            exact_dups += 1
+            is_dup = True
+            dedup_rows.append({'id': r['id'], 'duplicate_of': seen_sha[r['sha256']], 'kind': 'exact_sha256', 'sha256': r['sha256'][:16], 'audio_fp': r['audio_fp']})
+        elif r['audio_fp'] in seen_fp:
+            near_dups += 1
+            is_dup = True
+            dedup_rows.append({'id': r['id'], 'duplicate_of': seen_fp[r['audio_fp']], 'kind': 'near_spectral_fp', 'sha256': r['sha256'][:16], 'audio_fp': r['audio_fp']})
+        else:
+            seen_sha[r['sha256']] = r['id']
+            seen_fp[r['audio_fp']] = r['id']
+            unique_renderable += 1
+            lic_group_counts[r['license_group']] = lic_group_counts.get(r['license_group'], 0) + 1
+            cat_unique_counts[r['category']] = cat_unique_counts.get(r['category'], 0) + 1
+        r['is_duplicate'] = is_dup
+
+    # Inspect actual pinned upstream git revisions & license files in local pack checkouts
+    upstream_audit = {}
+    for pname, rel_d in [
+        ('wyzowl_sfx_kit', 'wyzowl_sfx_kit'),
+        ('foleykit_repo', 'foleykit_repo'),
+        ('pepperonas_sfx', 'pepperonas_sfx'),
+    ]:
+        pdir = sfx_root / rel_d
+        if pdir.is_dir():
+            lic_files = sorted(f.name for f in pdir.iterdir() if f.is_file() and 'licen' in f.name.lower())
+            upstream_audit[pname] = {
+                'present': True,
+                'git_sha': _git_head_if_repo(pdir),
+                'license_files': lic_files,
+            }
+        else:
+            upstream_audit[pname] = {'present': False, 'git_sha': None, 'license_files': []}
+
+    summary = {
+        'schema_version': '1.0',
+        'audited_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+        'runtime_sfx_root': str(sfx_root),
+        'strict_xerror': bool(strict_xerror),
+        'baseline_catalog_entries': len(assets),
+        'renderable_total': sum(1 for r in records if r['renderable']),
+        'unique_renderable_rights_cleared': unique_renderable,
+        'target_1000_met': unique_renderable >= 1000,
+        'exact_duplicates_detected': exact_dups,
+        'near_duplicates_detected': near_dups,
+        'near_dup_rule': '8x8 log-freq spectral energy quantized (0..20) + 50ms duration bucket; subjective false-merge risk possible for very short clicks',
+        'status_counts': status_counts,
+        'license_group_unique_counts': lic_group_counts,
+        'category_unique_counts': cat_unique_counts,
+        'missing_count': status_counts.get('MISSING', 0),
+        'corrupt_count': status_counts.get('CORRUPT', 0),
+        'rights_blocked_count': status_counts.get('RIGHTS_BLOCKED', 0),
+        'upstream_pack_audit': upstream_audit,
+    }
+    doc = {'summary': summary, 'records': records}
+    _mp._write_atomic_json(rt / 'audio_index' / 'sfx_local_inventory.json', doc)
+
+    if report_dir is not None:
+        rdir = Path(report_dir)
+        rdir.mkdir(parents=True, exist_ok=True)
+        _mp._write_atomic_json(rdir / 'SFX_INVENTORY.json', doc)
+        with (rdir / 'SFX_REJECTED.csv').open('w', encoding='utf8', newline='') as fh:
+            w = _csv.DictWriter(fh, fieldnames=['id', 'pack_id', 'category', 'license', 'status', 'rel_path', 'reason'])
+            w.writeheader()
+            for r in rejected_rows:
+                w.writerow({k: r.get(k, '') for k in ['id', 'pack_id', 'category', 'license', 'status', 'rel_path', 'reason']})
+        with (rdir / 'SFX_DEDUP_REPORT.csv').open('w', encoding='utf8', newline='') as fh:
+            w = _csv.DictWriter(fh, fieldnames=['id', 'duplicate_of', 'kind', 'sha256', 'audio_fp'])
+            w.writeheader()
+            w.writerows(dedup_rows)
+    return doc
+
+
+def load_local_sfx_inventory(runtime_root_override: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    rt = runtime_root(runtime_root_override)
+    p = rt / 'audio_index' / 'sfx_local_inventory.json'
+    if not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text(encoding='utf8'))
+    except Exception:
+        return None
 
 
 def find_sfx(
@@ -506,22 +815,70 @@ def find_sfx(
     catalog: Optional[Dict[str, Any]] = None,
     prefer_procedural: bool = False,
     packs_root: Optional[Path] = None,
+    excluded_ids: Optional[List[str]] = None,
+    preferred_pack_ids: Optional[List[str]] = None,
+    include_promoted_memes: bool = False,
+    runtime_root_override: Optional[Path] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Deterministically select the best ready SFX asset matching event/tags/category/duration."""
+    """Deterministically select the best locally available, rights-cleared SFX asset.
+
+    Never returns missing, corrupt, quarantined, or unpromoted user meme clips.
+    """
+    import sfx_meme_pack as _mp
     cat_obj = catalog if catalog is not None else load_catalog()
-    assets = cat_obj.get('assets', [])
+    assets = list(cat_obj.get('assets', []))
     q_toks = set(re.findall(r'[a-z0-9]+', f'{event} {" ".join(tags or [])} {emotion or ""}'.lower()))
-    root = Path(packs_root) if packs_root else RUNTIME_SFX_ROOT
+    root = Path(packs_root).resolve() if packs_root else runtime_sfx_root(runtime_root_override)
+    excl = set(excluded_ids or [])
+    pref_packs = set(preferred_pack_ids or [])
+
+    # Check local inventory statuses if present (excludes quarantined/corrupt entries)
+    inv_status: Dict[str, str] = {}
+    if catalog is None:
+        loc_inv = load_local_sfx_inventory(runtime_root_override)
+        if loc_inv:
+            inv_status = {r['id']: r.get('status', '') for r in loc_inv.get('records', [])}
+
+    # Optionally include ONLY rights-cleared & promoted user meme assets
+    if include_promoted_memes:
+        m_inv = _mp.load_user_meme_inventory(runtime_root_override)
+        for m in (m_inv or {}).get('records', []):
+            if m.get('promoted_to_production') and m.get('status') == 'READY_LOCAL_VERIFIED':
+                ok_m, _, _ = _mp.verify_meme_rights(m)
+                if ok_m:
+                    assets.append({
+                        **m,
+                        'name': m.get('display_name', m.get('filename', '')),
+                        'category': 'comedy_reaction',
+                        'semantic_event': str(m.get('suggested_usage', '')).lower(),
+                        'tags': list(m.get('semantic_tags') or []),
+                        'duration_s': float(m.get('actual_duration_s') or 1.0),
+                        'source_kind': 'promoted_user_meme',
+                        'ready': True,
+                    })
 
     scored = []
     for a in assets:
-        if not a.get('ready', True):
+        aid = a.get('id', '')
+        if aid in excl or not a.get('ready', True):
+            continue
+        if aid in inv_status and not inv_status[aid].startswith('READY'):
             continue
         if category and a.get('category') != category:
             continue
-        # Ensure external asset actually exists on disk if offline
-        if a.get('source_kind') == 'external_cc0_pack' and not (root / a.get('rel_path', '')).is_file():
-            continue
+        sk = a.get('source_kind', '')
+        if sk == 'external_cc0_pack':
+            rel = str(a.get('rel_path') or '')
+            try:
+                lp = _mp.ensure_within(root / rel, root)
+            except Exception:
+                continue
+            if not lp.is_file():
+                continue
+        elif sk == 'promoted_user_meme':
+            pp = Path(a.get('promoted_path') or '')
+            if not pp.is_file():
+                continue
         score = 0.0
         sem = str(a.get('semantic_event', '')).lower()
         ev_l = str(event or '').lower()
@@ -537,11 +894,12 @@ def find_sfx(
         if duration is not None:
             diff = abs(float(a.get('duration_s', 0.5)) - float(duration))
             score += max(0.0, 3.0 - diff * 2.0)
-        if prefer_procedural and a.get('source_kind') == 'procedural_builtin':
+        if prefer_procedural and sk == 'procedural_builtin':
             score += 2.0
+        if pref_packs and a.get('pack_id') in pref_packs:
+            score += 3.5
         if score > 0:
-            # Deterministic tie-breaker using seed + id
-            tie = int(hashlib.sha256(f'{seed}:{a["id"]}'.encode('utf8')).hexdigest()[:8], 16)
+            tie = int(hashlib.sha256(f'{seed}:{aid}'.encode('utf8')).hexdigest()[:8], 16)
             scored.append((-score, tie, a))
     if not scored:
         return None
@@ -549,14 +907,94 @@ def find_sfx(
     return scored[0][2]
 
 
-def main():
-    ap = argparse.ArgumentParser(description='SFX Registry CLI (Stage A7)')
+# Re-export Section 5A User Meme Pack API on sfx_registry for single-import ergonomics
+def import_user_meme_pack(zip_path: str, runtime_root_override: Optional[Path] = None,
+                          report_dir: Optional[Path] = None, pack_name: str = 'roblox_viral_meme_sounds',
+                          base_catalog_path: Optional[Path] = None) -> Dict[str, Any]:
+    import sfx_meme_pack as _mp
+    return _mp.import_user_meme_pack(zip_path, runtime_root_override=runtime_root_override,
+                                     report_dir=report_dir, pack_name=pack_name,
+                                     base_catalog_path=base_catalog_path)
+
+
+def audit_user_meme_pack(pack_id: Optional[str] = None, runtime_root_override: Optional[Path] = None,
+                         report_dir: Optional[Path] = None) -> Dict[str, Any]:
+    import sfx_meme_pack as _mp
+    return _mp.audit_user_meme_pack(pack_id=pack_id, runtime_root_override=runtime_root_override, report_dir=report_dir)
+
+
+def verify_meme_rights(asset: Dict[str, Any], usage_context: str = 'monetized_ugc') -> Tuple[bool, str, List[str]]:
+    import sfx_meme_pack as _mp
+    return _mp.verify_meme_rights(asset, usage_context=usage_context)
+
+
+def promote_meme_asset(asset_id: str, rights_evidence: Dict[str, Any],
+                       runtime_root_override: Optional[Path] = None) -> Dict[str, Any]:
+    import sfx_meme_pack as _mp
+    return _mp.promote_meme_asset(asset_id, rights_evidence, runtime_root_override=runtime_root_override)
+
+
+def select_meme_sfx(event: str, mood: str = '', dialogue_regions: Optional[List[Tuple[float, float]]] = None,
+                    inventory: Optional[Dict[str, Any]] = None, policy: Optional[Dict[str, Any]] = None,
+                    seed: int = 0, onset_s: float = 0.0, exclude_music_like: bool = False) -> Dict[str, Any]:
+    import sfx_meme_pack as _mp
+    return _mp.select_meme_sfx(event, mood=mood, dialogue_regions=dialogue_regions, inventory=inventory,
+                               policy=policy, seed=seed, onset_s=onset_s, exclude_music_like=exclude_music_like)
+
+
+def main(argv: Optional[List[str]] = None):
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    subcommands = {'import-user-pack', 'audit-user-pack', 'preview-user-pack', 'promote-user-meme', 'audit'}
+    if raw_argv and raw_argv[0] in subcommands:
+        sub = raw_argv[0]
+        ap = argparse.ArgumentParser(prog=f'sfx_registry.py {sub}')
+        ap.add_argument('--runtime-root', default=None)
+        ap.add_argument('--report-dir', default=None)
+        if sub == 'import-user-pack':
+            ap.add_argument('--zip', required=True, dest='zip_path')
+            ap.add_argument('--pack-name', default='roblox_viral_meme_sounds')
+        elif sub == 'audit':
+            ap.add_argument('--catalog', default=str(DEFAULT_CATALOG_PATH))
+            ap.add_argument('--max-workers', type=int, default=4)
+            ap.add_argument('--preview', action='store_true')
+        elif sub == 'promote-user-meme':
+            ap.add_argument('--asset-id', required=True)
+            ap.add_argument('--license', required=True)
+            ap.add_argument('--evidence-source', required=True)
+        args = ap.parse_args(raw_argv[1:])
+        rt = Path(args.runtime_root) if args.runtime_root else None
+        rdir = Path(args.report_dir) if args.report_dir else None
+        if sub == 'import-user-pack':
+            doc = import_user_meme_pack(args.zip_path, runtime_root_override=rt, report_dir=rdir, pack_name=args.pack_name)
+            print(json.dumps(doc['summary'], indent=2))
+        elif sub == 'audit-user-pack':
+            doc = audit_user_meme_pack(runtime_root_override=rt, report_dir=rdir)
+            print(json.dumps(doc.get('summary', {}), indent=2))
+        elif sub == 'preview-user-pack':
+            import sfx_meme_pack as _mp
+            inv = _mp.load_user_meme_inventory(rt)
+            if not inv:
+                sys.exit('No user meme inventory found; run import-user-pack first')
+            out = _mp.export_meme_pack_reports(inv, rdir or (runtime_root(rt) / 'reports' / 'meme_preview'))
+            print(json.dumps(out, indent=2))
+        elif sub == 'promote-user-meme':
+            rec = promote_meme_asset(args.asset_id, {'license': args.license, 'evidence_source': args.evidence_source}, runtime_root_override=rt)
+            print(json.dumps({'id': rec['id'], 'status': rec['status'], 'promoted_path': rec['promoted_path']}, indent=2))
+        elif sub == 'audit':
+            doc = audit_sfx_library(runtime_root_override=rt, catalog_path=Path(args.catalog), report_dir=rdir, max_workers=args.max_workers)
+            if args.preview and rdir:
+                import audio_preview, sfx_meme_pack as _mp
+                audio_preview.generate_sfx_preview_html(doc, rdir / 'SFX_PREVIEW.html', meme_inventory=_mp.load_user_meme_inventory(rt))
+            print(json.dumps(doc['summary'], indent=2))
+        return
+
+    ap = argparse.ArgumentParser(description='SFX Registry CLI (Stage A7 + R2.A4.R1)')
     ap.add_argument('--catalog', default=str(DEFAULT_CATALOG_PATH))
     ap.add_argument('--stats', action='store_true')
     ap.add_argument('--search', default=None)
     ap.add_argument('--category', default=None)
     ap.add_argument('--limit', type=int, default=20)
-    args = ap.parse_args()
+    args = ap.parse_args(raw_argv)
 
     cat = load_catalog(Path(args.catalog))
     if args.stats:

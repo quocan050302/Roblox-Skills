@@ -105,6 +105,7 @@ def collect_engine_info(invoked_file=None, include_files=False):
         'python_executable': sys.executable,
         'virtual_env': os.environ.get('VIRTUAL_ENV'),
         'hf_home': os.environ.get('HF_HOME') or str(Path.home() / '.cache' / 'huggingface'),
+        'blox_runtime_root': str(Path(os.environ.get('BLOX_RUNTIME_ROOT') or (Path.home() / '.local' / 'share' / 'roblox-animation-runtime')).expanduser().resolve()),
     }
     if include_files:
         info['engine_files'] = per_file

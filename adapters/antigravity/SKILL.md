@@ -32,9 +32,15 @@ Thin Antigravity adapter symlinked directly to the shared Git Single Source of T
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/smoke.py"
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/voice_preview.py" --list --locale en-US
 
-# Stage 1: preview stills & metrics
+# Stage 1: preview stills & metrics (auto-runs AUDIO_PREFLIGHT & freezes AUDIO_PLAN.json before compile)
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
   --aspect 9:16 shots voice compile stills
+
+# Optional audio controls: --require-external-music, --allow-music-download, --offline, --music-id <ID>, --no-music, --meme-policy auto|off
+# Audio library audit / offline audition pages (shared runtime at ${BLOX_RUNTIME_ROOT:-~/.local/share/roblox-animation-runtime}):
+"<SKILL>/.venv/bin/python" "<SKILL>/scripts/music_registry.py" audit --preview
+"<SKILL>/.venv/bin/python" "<SKILL>/scripts/sfx_registry.py" audit --preview
+"<SKILL>/.venv/bin/python" "<SKILL>/scripts/sfx_registry.py" import-user-pack --zip "<pack.zip>"
 
 # Stage 2: full render, stems & encode (clean defaults: captions=OFF, branding=OFF, resume=ON)
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/run.py" "<abs-project-dir>" \

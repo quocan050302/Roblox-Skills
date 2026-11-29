@@ -304,6 +304,55 @@ def validate_spec(spec, strict=True):
                 if not ok_cd:
                     errors.extend(cd_errs)
 
+    # Validate R2.A4.R1 music_policy, music_tracks & meme_policy (preserving legacy specs)
+    mp = spec.get('music_policy')
+    if mp is not None:
+        if not isinstance(mp, dict):
+            errors.append('spec.music_policy must be an object')
+        else:
+            mode = mp.get('mode', 'auto')
+            if mode not in ('auto', 'explicit', 'none', 'legacy_procedural'):
+                errors.append(f'music_policy.mode invalid: {mode!r}')
+            fb = mp.get('fallback', 'approved_procedural')
+            if fb not in ('error', 'approved_procedural'):
+                errors.append(f'music_policy.fallback invalid: {fb!r}')
+            uc = mp.get('usage_context', 'monetized_ugc')
+            if uc not in ('monetized_ugc', 'non_monetized_ugc', 'commercial_ad'):
+                errors.append(f'music_policy.usage_context invalid: {uc!r}')
+
+    if spec.get('music_duck_db') is not None:
+        md = spec.get('music_duck_db')
+        if not isinstance(md, (int, float)) or isinstance(md, bool) or not (-30.0 <= float(md) <= 0.0):
+            errors.append(f'spec.music_duck_db must be in [-30.0, 0.0], got {md!r}')
+
+    mtracks = spec.get('music_tracks')
+    if mtracks is not None:
+        if not isinstance(mtracks, list):
+            errors.append('spec.music_tracks must be a list')
+        else:
+            for ti, seg in enumerate(mtracks):
+                if not isinstance(seg, dict) or not seg.get('track_id'):
+                    errors.append(f'music_tracks[{ti}]: must be an object with track_id')
+                    continue
+                off = seg.get('src_offset_s', 0.0)
+                if not isinstance(off, (int, float)) or isinstance(off, bool) or float(off) < 0.0:
+                    errors.append(f'music_tracks[{ti}]: invalid src_offset_s {off!r}')
+                if 'start_t' in seg and 'end_t' in seg:
+                    if float(seg['end_t']) <= float(seg['start_t']):
+                        errors.append(f'music_tracks[{ti}]: end_t ({seg["end_t"]}) <= start_t ({seg["start_t"]})')
+
+    memep = spec.get('meme_policy')
+    if memep is not None:
+        if isinstance(memep, str):
+            if memep not in ('auto', 'off'):
+                errors.append(f'spec.meme_policy invalid: {memep!r}')
+        elif isinstance(memep, dict):
+            mm = memep.get('mode', 'auto')
+            if mm not in ('auto', 'off'):
+                errors.append(f'meme_policy.mode invalid: {mm!r}')
+        else:
+            errors.append('spec.meme_policy must be "auto"|"off" or an object')
+
     return len(errors) == 0, errors, warnings
 
 

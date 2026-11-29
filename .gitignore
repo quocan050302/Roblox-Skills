@@ -22,7 +22,7 @@ kit/config.json
 *.pem
 *credentials*.json
 
-# Model weights, caches, and generated render media
+# Model weights, caches, third-party audio packs, and generated render media
 *.pth
 *.pt
 *.onnx
@@ -33,6 +33,9 @@ kit/config.json
 *.wav
 *.flac
 *.mp3
+*.ogg
+*.m4a
+*.aac
 *.blend
 *.blend1
 *.zip
@@ -44,3 +47,11 @@ stills/
 out/
 voice/
 worker_logs/
+music_packs/
+sfx_packs/
+user_imports/
+audio_index/
+beatmaps/
+quarantine/
+locks/
+*_PREVIEW.html

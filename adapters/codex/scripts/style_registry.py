@@ -1,0 +1,1 @@
+../../../scripts/style_registry.py

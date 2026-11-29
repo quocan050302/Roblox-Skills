@@ -7,12 +7,13 @@ This guide explains how Antigravity produces complete 3D blocky animations local
 ```text
 Idea or Script -> shots.py -> timed.json
   -> voice (Kokoro-82M local TTS + word timestamps -> vo.wav, words.json)
+  -> AUDIO_PREFLIGHT (auto rights/hash/beatmap/SFX/meme check -> frozen AUDIO_PLAN.json)
   -> compile (Blender 5.x headless -> scene.blend + clash.txt)
   -> stills (1 preview frame per shot -> stills_sheet.jpg)
   -> [Visual Inspection & Blocking Fix Loop]
   -> render (bounded parallel Blender EEVEE with checkpoint/resume -> frames/*.jpg)
-  -> post (optional captions [OFF by default], coded music + SFX, FFmpeg H.264/AAC -> out/<name>.mp4)
-  -> verify (strict ffprobe + loudness + frame + motion QA -> verify.json)
+  -> post (consumes frozen AUDIO_PLAN.json offline, stems + optional music-free MP4 -> out/<name>.mp4)
+  -> verify (strict ffprobe + loudness + frame + motion + audio_qa -> verify.json)
 ```
 
 ## 2. Project Setup Rules

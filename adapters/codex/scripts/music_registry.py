@@ -1,0 +1,1 @@
+../../../scripts/music_registry.py

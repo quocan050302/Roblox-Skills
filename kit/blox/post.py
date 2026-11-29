@@ -538,10 +538,21 @@ def active_span(a, rel=-15):
 
 def mix(d, spec, words):
     """Stereo mix: VO -16 LUFS, music bed ducked under speech, SFX on cues, master to TGT['lufs'] / -1 dBTP.
-    Automatically delegates to Stage A7 `sound_director.render_stems()` when `use_sound_director`,
-    `audio_cues`, `export_stems`, or `world_rules` is enabled in `spec` (preserving 100% legacy behavior otherwise).
+    Automatically delegates to Stage A7/R2.A4.R1 `sound_director.render_stems()` when `use_sound_director`,
+    `audio_cues`, `export_stems`, `world_rules`, `music_tracks`, `music_policy`, `meme_policy`, or a
+    frozen `AUDIO_PLAN.json` is present (preserving 100% legacy behavior otherwise).
     """
-    if spec.get('use_sound_director') or spec.get('audio_cues') or spec.get('export_stems') or spec.get('world_rules'):
+    has_audio_plan = os.path.isfile(os.path.join(d, 'AUDIO_PLAN.json'))
+    if (
+        spec.get('use_sound_director')
+        or spec.get('audio_cues')
+        or spec.get('export_stems')
+        or spec.get('world_rules')
+        or spec.get('music_tracks')
+        or spec.get('music_policy')
+        or spec.get('meme_policy')
+        or has_audio_plan
+    ):
         import sound_director
         res = sound_director.render_stems(d, spec, words=words)
         out = res['master_audio']
@@ -1027,6 +1038,8 @@ def post(d):
     a_key, a_inputs = run_manifest.compute_audio_key(
         d, eng['engine_sha256'], settings={'captions': use_captions, 'caption_style': cap_style, 'branding': use_branding}
     )
+    mf_out_p = os.path.join(d, 'out', f'{name}_music_free.mp4')
+    plan_p = os.path.join(d, 'AUDIO_PLAN.json')
     run_manifest.write_atomic_json(
         os.path.join(d, run_manifest.AUDIO_MANIFEST_FILENAME),
         {
@@ -1034,6 +1047,7 @@ def post(d):
             'created_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
             'audio_key': a_key,
             'audio_inputs': a_inputs,
+            'audio_plan_sha256': run_manifest.sha256_file(plan_p) if os.path.isfile(plan_p) else None,
             'mix_lufs': round(lufs(audio), 2),
             'mix_tp_dbtp': round(true_peak(audio), 2),
             'encoded_frames': n + ntag,
@@ -1041,6 +1055,7 @@ def post(d):
             'captions': use_captions,
             'caption_style': cap_style if use_captions else None,
             'mp4_sha256': run_manifest.sha256_file(out),
+            'music_free_mp4_sha256': run_manifest.sha256_file(mf_out_p) if os.path.isfile(mf_out_p) else None,
         },
     )
     print(f'wrote {out} ({n} frames + {ntag} end card, captions={use_captions}({cap_style}), branding={use_branding}, workers={workers}) in {time.time() - t_start:.0f}s', flush=True)

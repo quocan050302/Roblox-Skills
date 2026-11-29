@@ -1,0 +1,1 @@
+../../../scripts/sfx_meme_pack.py

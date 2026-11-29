@@ -121,6 +121,16 @@ def compute_audio_key(project_dir, engine_sha256, settings=None):
             'dur': sp.get('dur'),
             'fps': sp.get('fps', 30),
             'music': sp.get('music'),
+            'music_policy': sp.get('music_policy'),
+            'music_tracks': sp.get('music_tracks'),
+            'music_gaps': sp.get('music_gaps'),
+            'music_duck_db': sp.get('music_duck_db'),
+            'strict_external_music': sp.get('strict_external_music'),
+            'export_music_free': sp.get('export_music_free'),
+            'meme_policy': sp.get('meme_policy'),
+            'preferred_pack_ids': sp.get('preferred_pack_ids'),
+            'excluded_sfx_ids': sp.get('excluded_sfx_ids'),
+            'explicit_sfx_id': sp.get('explicit_sfx_id'),
             'room_tone': sp.get('room_tone', True),
             'auto_holes': sp.get('auto_holes', False),
             'branding': sp.get('branding'),
@@ -132,10 +142,12 @@ def compute_audio_key(project_dir, engine_sha256, settings=None):
                 for s in sp.get('shots', [])
             ],
         }
+    plan_p = proj / 'AUDIO_PLAN.json'
     payload = {
         'schema_version': SCHEMA_VERSION,
         'engine_sha256': engine_sha256,
         'audio_spec_hash': canonical_json_hash(audio_spec),
+        'audio_plan_sha256': sha256_file(plan_p) if plan_p.is_file() else None,
         'vo_wav_sha256': sha256_file(vo_p) if vo_p.is_file() else None,
         'words_json_sha256': sha256_file(words_p) if words_p.is_file() else None,
         'settings': settings or {},

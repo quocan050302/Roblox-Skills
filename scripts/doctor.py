@@ -174,6 +174,31 @@ def main():
     report['hf_home'] = str(hf_root)
     report['kokoro_cached'] = hf_cache.exists()
 
+    # Shared canonical audio runtime inventory summary (non-destructive, zero network)
+    rt_root = Path(eng.get('blox_runtime_root') or (Path.home() / '.local' / 'share' / 'roblox-animation-runtime'))
+    audio_summary = {
+        'runtime_root': str(rt_root),
+        'runtime_root_exists': rt_root.is_dir(),
+        'music_ncs_files': len(list((rt_root / 'music_packs' / 'ncs').glob('*.mp3'))) if (rt_root / 'music_packs' / 'ncs').is_dir() else 0,
+        'beatmaps_cached': len(list((rt_root / 'beatmaps').glob('*.json'))) if (rt_root / 'beatmaps').is_dir() else 0,
+        'sfx_packs_present': sorted(p.name for p in (rt_root / 'sfx_packs').iterdir() if p.is_dir()) if (rt_root / 'sfx_packs').is_dir() else [],
+        'user_meme_inventory': None,
+    }
+    meme_inv_p = rt_root / 'audio_index' / 'user_meme_inventory.json'
+    if meme_inv_p.is_file():
+        try:
+            mi = json.loads(meme_inv_p.read_text(encoding='utf8'))
+            recs = mi.get('records') or []
+            audio_summary['user_meme_inventory'] = {
+                'imported_count': len(recs),
+                'decode_valid': sum(1 for r in recs if r.get('decode_ok')),
+                'rights_cleared': sum(1 for r in recs if r.get('rights_status') == 'RIGHTS_CLEARED'),
+                'promoted': sum(1 for r in recs if r.get('promoted_to_production')),
+            }
+        except Exception:
+            audio_summary['user_meme_inventory'] = {'error': 'unreadable'}
+    report['audio_runtime'] = audio_summary
+
     total_gb, avail_gb = memory_info_gb()
     du = shutil.disk_usage(str(SKILL_DIR))
     report['ram_total_gb'] = round(total_gb, 2) if total_gb is not None else None
@@ -215,6 +240,12 @@ def main():
         print(
             f"[doctor] Kokoro cached: {report['kokoro_cached']} ({report['hf_home']}) | "
             f"MPS: {report['torch_mps']} | CUDA: {report['torch_cuda']}"
+        )
+        ar = report['audio_runtime']
+        print(
+            f"[doctor] Audio runtime: {ar['runtime_root']} | NCS MP3s: {ar['music_ncs_files']} | "
+            f"Beatmaps: {ar['beatmaps_cached']} | SFX packs: {len(ar['sfx_packs_present'])} | "
+            f"User memes: {ar['user_meme_inventory']}"
         )
         print(f"[doctor] Packages: {json.dumps(pkgs)}")
     sys.exit(0 if required_ok else 1)

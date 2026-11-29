@@ -312,6 +312,8 @@ def verify_project(proj_dir, mp4_override=None, expect_w=None, expect_h=None, ex
         'render_manifest_provenance': rmf.get('engine') if rmf else None,
         'render_key': rmf.get('render_key') if rmf else None,
         'audio_key': amf.get('audio_key') if amf else None,
+        'audio_plan_sha256': amf.get('audio_plan_sha256') if amf else None,
+        'music_free_mp4_sha256': amf.get('music_free_mp4_sha256') if amf else None,
         'human_visual_review': 'PENDING_HUMAN_REVIEW',
         'human_audio_review': 'PENDING_HUMAN_REVIEW',
         'limitations': [
@@ -349,6 +351,20 @@ def verify_project(proj_dir, mp4_override=None, expect_w=None, expect_h=None, ex
             cur_timed = run_manifest.sha256_file(spec_p)
             if cur_timed != ri['timed_json_sha256']:
                 failures.append('Stale render_manifest: timed.json changed after frames were rendered')
+
+    # 2b. Audio plan / stem provenance staleness check (when frozen AUDIO_PLAN.json exists)
+    plan_p = proj / 'AUDIO_PLAN.json'
+    prov_p = proj / 'stems' / 'AUDIO_PROVENANCE.json'
+    if plan_p.is_file() and prov_p.is_file() and not imported:
+        try:
+            cur_plan_sha = run_manifest.sha256_file(plan_p)
+            prov = json.loads(prov_p.read_text(encoding='utf8'))
+            if prov.get('audio_plan_sha256') and prov['audio_plan_sha256'] != cur_plan_sha:
+                failures.append('Stale stems/AUDIO_PROVENANCE.json: AUDIO_PLAN.json changed after mix')
+            if amf and amf.get('audio_plan_sha256') and amf['audio_plan_sha256'] != cur_plan_sha:
+                failures.append('Stale audio_manifest.json: AUDIO_PLAN.json changed after post')
+        except Exception as exc:
+            failures.append(f'Invalid AUDIO_PROVENANCE.json: {exc}')
 
     # 3. Strict FFmpeg full decode check
     ffmpeg = shutil.which('ffmpeg') or 'ffmpeg'

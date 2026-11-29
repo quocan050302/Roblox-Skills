@@ -345,11 +345,14 @@ def compile_edit_timeline(
     beat_map: Optional[Dict[str, Any]] = None,
     max_shift_frames: int = 2,
     out_dir: Optional[Path] = None,
+    audio_plan: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Build single-source integer-frame EventTimeline + beat-alignment report (R2.A7).
+    """Build single-source integer-frame EventTimeline + beat-alignment report (R2.A7 + R2.A4.R1).
 
-    Dialogue utterances are protected; shot cuts and key visual/rule accents report exact
-    beat offset in frames and optional soft-snapped targets within +/- `max_shift_frames`.
+    Consumes actual resolved beatmap from `audio_plan` (including `src_offset_s` projection) or
+    `beat_map` before compile. Dialogue utterances, `frame_locked_shots`, and world-rule countdown
+    windows are strictly protected; flexible non-protected accents report exact before/after,
+    executed frame index, nearest beat, and skip reason.
     """
     import csv as _csv
     import beat_analyzer
@@ -357,22 +360,64 @@ def compile_edit_timeline(
     fps = int(spec.get('fps', 30))
     dur = float(spec.get('dur', 0.0))
     total_frames = int(round(dur * fps))
-    beats_s = list((beat_map or {}).get('beats_s') or [])
-    strong_s = list((beat_map or {}).get('strong_beats_s') or beats_s)
+
+    # Load beats from frozen audio_plan (timeline-projected with src_offset_s!) or beat_map
+    plan = audio_plan
+    if plan is None and out_dir is not None and (Path(out_dir) / 'AUDIO_PLAN.json').is_file():
+        try:
+            plan = json.loads((Path(out_dir) / 'AUDIO_PLAN.json').read_text(encoding='utf8'))
+        except Exception:
+            plan = None
+
+    if plan and (plan.get('timeline_beats_s') or plan.get('timeline_strong_beats_s')):
+        beats_s = list(plan.get('timeline_beats_s') or [])
+        strong_s = list(plan.get('timeline_strong_beats_s') or beats_s)
+        music_bpm = next((s.get('detected_bpm') for s in (plan.get('music_segments') or []) if s.get('detected_bpm')), None)
+        music_conf = next((s.get('bpm_confidence') for s in (plan.get('music_segments') or []) if s.get('bpm_confidence') is not None), None)
+        plan_sha = plan.get('plan_sha256')
+    else:
+        beats_s = list((beat_map or {}).get('beats_s') or [])
+        strong_s = list((beat_map or {}).get('strong_beats_s') or beats_s)
+        music_bpm = (beat_map or {}).get('bpm')
+        music_conf = (beat_map or {}).get('tempo_confidence')
+        plan_sha = None
+
+    # Build protected intervals (speech shots + frame-locked shots + active countdown crisis windows)
+    raw_locked = spec.get('frame_locked_shots')
+    if raw_locked is True:
+        locked_shots = set(range(len(spec.get('shots') or [])))
+    elif isinstance(raw_locked, (list, tuple, set)):
+        locked_shots = set(int(i) for i in raw_locked)
+    else:
+        locked_shots = set()
+    protected: List[Tuple[float, float]] = []
+    for idx, sh in enumerate(spec.get('shots') or []):
+        t0, t1 = float(sh['t0']), float(sh['t1'])
+        if sh.get('text') or idx in locked_shots or sh.get('exact_dur'):
+            protected.append((t0, t1))
+    wr = spec.get('world_rules') or {}
+    for ev in (wr.get('events') or []):
+        if ev.get('transition') == 'start_countdown' or ev.get('action') == 'start_countdown':
+            ct0 = world_rules.resolve_event_time(ev['anchor'], spec) if 'anchor' in ev else float(ev.get('t', 0.0))
+            cdur = float(ev.get('value') or 10.0)
+            protected.append((ct0 - 0.05, ct0 + cdur + 0.25))
 
     shot_rows = []
     align_rows = []
-    protected = []
     for idx, sh in enumerate(spec.get('shots') or []):
         t0, t1 = float(sh['t0']), float(sh['t1'])
         f0, f1 = int(round(t0 * fps)), int(round(t1 * fps))
-        if sh.get('text'):
-            protected.append((t0 + 0.05, max(t0 + 0.05, t1 - 0.05)))
-        snap = beat_analyzer.snap_accent_with_constraints(
-            t0, strong_s or beats_s, fps=fps, max_shift_frames=max_shift_frames, protected_intervals=[]
-        )
-        nearest = min(beats_s, key=lambda b: abs(b - t0)) if beats_s else None
-        off_fr = round((t0 - nearest) * fps, 2) if nearest is not None else None
+        is_locked = (idx == 0) or (idx in locked_shots) or bool(sh.get('exact_dur')) or any(lo - 0.02 <= t0 <= hi + 0.02 for lo, hi in protected if lo > 0)
+        if is_locked:
+            nearest = min(beats_s, key=lambda b: abs(b - t0)) if beats_s else None
+            off_fr = round((t0 - nearest) * fps, 2) if nearest is not None else None
+            snap = {'orig_t': round(t0, 4), 'final_t': round(t0, 4), 'shift_frames': 0, 'snapped': False, 'reason': 'protected_speech_or_rule_anchor'}
+        else:
+            snap = beat_analyzer.snap_accent_with_constraints(
+                t0, strong_s or beats_s, fps=fps, max_shift_frames=max_shift_frames, protected_intervals=protected
+            )
+            nearest = min(beats_s, key=lambda b: abs(b - t0)) if beats_s else None
+            off_fr = round((t0 - nearest) * fps, 2) if nearest is not None else None
         shot_rows.append({
             'shot_id': f'S{idx:02d}',
             'shot_idx': idx,
@@ -451,8 +496,9 @@ def compile_edit_timeline(
         'duration_s': round(dur, 4),
         'total_frames': total_frames,
         'style': spec.get('style', 'ROBLOX_BLOX_V1'),
-        'music_bpm': (beat_map or {}).get('bpm'),
-        'music_tempo_confidence': (beat_map or {}).get('tempo_confidence'),
+        'audio_plan_sha256': plan_sha,
+        'music_bpm': music_bpm,
+        'music_tempo_confidence': music_conf,
         'shots': shot_rows,
         'rule_state_trace': rule_trace,
         'beat_alignment_summary': {
