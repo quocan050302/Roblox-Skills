@@ -1,0 +1,201 @@
+{
+  "project": "ROBLOX-SKILL-01",
+  "title": "The Floating Magnet Paradox (Eddy Currents & Lenz's Law)",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect": "9:16",
+    "fps": 30,
+    "target_duration_s": 35.0,
+    "word_count": 91,
+    "captions_default": false
+  },
+  "cast": {
+    "Maya": {
+      "role": "Curious maker-lab physicist (straight man / explainer)",
+      "voice": "af_heart",
+      "accent": "en-US female",
+      "look": {
+        "skin": [0.92, 0.75, 0.60],
+        "shirt": [0.95, 0.96, 0.98],
+        "pants": [0.18, 0.25, 0.38],
+        "shoes": [0.15, 0.16, 0.20],
+        "hair": "bun",
+        "hair_color": [0.14, 0.10, 0.08],
+        "extras": ["glasses", "collar", "pocket"],
+        "sleeves": "long",
+        "height": 0.98
+      }
+    },
+    "Leo": {
+      "role": "Skeptical comedic friend (reactor / foil)",
+      "voice": "am_puck",
+      "accent": "en-US male",
+      "look": {
+        "skin": [0.96, 0.79, 0.62],
+        "shirt": [0.88, 0.28, 0.18],
+        "pants": [0.16, 0.28, 0.56],
+        "shoes": [0.92, 0.92, 0.94],
+        "hair": "cap",
+        "hair_color": [0.30, 0.18, 0.09],
+        "cap_color": [0.14, 0.42, 0.88],
+        "height": 1.0
+      }
+    }
+  },
+  "set": {
+    "name": "PhysicsLab",
+    "description": "Custom procedural maker/physics garage lab with tiled floor, slate-blue walls and darker wainscot, central wooden workbench with cutaway copper pipe drop rig in clear zone, chalkboard, computer scope desk, lab shelves, crates, and overhead lab panel lighting."
+  },
+  "audio_design": {
+    "voices": {
+      "Maya": "af_heart (Kokoro-82M US female)",
+      "Leo": "am_puck (Kokoro-82M US male)",
+      "voice_speed": 1.12,
+      "target_vo_lufs": -16.0,
+      "per_line_leveling": true
+    },
+    "music_plan": [
+      [0, "playful"],
+      [5, "suspense"],
+      [9, "triumph"]
+    ],
+    "sfx_palette": [
+      "metal_clank (crisp steel bolt hitting workbench pad)",
+      "mag_hum (smooth electromagnetic braking hum during slow magnet descent)",
+      "eddy_whir (swirling high-tech electric eddy current shimmer)",
+      "whoosh / whoosh_up (motivated camera move accents)",
+      "pop / ding / correct / boing / scratch (comedy & epiphany accents)",
+      "room_tone (subtle controlled indoor lab ambience preventing dead digital silence)"
+    ]
+  },
+  "shots": [
+    {
+      "index": 0,
+      "beat": "Visual Paradox Hook (0-3s)",
+      "speaker": "Maya",
+      "voice": "af_heart",
+      "text": "Copper isn't magnetic—so why is this magnet floating?!",
+      "cam": "two",
+      "move": "push",
+      "subject": "Maya",
+      "visual_action": "Maya and Leo flank the workbench. Right from t=0.1s, the steel control bolt drops fast beside the copper pipe and clanks on the pad while the silver neodymium magnet glides impossibly slowly down inside the cutaway copper tube. Maya smirks and points; Leo reacts in shock."
+    },
+    {
+      "index": 1,
+      "beat": "Skeptical Accusation",
+      "speaker": "Leo",
+      "voice": "am_puck",
+      "text": "Hey! You glued peanut butter in there!",
+      "cam": "mcu",
+      "move": "crash_in",
+      "subject": "Leo",
+      "side": -1,
+      "visual_action": "Crash-in on Leo squinting suspiciously and pointing accusingly at the copper pipe."
+    },
+    {
+      "index": 2,
+      "beat": "Clean Hollow Proof",
+      "speaker": "Maya",
+      "voice": "af_heart",
+      "text": "Nope—empty copper! Watch this race.",
+      "cam": "cu",
+      "move": "creep",
+      "subject": "Maya",
+      "side": 1,
+      "visual_action": "Maya laughs, shakes her head, shrugs cleanly, and gestures toward the drop rig."
+    },
+    {
+      "index": 3,
+      "beat": "Side-by-Side Race Insert",
+      "speaker": "Leo",
+      "voice": "am_puck",
+      "text": "Whoa! The bolt dropped, and the magnet's gliding!",
+      "cam": "ins",
+      "focus": "pipe_rig",
+      "move": "track_down",
+      "visual_action": "Hero insert tracking the drop rig: both drop simultaneously—the steel bolt plummets in 0.25s with a sharp metallic clank while the shiny N/S magnet drifts serenely down the cutaway copper pipe."
+    },
+    {
+      "index": 4,
+      "beat": "Comic Glitch Reaction",
+      "speaker": "Leo",
+      "voice": "am_puck",
+      "text": "Gravity just glitched! Call the physics police!",
+      "cam": "low",
+      "move": "drift",
+      "subject": "Leo",
+      "side": -1,
+      "visual_action": "Low comedic angle on Leo throwing hands up in panic then slapping a facepalm while Maya laughs."
+    },
+    {
+      "index": 5,
+      "beat": "Faraday's Law Turn",
+      "speaker": "Maya",
+      "voice": "af_heart",
+      "text": "It's Faraday's law! Watch inside the copper.",
+      "cam": "ots",
+      "move": "push",
+      "subject": "Maya",
+      "side": 1,
+      "visual_action": "Over-Leo's-shoulder shot pushing toward Maya as she points confidently at the cutaway pipe."
+    },
+    {
+      "index": 6,
+      "beat": "Eddy Currents Visual Reveal",
+      "speaker": "Maya",
+      "voice": "af_heart",
+      "text": "The falling magnet spins tiny electric whirlpools—eddy currents!",
+      "cam": "ins",
+      "focus": "eddy_rig",
+      "move": "orbit",
+      "visual_action": "Orbiting cutaway hero shot: glowing cyan circular eddy-current rings spin horizontally around the copper wall beside the descending magnet, with orbiting luminous electric charge sparks."
+    },
+    {
+      "index": 7,
+      "beat": "Lenz's Law Braking Close-Up",
+      "speaker": "Maya",
+      "voice": "af_heart",
+      "text": "Those currents make a magnetic field pushing back up—an invisible brake!",
+      "cam": "ecu",
+      "focus": "eddy_rig",
+      "move": "reveal_push",
+      "visual_action": "Tight close-up on the magnet inside the cutaway pipe: glowing amber-gold upward braking rings and chevrons push UP from below the magnet against gravity while cyan eddy rings whirl around the copper wall."
+    },
+    {
+      "index": 8,
+      "beat": "Leo's Lightbulb Epiphany",
+      "speaker": "Leo",
+      "voice": "am_puck",
+      "text": "Wait—so it builds its own invisible parachute?!",
+      "cam": "cu",
+      "move": "push",
+      "subject": "Leo",
+      "side": -1,
+      "visual_action": "Close-up on Leo snapping from deep thought to shock to an excited grin."
+    },
+    {
+      "index": 9,
+      "beat": "Real-World Payoff & Landing",
+      "speaker": "Maya",
+      "voice": "af_heart",
+      "text": "Yep! Roller coasters brake the exact same way!",
+      "cam": "ms",
+      "move": "drift",
+      "subject": "Maya",
+      "side": 1,
+      "visual_action": "Maya nods and cheers enthusiastically as the magnet finishes gliding out the bottom of the pipe and lands cleanly on the workbench pad."
+    },
+    {
+      "index": 10,
+      "beat": "Comedic Button Ending",
+      "speaker": "Leo",
+      "voice": "am_puck",
+      "text": "Cool! Next time I trip, toss me in a copper tube!",
+      "cam": "ws",
+      "move": "pull_out",
+      "subject": "Leo",
+      "visual_action": "Wide shot pulling back smoothly across the physics lab: Leo cheers enthusiastically while Maya laughs and waves as a glowing magnet drifts peacefully down the copper pipe between them."
+    }
+  ]
+}

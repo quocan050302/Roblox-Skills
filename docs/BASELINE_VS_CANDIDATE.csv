@@ -1,0 +1,24 @@
+Metric,Baseline (Unmodified Upstream),Candidate (Global roblox-animation),Delta / Verdict
+Engine Source,BetaVersionHQ/beta-version-blox-studio @ 7142ea3a,~/.gemini/config/skills/roblox-animation,Antigravity native global skill
+Resolution,1080x1920,1080x1920,Both 1080x1920 (Candidate also adds 16:9)
+Frame Rate (FPS),30.0,30.0,Exact 30.0 FPS match
+Duration (s),39.275,31.894,"-7.38s (tighter pacing, inside 30-40s target)"
+File Size (MB),15.58,18.01,Clean H.264 yuv420p CRF 18
+Video Bitrate (kbps),3328.2,4738.0,Measured via ffprobe
+Rendered Frames,1161,957,Zero missing/corrupt frames
+Actor Clash Frames,0,0,0 overlaps on both
+Captions Burned By Default,Yes (forced + Beta Version corner mark),No (clean by default; --captions opt-in),Meets no-captions-by-default requirement
+Third-Party Branding Forced,Yes (chest/back/cap stickers + watermark + 0.6s end card; pocket clip bug),No (clean by default; --branding opt-in; pocket bug fixed),Trademark-clean reusable output
+Animated Props / Eddy Physics VFX,No (static frozen pipe/magnet/rings; duplicate corner rig),"Yes (cutaway pipe, gravity bolt drop+bounce, slow-fall N/S magnet, rotating cyan eddy rings + 10 sparks + pulsing amber brake arrows + bounce light)",Resolves core static-things limitation
+Pose Transitions & Gestures,Hard 1-frame snaps (pose_mix missing; 9 ONE_SHOT anims absent),"Smooth pose_mix slerp + 10 added gestures (flinch, headshake, lean_in, nod, clap, jump_joy, etc.)",Smoother acting & comedic reactions
+Dynamic Camera Moves Used,"push, crash_in, creep, drift, reveal_push","push, crash_in, creep, track_down, drift, whip_push, orbit, reveal_push (ECU focus), pull_out",True tracking & 3D orbit around pipe
+Overall Motion Delta (mean abs RGB diff @2fps),17.172,22.722,+5.550
+"Physics Shots Motion (Shots 3,6,7 @6fps RGB diff)",3.441,11.321,+7.880 (real animated magnet/bolt/eddy motion)
+Integrated Loudness (LUFS),-14.05,-14.05,Target -14.0 LUFS broadcast mastered
+True Peak (dBTP),-2.16,-1.99,Safe headroom <= -1.0 dBTP
+Max Continuous Silence (s),0.5,0.0,"-0.50s (no auto-holes, room tone active)"
+Silence Ratio < -45dBFS (%),2.04,0.0,-2.04%
+Speaker Level Balance |Maya-Leo| (dB),"4.33 dB ({'af_heart': -19.62, 'am_puck': -15.29})","0.02 dB ({'af_heart': -16.25, 'am_puck': -16.23})",-4.31 dB (per-line LUFS leveling)
+Custom Physics SFX,Generic stamp/click/whoosh only,"Procedural metal_clank, mag_hum, eddy_whir, spark_zap, whoosh_soft + room_tone",Richer tactile physics audio
+Checkpoint & Resume Support,No (deletes frames/ every run; ignores worker failures),Yes (--resume default; strict worker rc + per-worker logs),Production resilience
+Verify Gate Status,PASS,PASS,Automated ffprobe/LUFS/frame/motion verification
