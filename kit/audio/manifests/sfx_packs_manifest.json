@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "created_utc": "2026-11-29T02:48:34Z",
+  "allowed_licenses": [
+    "CC0",
+    "CC0-1.0",
+    "MIT-original-procedural",
+    "MIT-synthesized-royalty-free",
+    "PUBLIC-DOMAIN"
+  ],
+  "packs": [
+    {
+      "pack_id": "wyzowl_sfx_kit",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/wyzowl/sfx-kit",
+      "revision": "92780e7ab0cd",
+      "attribution": "wyzowl/sfx-kit (CC0 1.0 Universal)",
+      "scanned_files": 320,
+      "valid_count": 320,
+      "rejected_count": 0
+    },
+    {
+      "pack_id": "foleykit_cc0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/rudqlsdla/foleykit",
+      "revision": "22d71fec0e99d98b115f41df50bf71e63ff66574",
+      "attribution": "rudqlsdla/foleykit generated sounds (CC0 1.0 Universal per LICENSE-SOUNDS.md)",
+      "scanned_files": 335,
+      "valid_count": 335,
+      "rejected_count": 0
+    },
+    {
+      "pack_id": "pepperonas_sfx",
+      "license": "MIT-synthesized-royalty-free",
+      "source_url": "https://github.com/pepperonas/sound-effects",
+      "revision": "3067d2d1e242e60571386cec87e0183dab6e9c9e",
+      "attribution": "Martin Pfeffer / pepperonas/sound-effects (MIT License, pure-Python royalty-free synthesis)",
+      "scanned_files": 654,
+      "valid_count": 654,
+      "rejected_count": 0
+    },
+    {
+      "pack_id": "procedural_builtin",
+      "license": "MIT-original-procedural",
+      "source_url": "internal://kit/audio/procedural/generators.py",
+      "revision": "builtin-a7",
+      "attribution": "Original procedural DSP synthesis (roblox-animation)",
+      "scanned_files": 167,
+      "valid_count": 167,
+      "rejected_count": 0
+    }
+  ],
+  "summary": {
+    "total_scanned_valid": 1476,
+    "unique_ready_assets": 1471,
+    "external_cc0_ready": 1309,
+    "procedural_ready": 162,
+    "exact_duplicates_removed": 5,
+    "near_duplicates_removed": 0,
+    "category_counts": {
+      "comedy_reaction": 53,
+      "cinematic_impacts": 132,
+      "transitions_whoosh": 65,
+      "magic_transform": 94,
+      "mystery_suspense": 54,
+      "emotional_reveal": 119,
+      "footsteps_foley": 98,
+      "weather_env": 151,
+      "countdown_ui": 409,
+      "ambient_stingers": 296
+    },
+    "target_reached": true
+  }
+}

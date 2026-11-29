@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Modular local voice synthesis & alignment for the global roblox-animation Antigravity skill.
+"""Modular local voice synthesis & alignment for roblox-animation (Stage A6 upgraded).
 
 Supports:
   - kokoro (default, built-in): Apache-2.0 Kokoro-82M with native word timestamps,
-    per-line loudness normalization, leading/trailing silence trim, and local cache reuse.
+    catalog profile resolution (`RBX-*` + direct legacy speaker IDs), 256-dim neural
+    speaker-embedding tensor blends, per-line loudness normalization, silence trimming,
+    version-pinned atomic cache, speaker-attributed `voice_timing.json`, and shot-anchored
+    event/rule retiming.
   - custom: preserves user-supplied vo.wav + words.json (any language / voice recording).
-  - external: optional pluggable external-venv hook for experimental backends
-    (e.g., chatterbox or qwen3-tts) without polluting the core venv or auto-downloading
-    multi-GB weights.
+  - external: optional pluggable external-venv hook for isolated experimental backends
+    (e.g., Qwen3-TTS, Chatterbox, or MLX) without polluting the core venv.
 
 CLI:
   python scripts/voice_adapters.py PROJECTDIR [--backend kokoro|custom|external]
@@ -20,25 +22,42 @@ os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import lfilter
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent
+for p in (str(HERE), str(REPO_ROOT / 'kit')):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import voice_registry
+from blox import anim_tracks
 
 SR = 24000
+NORM_TARGET_DB = -18.0
+PEAK_CEIL = 0.92
 
 
 def spoken(text):
     return re.sub(r'\([^)]*\)|\[[^\]]*\]', '', str(text or '')).strip()
 
 
+def _kokoro_version():
+    try:
+        import kokoro
+        return str(getattr(kokoro, '__version__', 'installed'))
+    except Exception:
+        return 'unavailable'
+
+
 def _kw_mono(x, sr=SR):
-    # Approximate loudness weighting at 24kHz using simple high-shelf/high-pass RMS for consistent per-line leveling
     x = np.asarray(x, np.float64).reshape(-1)
     if len(x) < 16:
         return -99.0
-    # RMS over active frames (> -45 dBFS relative to peak)
     pk = float(np.abs(x).max() or 1e-12)
     thr = pk * 10 ** (-35.0 / 20.0)
     win = max(1, int(0.05 * sr))
@@ -69,14 +88,16 @@ def trim_silence(audio, words, sr=SR, rel_db=-38.0, keep_head=0.015, keep_tail=0
     shift = i0 / sr
     dur = (i1 - i0) / sr
     out_words = []
-    for w, t0, t1 in words:
-        nt0 = max(0.0, round(float(t0) - shift, 3))
-        nt1 = min(round(dur, 3), max(nt0 + 0.04, round(float(t1) - shift, 3)))
-        out_words.append([w, nt0, nt1])
+    for item in words:
+        w, t0, t1 = item[0], float(item[1]), float(item[2])
+        prov = item[3] if len(item) > 3 else 'native_kokoro'
+        nt0 = max(0.0, round(t0 - shift, 3))
+        nt1 = min(round(dur, 3), max(nt0 + 0.04, round(t1 - shift, 3)))
+        out_words.append([w, nt0, nt1, prov])
     return a[i0:i1], out_words
 
 
-def level_line(audio, target_db=-18.0, peak_ceil=0.92):
+def level_line(audio, target_db=NORM_TARGET_DB, peak_ceil=PEAK_CEIL):
     """Normalize each speaker line to uniform active speech RMS so multi-voice dialogue stays balanced."""
     a = np.asarray(audio, np.float32).reshape(-1)
     cur = _kw_mono(a)
@@ -90,20 +111,71 @@ def level_line(audio, target_db=-18.0, peak_ceil=0.92):
     return a.astype(np.float32)
 
 
+def _atomic_write_json(path, data):
+    tmp = f'{path}.tmp.{os.getpid()}'
+    with open(tmp, 'w', encoding='utf8') as fh:
+        json.dump(data, fh, indent=1)
+    os.replace(tmp, path)
+
+
+def _atomic_save_npy(path, arr):
+    tmp = f'{path}.tmp.{os.getpid()}.npy'
+    np.save(tmp, arr)
+    os.replace(tmp, path)
+
+
+def _line_cache_key(profile, text, speed, trim, norm_db=NORM_TARGET_DB):
+    payload = {
+        'v': 'a6-v3',
+        'kokoro_version': _kokoro_version(),
+        'model_revision': profile.get('model_revision', 'hexgrad/Kokoro-82M'),
+        'spec_hash': profile.get('spec_hash') or voice_registry.profile_spec_hash(profile),
+        'speed': round(float(speed), 4),
+        'trim': bool(trim),
+        'norm_db': float(norm_db),
+        'text': text,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode('utf8')).hexdigest()[:20]
+
+
 def synthesize_kokoro_line(pipes, text, voice, speed, cache_dir, device='cpu', trim=True):
-    key = hashlib.sha1(f'v2|kokoro|{voice}|{speed}|{trim}|{text}'.encode('utf8')).hexdigest()[:16]
+    """Synthesize a single line using a catalog profile ID or direct Kokoro speaker ID.
+
+    Returns (audio_float32, words_list_4tuple) where each word item is [word, start, end, provenance].
+    """
+    profile = voice_registry.resolve_voice(voice)
+    if not profile.get('ready', False):
+        raise RuntimeError(
+            f'Kokoro voice "{voice}" (resolved={profile["id"]}, speaker={profile.get("speaker_id")}) '
+            f'is not present in local cache (offline-safe fail-closed).'
+        )
+
+    os.makedirs(cache_dir, exist_ok=True)
+    key = _line_cache_key(profile, text, speed, trim)
     wp = os.path.join(cache_dir, key + '.npy')
     jp = os.path.join(cache_dir, key + '.json')
     if os.path.exists(wp) and os.path.exists(jp):
-        return np.load(wp), json.load(open(jp, encoding='utf8'))
+        try:
+            cached_a = np.load(wp)
+            cached_w = json.load(open(jp, encoding='utf8'))
+            if cached_a.ndim == 1 and len(cached_a) > 0 and np.all(np.isfinite(cached_a)):
+                # Upgrade legacy 3-tuple cache if encountered
+                norm_w = [
+                    [x[0], float(x[1]), float(x[2]), x[3] if len(x) > 3 else 'native_kokoro']
+                    for x in cached_w
+                ]
+                return cached_a.astype(np.float32), norm_w
+        except Exception:
+            pass
 
-    lang = voice[0] if voice and voice[0] in 'ab' else 'a'
+    lang = profile.get('lang_code') or (profile['speaker_id'][0] if profile['speaker_id'][:1] in 'ab' else 'a')
     if lang not in pipes:
         from kokoro import KPipeline
         pipes[lang] = KPipeline(lang_code=lang, repo_id='hexgrad/Kokoro-82M', device=device)
 
+    voice_arg = voice_registry.load_voice_tensor(profile, pipes[lang])
     chunks, words, t = [], [], 0.0
-    for r in pipes[lang](text, voice=voice, speed=speed):
+    for r in pipes[lang](text, voice=voice_arg, speed=float(speed)):
         a = r.audio
         if a is None:
             continue
@@ -117,17 +189,18 @@ def synthesize_kokoro_line(pipes, text, voice, speed, cache_dir, device='cpu', t
                 continue
             if tk.start_ts is None or tk.end_ts is None:
                 continue
-            words.append([w, round(t + float(tk.start_ts), 3), round(t + float(tk.end_ts), 3)])
+            words.append([w, round(t + float(tk.start_ts), 3), round(t + float(tk.end_ts), 3), 'native_kokoro'])
             got = True
         if not got:
             ws = [w for w in (getattr(r, 'graphemes', '') or '').split() if re.search(r'\w', w)]
             d = len(a) / SR
             for i, w in enumerate(ws):
-                words.append([w, round(t + d * i / max(len(ws), 1), 3), round(t + d * (i + 1) / max(len(ws), 1), 3)])
+                words.append([w, round(t + d * i / max(len(ws), 1), 3), round(t + d * (i + 1) / max(len(ws), 1), 3), 'estimated'])
         chunks.append(a)
         t += len(a) / SR
 
     audio = np.concatenate(chunks) if chunks else np.zeros(1, np.float32)
+    audio = voice_registry.apply_profile_post_fx(audio, profile, sr=SR)
     src = text.split()
     if len(src) == len(words):
         for i, w in enumerate(src):
@@ -135,15 +208,85 @@ def synthesize_kokoro_line(pipes, text, voice, speed, cache_dir, device='cpu', t
     if trim:
         audio, words = trim_silence(audio, words)
     audio = level_line(audio)
-    np.save(wp, audio)
-    json.dump(words, open(jp, 'w', encoding='utf8'))
+    _atomic_save_npy(wp, audio)
+    _atomic_write_json(jp, words)
     return audio, words
+
+
+def _infer_shot_speaker(shot):
+    """Determine speaking actor name (or NARRATOR) for a shot."""
+    if shot.get('speaker'):
+        return str(shot['speaker'])
+    talkers = [a['who'] for a in (shot.get('actors') or []) if a.get('talk')]
+    if len(talkers) == 1:
+        return str(talkers[0])
+    if len(talkers) > 1:
+        return str(talkers[0])
+    return 'NARRATOR'
+
+
+def _remap_spec_after_retime(sp, old_shots, new_shots):
+    """Remap shot-anchored or global timeline events cleanly after voice retiming."""
+    if not old_shots or len(old_shots) != len(new_shots):
+        return 0
+    remapped = 0
+
+    def _remap_t(val):
+        nonlocal remapped
+        if isinstance(val, (int, float)):
+            nv = round(anim_tracks.remap_time_by_shots(float(val), old_shots, new_shots), 3)
+            if abs(nv - float(val)) > 1e-4:
+                remapped += 1
+            return nv
+        return val
+
+    # 1. World rules: remap numeric event times and entity start_t unless anchored string ('shot:...')
+    wr = sp.get('world_rules')
+    if isinstance(wr, dict):
+        for ent in wr.get('entities', []):
+            if 'start_t' in ent and isinstance(ent['start_t'], (int, float)) and not ent.get('start_anchor'):
+                ent['start_t'] = _remap_t(ent['start_t'])
+            elif ent.get('start_anchor'):
+                ent['start_t'] = round(anim_tracks.resolve_event_time(ent['start_anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                remapped += 1
+        for ev in wr.get('events', []):
+            if ev.get('anchor'):
+                ev['t'] = round(anim_tracks.resolve_event_time(ev['anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                remapped += 1
+            elif 't' in ev and isinstance(ev['t'], (int, float)):
+                ev['t'] = _remap_t(ev['t'])
+
+    # 2. Generic anim_props tracks with anchor fields or numeric t
+    for ap in sp.get('anim_props', []) or []:
+        if isinstance(ap, dict) and isinstance(ap.get('tracks'), dict):
+            for _prop, keys in ap['tracks'].items():
+                if not isinstance(keys, list):
+                    continue
+                for k in keys:
+                    if isinstance(k, dict):
+                        if k.get('anchor'):
+                            k['t'] = round(anim_tracks.resolve_event_time(k['anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                            remapped += 1
+                        elif 't' in k and isinstance(k['t'], (int, float)):
+                            k['t'] = _remap_t(k['t'])
+
+    # 3. Audio cues with explicit anchor
+    for cue in sp.get('audio_cues', []) or []:
+        if isinstance(cue, dict):
+            if cue.get('anchor'):
+                cue['t'] = round(anim_tracks.resolve_event_time(cue['anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                remapped += 1
+            elif 't' in cue and isinstance(cue['t'], (int, float)):
+                cue['t'] = _remap_t(cue['t'])
+
+    return remapped
 
 
 def run_kokoro_project(project_dir, pad_in=None, pad_out=None, tighten=True, device='cpu'):
     d = os.path.abspath(project_dir)
     tp = os.path.join(d, 'timed.json')
     sp = json.load(open(tp, encoding='utf8'))
+    old_shots = [{'t0': float(s['t0']), 't1': float(s['t1'])} for s in sp['shots']]
     base_voice = sp.get('voice', 'af_heart')
     base_speed = float(sp.get('voice_speed', 1.0))
     p_in = float(pad_in if pad_in is not None else sp.get('voice_pad_in', 0.04 if tighten else 0.08))
@@ -154,17 +297,28 @@ def run_kokoro_project(project_dir, pad_in=None, pad_out=None, tighten=True, dev
 
     pipes, lines = {}, []
     voices_used = set()
+    profiles_used = {}
+    speaker_voices = {}
     for i, s in enumerate(sp['shots']):
         txt = spoken(s.get('text', ''))
         if not txt:
             lines.append(None)
             continue
         v = s.get('voice', base_voice)
-        spd = float(s.get('voice_speed', base_speed))
-        voices_used.add(v)
+        prof = voice_registry.resolve_voice(v)
+        spd = float(s.get('voice_speed', prof.get('default_speed', base_speed) if 'voice_speed' not in sp else base_speed))
+        spk = _infer_shot_speaker(s)
+        voices_used.add(prof['id'])
+        profiles_used[prof['id']] = {
+            'speaker_id': prof.get('speaker_id'),
+            'source_kind': prof.get('source_kind'),
+            'spec_hash': prof.get('spec_hash'),
+            'model_revision': prof.get('model_revision'),
+        }
+        speaker_voices[spk] = prof['id']
         a, w = synthesize_kokoro_line(pipes, txt, v, spd, cache, device=device, trim=tighten)
-        lines.append((a, w))
-        print(f'  {i:3d} [{v}] {len(a) / SR:5.2f} s  {txt[:56]}', flush=True)
+        lines.append((a, w, spk, prof['id']))
+        print(f'  {i:3d} [{prof["id"]}/{spk}] {len(a) / SR:5.2f} s  {txt[:56]}', flush=True)
 
     t, moved = 0.0, 0
     for s, ln in zip(sp['shots'], lines):
@@ -183,30 +337,70 @@ def run_kokoro_project(project_dir, pad_in=None, pad_out=None, tighten=True, dev
         t += nd
     sp['dur'] = round(t, 3)
 
+    remapped = _remap_spec_after_retime(sp, old_shots, sp['shots'])
+
     total = np.zeros(int(np.ceil(sp['dur'] * SR)) + SR, np.float32)
-    words = []
-    for s, ln in zip(sp['shots'], lines):
+    words_legacy = []
+    voice_timing = []
+    for shot_idx, (s, ln) in enumerate(zip(sp['shots'], lines)):
         if not ln:
             continue
-        a, w = ln
+        a, w, spk, vid = ln
         s_in = float(s.get('pad_in', p_in))
         o = s['t0'] + s_in
         k = int(round(o * SR))
         total[k:k + len(a)] += a[:max(0, len(total) - k)]
-        words += [[x, round(o + a0, 3), round(o + a1, 3)] for x, a0, a1 in w]
+        for item in w:
+            wx, a0, a1 = item[0], float(item[1]), float(item[2])
+            prov = item[3] if len(item) > 3 else 'native_kokoro'
+            ws, we = round(o + a0, 3), round(o + a1, 3)
+            words_legacy.append([wx, ws, we])
+            voice_timing.append({
+                'word': wx,
+                'start': ws,
+                'end': we,
+                'shot_idx': shot_idx,
+                'speaker': spk,
+                'voice_id': vid,
+                'provenance': prov,
+            })
 
     total = total[:int(np.ceil(sp['dur'] * SR))]
     pk = float(np.abs(total).max() or 1.0)
-    if pk > 0.92:
-        total = total / pk * 0.92
+    if pk > PEAK_CEIL:
+        total = total / pk * PEAK_CEIL
+
     vo_path = os.path.join(d, 'vo.wav')
-    wavfile.write(vo_path, SR, (np.clip(total, -1.0, 1.0) * 32767).astype(np.int16))
-    json.dump(words, open(os.path.join(d, 'words.json'), 'w', encoding='utf8'))
-    json.dump(sp, open(tp, 'w', encoding='utf8'), indent=1)
-    open(os.path.join(d, '.voice_kokoro'), 'w', encoding='utf8').write(','.join(sorted(voices_used)))
+    vo_tmp = os.path.join(d, f'.vo.tmp.{os.getpid()}.wav')
+    wavfile.write(vo_tmp, SR, (np.clip(total, -1.0, 1.0) * 32767).astype(np.int16))
+    os.replace(vo_tmp, vo_path)
+
+    _atomic_write_json(os.path.join(d, 'words.json'), words_legacy)
+    _atomic_write_json(os.path.join(d, 'voice_timing.json'), voice_timing)
+    _atomic_write_json(tp, sp)
+    with open(os.path.join(d, '.voice_kokoro'), 'w', encoding='utf8') as fh:
+        fh.write(','.join(sorted(voices_used)))
+
+    ok_vo, vo_metrics = voice_registry.validate_voice_artifact(vo_path, os.path.join(d, 'words.json'))
+    _atomic_write_json(os.path.join(d, 'voice_manifest.json'), {
+        'schema_version': '1.0',
+        'created_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+        'backend': 'kokoro',
+        'kokoro_version': _kokoro_version(),
+        'model_repo': 'hexgrad/Kokoro-82M',
+        'voices_used': sorted(voices_used),
+        'profiles': profiles_used,
+        'speaker_voices': speaker_voices,
+        'word_count': len(words_legacy),
+        'shots_retimed': moved,
+        'events_remapped': remapped,
+        'timing_provenance': sorted({w['provenance'] for w in voice_timing}),
+        'voice_validation_ok': ok_vo,
+        'voice_metrics': vo_metrics,
+    })
     print(
-        f'voice(kokoro): {len(words)} words, {sp["dur"]:.2f} s, '
-        f'voices={sorted(voices_used)}, {moved} shots re-timed',
+        f'voice(kokoro): {len(words_legacy)} words, {sp["dur"]:.2f} s, '
+        f'voices={sorted(voices_used)}, {moved} shots re-timed, {remapped} anchors remapped',
         flush=True,
     )
 
@@ -237,6 +431,7 @@ def main():
         os.path.exists(os.path.join(d, 'vo.wav'))
         and os.path.exists(os.path.join(d, 'words.json'))
         and not os.path.exists(os.path.join(d, '.voice_kokoro'))
+        and not os.path.exists(os.path.join(d, 'voice_manifest.json'))
     )
     if args.backend == 'custom' or own:
         if not (os.path.exists(os.path.join(d, 'vo.wav')) and os.path.exists(os.path.join(d, 'words.json'))):

@@ -28,6 +28,8 @@ if SPEC.get('strict_validation') or SPEC.get('world_rules') or os.environ.get('B
     if not _ok:
         raise RuntimeError('Spec validation failed:\n  ' + '\n  '.join(_errs))
 WORDS = json.load(open(os.path.join(EP, 'words.json'), encoding='utf8'))
+_vt_path = os.path.join(EP, 'voice_timing.json')
+VOICE_TIMING = json.load(open(_vt_path, encoding='utf8')) if os.path.exists(_vt_path) else []
 FPS = int(SPEC.get('fps', 30))
 N = int(math.ceil(float(SPEC['dur']) * FPS))
 
@@ -291,8 +293,13 @@ sc.camera = CAM
 # ---------- helpers ----------
 VOW = {'a': 'A', 'e': 'E', 'i': 'E', 'o': 'O', 'u': 'O', 'y': 'E'}
 MOUTH = []
-for w, a, b in WORDS:
-    ww = re.sub(r'[^a-z]', '', w.lower()) or 'm'
+_MOUTH_SRC = (
+    [(it['word'], float(it['start']), float(it['end']), str(it.get('speaker') or '')) for it in VOICE_TIMING]
+    if VOICE_TIMING
+    else [(w, float(a), float(b), '') for w, a, b in WORDS]
+)
+for w, a, b, spk in _MOUTH_SRC:
+    ww = re.sub(r'[^a-z]', '', str(w).lower()) or 'm'
     syl = re.findall(r'[^aeiouy]*[aeiouy]+', ww) or [ww]
     n = max(1, min(len(syl), int((b - a) * FPS // 4)))
     groups = [syl[i * len(syl) // n:(i + 1) * len(syl) // n] for i in range(n)]
@@ -300,13 +307,18 @@ for w, a, b in WORDS:
         s_ = ''.join(g)
         v = re.search(r'[aeiouy]', s_)
         shp = 'M' if s_[:1] in ('m', 'b', 'p') and i == 0 and len(groups) > 1 else VOW.get(v.group(0) if v else 'a', 'A')
-        MOUTH.append((a + (b - a) * i / n, a + (b - a) * (i + 1) / n, shp))
+        MOUTH.append((a + (b - a) * i / n, a + (b - a) * (i + 1) / n, shp, spk))
 
 
-def viseme(t):
-    for a, b, shp in MOUTH:
+def viseme(t, actor_name=None, legacy_talking=False):
+    """Speaker-attributed viseme lookup: listeners stay closed-mouth on other speakers' or narrator lines."""
+    for a, b, shp, spk in MOUTH:
         if a <= t < b:
-            return shp
+            if spk:
+                if actor_name and spk.lower() == str(actor_name).lower():
+                    return shp
+                return None
+            return shp if legacy_talking else None
     return None
 
 
@@ -735,7 +747,7 @@ for f in range(N):
             safe_pose(arm, f, anim, phase, head_bias=head_bias)
 
         expr = at_list(a.get('face', 'neutral'), a.get('faceAt'), tl)
-        vis = viseme(t) if talking else None
+        vis = viseme(t, actor_name=nm, legacy_talking=bool(talking))
         if expr in DART_FACES or expr == 'fear':
             dx, dy = dart(nm, si, lf)
             lk = [max(-1, min(1, lk[0] + dx)), max(-1, min(1, lk[1] + dy))]

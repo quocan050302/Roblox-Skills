@@ -98,10 +98,15 @@ def read_audio(p):
 # ================================================================== music: coded phonk-lite bed
 TGT = dict(lufs=-14.0, tp=-1.0, ceil=-2.2, vo=-16.0, under=-25.0, sfx_under=6.0, impact=6.0, stack=2)
 BPM = 132
-LIGHT = {'playful', 'warm', 'triumph'}
-MOOD_LVL = {'playful': -14.0, 'warm': -16.5, 'triumph': -13.0, 'suspense': -16.5, 'dark': -12.5, 'sad': -17.5, 'hit': -11.5, 'none': None}
+LIGHT = {'playful', 'warm', 'triumph', 'emotional_warm', 'wonder_reveal'}
+MOOD_LVL = {
+    'playful': -14.0, 'warm': -16.5, 'triumph': -13.0, 'suspense': -16.5, 'dark': -12.5, 'sad': -17.5, 'hit': -11.5,
+    'mystery_piano': -18.5, 'rain_melancholy': -19.0, 'emotional_warm': -17.5, 'wonder_reveal': -16.0,
+    'none': None,
+}
 MOOD_ALIAS = {'happy': 'playful', 'fun': 'playful', 'funny': 'playful', 'tense': 'suspense', 'scary': 'dark', 'storm': 'dark', 'drop': 'hit', 'impact': 'hit',
-              'boom': 'hit', 'calm': 'warm', 'tender': 'warm', 'win': 'triumph', 'silence': 'none', 'out': 'none'}
+              'boom': 'hit', 'calm': 'warm', 'tender': 'emotional_warm', 'win': 'triumph', 'silence': 'none', 'out': 'none',
+              'mystery': 'mystery_piano', 'melancholy': 'rain_melancholy', 'rain': 'rain_melancholy', 'relief': 'emotional_warm', 'reveal': 'wonder_reveal'}
 
 def i_kick():
     t = _t(0.42); f = 47 + 125 * np.exp(-t * 32); s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7)
@@ -147,8 +152,76 @@ ARR['hit'] = dict(ARR['dark'], accent=True)
 CH_L = [((53, 57, 60), 29), ((50, 53, 57), 26), ((46, 50, 53), 34), ((48, 52, 55), 36)]   # F Dm Bb C
 CH_D = [((50, 53, 57), 26), ((46, 50, 53), 34), ((43, 46, 50), 31), ((45, 49, 52), 33)]   # Dm Bb Gm A
 
+def i_piano(f, d=1.6):
+    """Warm felt-piano tone for non-phonk cinematic storytelling motifs."""
+    t = _t(d)
+    s = (
+        1.00 * np.sin(2 * np.pi * f * t) * np.exp(-t * 2.1)
+        + 0.42 * np.sin(2 * np.pi * 2.0 * f * t) * np.exp(-t * 3.6)
+        + 0.16 * np.sin(2 * np.pi * 3.0 * f * t) * np.exp(-t * 5.8)
+        + 0.06 * np.sin(2 * np.pi * 4.0 * f * t) * np.exp(-t * 9.0)
+    )
+    return filt(s * np.minimum(1.0, t / 0.008), 'lowpass', min(4200.0, f * 7.5))
+
+
+def _cinematic_section(mood, d, seed=0):
+    """Non-phonk cinematic storytelling music motifs (original procedural piano, warm pads, cello-like lows)."""
+    L = max(float(d), 2.0) + 0.15
+    N = int((L + 1.8) * SR)
+    out = np.zeros((N, 2), dtype=np.float64)
+    if mood == 'mystery_piano':
+        # 84 BPM delicate minor arpeggio + soft warm sub drone, zero phonk drums
+        step = 60.0 / 84.0 / 2.0
+        chords = [((57, 60, 64), 45), ((53, 57, 60), 41), ((50, 53, 57), 38), ((52, 55, 59), 40)]  # Am F Dm Em
+        arp = [69, 72, 76, 72, 69, None, 67, 72]
+    elif mood == 'rain_melancholy':
+        # 72 BPM sparse rainy piano notes + gentle breathy pad
+        step = 60.0 / 72.0 / 2.0
+        chords = [((50, 53, 57), 38), ((46, 50, 53), 34), ((48, 52, 55), 36), ((45, 48, 52), 33)]  # Dm Bb C Am
+        arp = [74, None, 69, None, 72, None, 69, None]
+    elif mood == 'emotional_warm':
+        # 86 BPM warm uplifting major-9th felt piano + glowing string pad
+        step = 60.0 / 86.0 / 2.0
+        chords = [((53, 57, 60, 64), 41), ((48, 52, 55, 59), 36), ((55, 59, 62, 66), 43), ((57, 60, 64, 67), 45)]  # Fmaj7 Cmaj7 Gmaj7 Am7
+        arp = [72, 76, 79, 76, 74, 79, 81, 79]
+    else:  # wonder_reveal
+        # 94 BPM crystalline major reveal arpeggio + radiant pad
+        step = 60.0 / 94.0 / 2.0
+        chords = [((48, 52, 55, 62), 36), ((55, 59, 62, 69), 43), ((57, 60, 64, 71), 45), ((53, 57, 60, 67), 41)]  # Cadd9 G6 Am9 Fadd9
+        arp = [72, 76, 79, 84, 79, 76, 74, 79]
+
+    n_steps = int(np.ceil(L / step))
+    for k in range(n_steps):
+        t = k * step
+        bar = k // 8
+        s8 = k % 8
+        ch, bass = chords[bar % len(chords)]
+        if s8 == 0:
+            put(out, i_pad(ch, 8 * step) * 0.14, t)
+            # Soft cello-like bass sustain (pure sine + 2nd harmonic, no distorted 808)
+            bt = _t(8 * step + 0.3)
+            bf = nf(bass)
+            bs = (np.sin(2 * np.pi * bf * bt) + 0.25 * np.sin(4 * np.pi * bf * bt)) * np.minimum(1, bt / 0.14) * np.clip((8 * step + 0.3 - bt) / 0.35, 0, 1)
+            put(out, pan2(bs * 0.20, 0.0), t)
+        q = arp[s8]
+        if q is not None:
+            note = i_piano(nf(q), d=1.5 if mood != 'rain_melancholy' else 2.0) * (0.28 if mood != 'rain_melancholy' else 0.24)
+            pan = -0.22 + 0.44 * ((s8 % 4) / 3.0)
+            put(out, pan2(note, pan), t)
+            put(out, pan2(note * 0.24, -pan * 0.8), t + step * 1.5)  # soft hall reflection
+
+    out = filt(out, 'lowpass', 3600.0 if mood == 'rain_melancholy' else 5200.0, 2)
+    w = int(min(L, 8.0) * SR)
+    cur = lufs(out[:w])
+    if cur > -70.0:
+        out *= 10.0 ** ((MOOD_LVL[mood] - cur) / 20.0)
+    return out
+
+
 def section(mood, d, seed=0):
     """One arrangement state for d seconds, downbeat at 0 (on the cut). Returns (N, 2)."""
+    if mood in ('mystery_piano', 'rain_melancholy', 'emotional_warm', 'wonder_reveal'):
+        return _cinematic_section(mood, d, seed=seed)
     A = ARR[mood]; rng = np.random.default_rng(seed); st = 60 / BPM / 4; L = max(d, 16 * 4 * st) + 0.05
     n = int(np.ceil(L / st)); N = int((L + 1.5) * SR); drum = np.zeros((N, 2)); mel = np.zeros((N, 2))
     chords = CH_L if mood in LIGHT else CH_D; K = i_kick(); kicks = []
@@ -464,7 +537,25 @@ def active_span(a, rel=-15):
     return (above[-1] + 1) / SR if len(above) else len(a) / SR
 
 def mix(d, spec, words):
-    """Stereo mix: VO -16 LUFS, coded bed ducked under speech, SFX on cues, master to TGT['lufs'] / -1 dBTP."""
+    """Stereo mix: VO -16 LUFS, music bed ducked under speech, SFX on cues, master to TGT['lufs'] / -1 dBTP.
+    Automatically delegates to Stage A7 `sound_director.render_stems()` when `use_sound_director`,
+    `audio_cues`, `export_stems`, or `world_rules` is enabled in `spec` (preserving 100% legacy behavior otherwise).
+    """
+    if spec.get('use_sound_director') or spec.get('audio_cues') or spec.get('export_stems') or spec.get('world_rules'):
+        import sound_director
+        res = sound_director.render_stems(d, spec, words=words)
+        out = res['master_audio']
+        use_branding = _use_branding(spec)
+        if use_branding:
+            out = np.concatenate([out, np.zeros((int(round(TAG_S * SR)), 2), dtype=np.float32)])
+        m = res['metrics']
+        print(
+            f'mix(sound_director): {m["master_lufs"]:.1f} LUFS, TP {m["master_tp_dbtp"]:.2f} dBTP, '
+            f'{res["cues_kept"]} cues, stems exported to {os.path.join(d, "stems")}',
+            flush=True,
+        )
+        return out.astype(np.float32)
+
     T = spec['dur']; N = int(round(T * SR)); vo = np.zeros((N, 2)); vp = os.path.join(d, 'vo.wav'); has_vo = os.path.exists(vp)
     if has_vo:
         v = read_audio(vp)[:N]; vo[:len(v)] = as2(v)

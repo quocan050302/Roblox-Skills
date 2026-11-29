@@ -10,7 +10,10 @@ distinction between `absent` (present=False, value=None) and `zero`
 import math
 from copy import deepcopy
 
-from anim_tracks import resolve_event_time
+try:
+    from .anim_tracks import resolve_event_time
+except ImportError:
+    from anim_tracks import resolve_event_time
 
 VALID_TRANSITIONS = {
     'set',
