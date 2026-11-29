@@ -207,7 +207,7 @@ def build_sound_plan(
     # 3. Weather / environment continuity cues from shots (rain -> continuous ambience bed)
     rain_spans: List[List[float]] = []
     for si, sh in enumerate(spec.get('shots', [])):
-        if sh.get('weather') == 'rain' or sh.get('mood') == 'rainy':
+        if sh.get('weather') == 'rain' or sh.get('mood') in ('rainy', 'rainy_r2'):
             t0, t1 = float(sh['t0']), float(sh['t1'])
             if rain_spans and abs(rain_spans[-1][1] - t0) <= 0.05:
                 rain_spans[-1][1] = t1
@@ -345,22 +345,100 @@ def render_stems(
     w_list = words if words is not None else blox_post.load_words(str(d))
     w_eff = w_list if has_vo else []
 
-    # 2. MUSIC_STEM (ducked cleanly under dialogue)
+    # 2. MUSIC_STEM (licensed external NCS / procedural track timeline OR legacy coded bed, smoothly ducked under dialogue)
     secs = blox_post.music_plan(spec)
     holes = blox_post.holes_plan(spec, secs, w_eff)
-    music = blox_post.music_bed(spec, secs, holes)[:N]
-    if len(music) < N:
-        music = np.concatenate([music, np.zeros((N - len(music), 2))])
-    ctl = np.zeros(int(T * 1000) + 2)
-    for a, b in blox_post.speech_regions(w_eff):
-        ctl[max(0, int((a - 0.06) * 1000)):int((b + 0.16) * 1000)] = 1.0
-    ctl = uniform_filter1d(ctl, 60)
-    dd = np.zeros_like(ctl)
-    for a, b, mood in secs:
-        lvl = blox_post.MOOD_LVL.get(mood)
-        if lvl is not None:
-            dd[int(a * 1000):int(b * 1000) + 1] = max(-6.0, blox_post.TGT['under'] - lvl) if mood == 'hit' else min(0.0, blox_post.TGT['under'] - lvl)
-    music *= 10.0 ** (np.interp(np.arange(N) / SR, np.arange(len(ctl)) / 1000.0, ctl * dd) / 20.0)[:, None]
+    # Optional deliberate tension gaps from spec['music_gaps'] = [[anchor_or_t0, dur_s], ...]
+    for gap in (spec.get('music_gaps') or []):
+        gt0 = world_rules.resolve_event_time(gap[0], spec) if isinstance(gap[0], str) else float(gap[0])
+        gd = float(gap[1])
+        holes.append((max(0.0, gt0), min(T, gt0 + gd)))
+
+    used_music_tracks: List[str] = []
+    if spec.get('music_tracks'):
+        import shutil as _shutil, subprocess as _sp
+        import music_registry
+        ffmpeg_bin = _shutil.which('ffmpeg') or 'ffmpeg'
+        music = np.zeros((N, 2), dtype=np.float64)
+        shots_list = spec.get('shots') or []
+        for seg in spec['music_tracks']:
+            tid = str(seg['track_id'])
+            tr, lp = music_registry.ensure_track_local(tid, allow_network=False)
+            if lp is None or not lp.is_file():
+                # Clean fallback to ORIGINAL_PROCEDURAL if offline external cache absent
+                fallback_id = seg.get('fallback_track_id', 'PROC-PHONK-MELODIC')
+                tr, lp = music_registry.ensure_track_local(fallback_id, allow_network=False)
+                tid = fallback_id
+            used_music_tracks.append(tid)
+            if 'start_t' in seg:
+                t0 = float(seg['start_t'])
+            elif 'start_anchor' in seg:
+                t0 = world_rules.resolve_event_time(seg['start_anchor'], spec)
+            elif 'start_shot' in seg and 0 <= int(seg['start_shot']) < len(shots_list):
+                t0 = float(shots_list[int(seg['start_shot'])]['t0'])
+            else:
+                t0 = 0.0
+            if 'end_t' in seg:
+                t1 = float(seg['end_t'])
+            elif 'end_anchor' in seg:
+                t1 = world_rules.resolve_event_time(seg['end_anchor'], spec)
+            elif 'end_shot' in seg and 0 <= int(seg['end_shot']) < len(shots_list):
+                t1 = float(shots_list[int(seg['end_shot'])]['t1'])
+            else:
+                t1 = T
+            t0, t1 = max(0.0, t0), min(T, t1)
+            seg_dur = t1 - t0
+            if seg_dur <= 0.05:
+                continue
+            src_off = float(seg.get('src_offset_s', 0.0))
+            r_dec = _sp.run(
+                [ffmpeg_bin, '-v', 'error', '-ss', f'{src_off:.3f}', '-i', str(lp),
+                 '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'],
+                capture_output=True, check=True,
+            )
+            arr = np.frombuffer(r_dec.stdout, dtype=np.float32).reshape(-1, 2).astype(np.float64)
+            want_n = int(round(seg_dur * SR))
+            if len(arr) == 0:
+                continue
+            if len(arr) < want_n:
+                reps = int(math.ceil(want_n / len(arr)))
+                arr = np.tile(arr, (reps, 1))
+            arr = arr[:want_n].copy()
+            # Normalize section to target music bed LUFS before speech ducking
+            tgt_lufs = float(seg.get('lufs', -19.0))
+            cur_l = blox_post.lufs(arr)
+            if cur_l > -70.0:
+                arr *= 10.0 ** ((tgt_lufs - cur_l) / 20.0)
+            fi = min(int(float(seg.get('fade_in_s', 0.25)) * SR), want_n // 2)
+            fo = min(int(float(seg.get('fade_out_s', 0.60)) * SR), want_n // 2)
+            if fi > 1:
+                arr[:fi] *= np.linspace(0.0, 1.0, fi)[:, None]
+            if fo > 1:
+                arr[-fo:] *= np.linspace(1.0, 0.0, fo)[:, None]
+            blox_post.put(music, arr, t0)
+        # Smooth speech-forward ducking envelope (-11 dB under active speech so voice stays crystal clear!)
+        ctl = np.zeros(int(T * 1000) + 2)
+        for a, b in blox_post.speech_regions(w_eff):
+            ctl[max(0, int((a - 0.07) * 1000)):int((b + 0.18) * 1000)] = 1.0
+        ctl = uniform_filter1d(ctl, 95)
+        duck_db = float(spec.get('music_duck_db', -10.5))
+        music *= 10.0 ** (np.interp(np.arange(N) / SR, np.arange(len(ctl)) / 1000.0, ctl * duck_db) / 20.0)[:, None]
+        if used_music_tracks:
+            music_registry.write_music_credits(used_music_tracks, target_dir / 'MUSIC_CREDITS.txt', target_dir / 'MUSIC_RIGHTS.csv')
+    else:
+        music = blox_post.music_bed(spec, secs, holes)[:N]
+        if len(music) < N:
+            music = np.concatenate([music, np.zeros((N - len(music), 2))])
+        ctl = np.zeros(int(T * 1000) + 2)
+        for a, b in blox_post.speech_regions(w_eff):
+            ctl[max(0, int((a - 0.06) * 1000)):int((b + 0.16) * 1000)] = 1.0
+        ctl = uniform_filter1d(ctl, 60)
+        dd = np.zeros_like(ctl)
+        for a, b, mood in secs:
+            lvl = blox_post.MOOD_LVL.get(mood)
+            if lvl is not None:
+                dd[int(a * 1000):int(b * 1000) + 1] = max(-6.0, blox_post.TGT['under'] - lvl) if mood == 'hit' else min(0.0, blox_post.TGT['under'] - lvl)
+        music *= 10.0 ** (np.interp(np.arange(N) / SR, np.arange(len(ctl)) / 1000.0, ctl * dd) / 20.0)[:, None]
 
     # 3. SFX_STEM & AMBIENCE_STEM (from cues with priority stacking guard)
     cue_plan = cues if cues is not None else build_sound_plan(spec, word_timings=w_eff)
@@ -416,10 +494,18 @@ def render_stems(
         sfx_bus *= 10.0 ** (-over / 20.0)
 
     for a, b in holes:
-        sfx_bus[int(a * SR):int(b * SR)] = 0
-        music[int(a * SR):int(b * SR)] = 0
+        i0, i1 = max(0, int(a * SR)), min(N, int(b * SR))
+        if i1 > i0:
+            # Click-free 15ms ramp into and out of deliberate tension gap
+            fade_n = min(int(0.015 * SR), (i1 - i0) // 2)
+            music[i0:i1] = 0.0
+            if fade_n > 1 and i0 >= fade_n:
+                music[i0 - fade_n:i0] *= np.linspace(1.0, 0.0, fade_n)[:, None]
+            if fade_n > 1 and i1 + fade_n <= N:
+                music[i1:i1 + fade_n] *= np.linspace(0.0, 1.0, fade_n)[:, None]
 
     master = mix_master(vo, music, sfx_bus, amb_bus, has_vo=has_vo)
+    music_free_master = mix_master(vo, np.zeros_like(music), sfx_bus, amb_bus, has_vo=has_vo) if spec.get('export_music_free') else None
 
     def _save(name: str, arr: np.ndarray) -> str:
         p = target_dir / name
@@ -436,9 +522,13 @@ def render_stems(
         'MIX_MASTER': _save('MIX_MASTER.wav', master),
         'SOUND_CUE_SHEET': str(write_cue_sheet_csv(kept_sfx + amb_cues, target_dir / 'SOUND_CUE_SHEET.csv')),
     }
+    if music_free_master is not None:
+        paths['MIX_MUSIC_FREE'] = _save('MIX_MUSIC_FREE.wav', music_free_master)
     return {
         'paths': paths,
         'master_audio': master,
+        'music_free_audio': music_free_master,
+        'used_music_tracks': used_music_tracks,
         'cues_kept': len(kept_sfx) + len(amb_cues),
         'cues_planned': len(cue_plan),
         'metrics': {

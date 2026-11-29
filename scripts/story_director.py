@@ -241,6 +241,144 @@ def build_story_artifacts(
     }
 
 
+def compile_edit_timeline(
+    spec: Dict[str, Any],
+    beat_map: Optional[Dict[str, Any]] = None,
+    max_shift_frames: int = 2,
+    out_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Build single-source integer-frame EventTimeline + beat-alignment report (R2.A7).
+
+    Dialogue utterances are protected; shot cuts and key visual/rule accents report exact
+    beat offset in frames and optional soft-snapped targets within +/- `max_shift_frames`.
+    """
+    import csv as _csv
+    import beat_analyzer
+
+    fps = int(spec.get('fps', 30))
+    dur = float(spec.get('dur', 0.0))
+    total_frames = int(round(dur * fps))
+    beats_s = list((beat_map or {}).get('beats_s') or [])
+    strong_s = list((beat_map or {}).get('strong_beats_s') or beats_s)
+
+    shot_rows = []
+    align_rows = []
+    protected = []
+    for idx, sh in enumerate(spec.get('shots') or []):
+        t0, t1 = float(sh['t0']), float(sh['t1'])
+        f0, f1 = int(round(t0 * fps)), int(round(t1 * fps))
+        if sh.get('text'):
+            protected.append((t0 + 0.05, max(t0 + 0.05, t1 - 0.05)))
+        snap = beat_analyzer.snap_accent_with_constraints(
+            t0, strong_s or beats_s, fps=fps, max_shift_frames=max_shift_frames, protected_intervals=[]
+        )
+        nearest = min(beats_s, key=lambda b: abs(b - t0)) if beats_s else None
+        off_fr = round((t0 - nearest) * fps, 2) if nearest is not None else None
+        shot_rows.append({
+            'shot_id': f'S{idx:02d}',
+            'shot_idx': idx,
+            'frame_start': f0,
+            'frame_end': f1,
+            't0_s': round(t0, 4),
+            't1_s': round(t1, 4),
+            'duration_frames': max(1, f1 - f0),
+            'set': sh.get('set'),
+            'cam': sh.get('cam', 'ms'),
+            'move': sh.get('move', 'lock'),
+            'mood': sh.get('mood', 'sunny'),
+            'speaker': sh.get('speaker', ''),
+            'voice_id': sh.get('voice', ''),
+            'text': sh.get('text', ''),
+            'nearest_beat_s': round(nearest, 4) if nearest is not None else None,
+            'beat_offset_frames': off_fr,
+            'beat_within_2f': bool(off_fr is not None and abs(off_fr) <= max_shift_frames),
+            'cut_reason': sh.get('cut_reason', f'Advance beat {idx}'),
+            'intentional_hold': bool(sh.get('intentional_hold', False)),
+        })
+        align_rows.append({
+            'event_id': f'CUT-S{idx:02d}',
+            'kind': 'shot_cut',
+            'time_s': round(t0, 4),
+            'frame': f0,
+            'nearest_beat_s': round(nearest, 4) if nearest is not None else '',
+            'offset_frames': off_fr if off_fr is not None else '',
+            'within_2f': bool(off_fr is not None and abs(off_fr) <= max_shift_frames),
+            'snapped_candidate_s': snap.get('final_t'),
+            'reason': snap.get('reason'),
+        })
+
+    # Trace world-rule state at every shot boundary and tick event
+    wr = spec.get('world_rules') or {}
+    rule_trace = {}
+    for ent in wr.get('entities') or []:
+        eid = str(ent['id'])
+        ticks = world_rules.extract_rule_tick_events(ent, wr.get('events') or [], dur, fps=fps, timeline=spec)
+        ever_visible = False
+        labels_seen = []
+        for f in range(0, max(1, total_frames), max(1, fps // 6)):
+            st = world_rules.evaluate_rule_entity(ent, wr.get('events') or [], f / fps, timeline=spec)
+            lbl = world_rules.format_rule_display(st)
+            if lbl is not None:
+                ever_visible = True
+                if not labels_seen or labels_seen[-1] != lbl:
+                    labels_seen.append(lbl)
+        rule_trace[eid] = {
+            'mode': ent.get('mode'),
+            'present_initial': bool(ent.get('present', True)),
+            'ever_visible': ever_visible,
+            'labels_sequence': labels_seen,
+            'tick_events': ticks,
+        }
+        for tk in ticks:
+            tt = float(tk['t'])
+            nb = min(beats_s, key=lambda b: abs(b - tt)) if beats_s else None
+            ofr = round((tt - nb) * fps, 2) if nb is not None else None
+            align_rows.append({
+                'event_id': f'RULE-{eid}-f{tk["frame"]}',
+                'kind': f'rule_{tk["event"]}',
+                'time_s': round(tt, 4),
+                'frame': int(tk['frame']),
+                'nearest_beat_s': round(nb, 4) if nb is not None else '',
+                'offset_frames': ofr if ofr is not None else '',
+                'within_2f': bool(ofr is not None and abs(ofr) <= max_shift_frames),
+                'snapped_candidate_s': round(tt, 4),
+                'reason': 'rule_clock_protected',
+            })
+
+    timeline_doc = {
+        'schema_version': '2.0',
+        'created_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+        'fps': fps,
+        'duration_s': round(dur, 4),
+        'total_frames': total_frames,
+        'style': spec.get('style', 'ROBLOX_BLOX_V1'),
+        'music_bpm': (beat_map or {}).get('bpm'),
+        'music_tempo_confidence': (beat_map or {}).get('tempo_confidence'),
+        'shots': shot_rows,
+        'rule_state_trace': rule_trace,
+        'beat_alignment_summary': {
+            'total_events': len(align_rows),
+            'events_within_2f': sum(1 for r in align_rows if r['within_2f']),
+        },
+    }
+    if out_dir:
+        od = Path(out_dir)
+        od.mkdir(parents=True, exist_ok=True)
+        _write_json(od / 'EDIT_TIMELINE.json', timeline_doc)
+        _write_json(od / 'SHOT_INTENTS.json', {'schema_version': '2.0', 'shots': shot_rows})
+        _write_json(od / 'RULE_STATE_TRACE.json', {'schema_version': '2.0', 'entities': rule_trace})
+        _write_json(od / 'CHARACTER_REGISTRY.json', {
+            'schema_version': '2.0',
+            'style': spec.get('style', 'ROBLOX_BLOX_V1'),
+            'cast': spec.get('cast') or {},
+        })
+        with (od / 'BEAT_ALIGNMENT_REPORT.csv').open('w', encoding='utf8', newline='') as fh:
+            w = _csv.DictWriter(fh, fieldnames=['event_id', 'kind', 'time_s', 'frame', 'nearest_beat_s', 'offset_frames', 'within_2f', 'snapped_candidate_s', 'reason'])
+            w.writeheader()
+            w.writerows(align_rows)
+    return timeline_doc
+
+
 def main():
     ap = argparse.ArgumentParser(description='Validate and export Story Director planning artifacts from a project dir')
     ap.add_argument('project_dir')

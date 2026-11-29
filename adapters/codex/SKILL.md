@@ -1,6 +1,6 @@
 ---
 name: roblox-animation
-description: Create Roblox-style blocky 3D animated videos locally in Blender from an idea or script — including Visible World Rules stories, science explainers, comedy, and drama — with 40-profile offline Kokoro Voice Studio, 1,400+ license-cleared SFX, non-phonk cinematic music stems, layered acting, dynamic 9:16/16:9 cameras, and strict QA.
+description: Create Roblox-style blocky 3D animated videos locally in Blender from an idea or script — including Visible World Rules stories, science explainers, comedy, and drama — with ROBLOX_CLASSIC_STORY_R2 characters/acting, curated youthful US Kokoro Voice Studio, licensed instrumental phonk + beat analysis, intelligent SFX stems, 9:16/16:9 cameras, and strict QA.
 ---
 
 # Roblox Animation (`roblox-animation` — Codex Adapter)
@@ -9,7 +9,7 @@ Thin Codex adapter symlinked directly to the shared Git Single Source of Truth e
 
 ## Reference Guides
 
-Read [Story Director](references/STORY_DIRECTOR.md), [Visible World Rules](references/VISIBLE_WORLD_RULES.md), [Visual Direction](references/VISUAL_DIRECTION.md), [Acting Direction](references/ACTING_DIRECTION.md), [Voice Casting](references/VOICE_CASTING.md), [Sound Direction](references/SOUND_DIRECTION.md), [Quality Gates](references/QUALITY_GATES.md), [Production Workflow](references/production.md), [Shot API](references/API.md), and [Runtime](references/runtime.md).
+Read [Story Director](references/STORY_DIRECTOR.md), [Visible World Rules](references/VISIBLE_WORLD_RULES.md), [Visual Direction](references/VISUAL_DIRECTION.md), [Acting Direction](references/ACTING_DIRECTION.md), [Voice Casting](references/VOICE_CASTING.md), [Music Direction](references/MUSIC_DIRECTION.md), [Sound Direction](references/SOUND_DIRECTION.md), [Quality Gates](references/QUALITY_GATES.md), [Production Workflow](references/production.md), [Shot API](references/API.md), and [Runtime](references/runtime.md).
 
 ## Preflight & Engine Identity
 

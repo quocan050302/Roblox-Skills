@@ -12,13 +12,23 @@
   ],
   "audition_lines": [
     {"id": "neutral", "emotion": "neutral", "text": "In this world, everyone has a timer."},
-    {"id": "surprise", "emotion": "surprise", "text": "Wait, where is yours?"},
-    {"id": "fear", "emotion": "fear", "text": "What if I disappear?"},
-    {"id": "compassion", "emotion": "compassion", "text": "Then you won't be alone."},
+    {"id": "surprise", "emotion": "surprise", "text": "Dude... where's your timer?"},
+    {"id": "fear", "emotion": "fear", "text": "I'm scared. What if I disappear?"},
+    {"id": "empathy", "emotion": "compassion", "text": "Then you won't be alone."},
     {"id": "suspense", "emotion": "suspense", "text": "Three. Two. One."},
     {"id": "reveal", "emotion": "emotional_reveal", "text": "You changed my life."},
-    {"id": "comic", "emotion": "comic_reaction", "text": "Dude, that's impossible!"}
+    {"id": "comedy", "emotion": "comic_reaction", "text": "Wait, that's impossible!"}
   ],
+  "r2_curated_roles": {
+    "RBX-NARRATOR-01": {"target_id": "RBX-NR-05", "intended_tone": "youthful male storyteller, intimate, curiosity, crisp US pronunciation"},
+    "RBX-NARRATOR-02": {"target_id": "RBX-NR-02", "intended_tone": "youthful female storyteller, quick, clear, suspenseful (Kokoro Grade A)"},
+    "RBX-BOY-01": {"target_id": "RBX-YM-02", "intended_tone": "sincere, gentle, calm protagonist"},
+    "RBX-BOY-02": {"target_id": "RBX-YM-01", "intended_tone": "lively, confident, funny classmate (Kokoro Grade C+)"},
+    "RBX-BOY-03": {"target_id": "RBX-YM-05", "intended_tone": "vulnerable, worried, expressive without screaming"},
+    "RBX-GIRL-01": {"target_id": "RBX-YF-01", "intended_tone": "cheerful, everyday conversational (Kokoro Grade A-)"},
+    "RBX-GIRL-02": {"target_id": "RBX-YF-08", "intended_tone": "confident, expressive, witty (Kokoro Grade C+)"},
+    "RBX-GIRL-03": {"target_id": "RBX-YF-06", "intended_tone": "reserved, mysterious, emotional (Kokoro Grade C+)"}
+  },
   "profiles": [
     {"id": "RBX-YM-01", "group": "youthful_male", "role": "energetic", "locale": "en-US", "lang_code": "a", "provider": "kokoro", "source_kind": "kokoro_pretrained_speaker", "speaker_id": "am_puck", "blend": null, "model_revision": "f3ff3571791e39611d31c381e3a41a3af07b4987", "license": "Apache-2.0", "upstream_grade": "C+", "timbre": "bright lively youthful male", "emotion_controls": ["speed", "pause"], "default_speed": 1.05, "speed_range": [0.92, 1.18], "timing_quality": "native_kokoro", "hardware": "cpu_or_mps"},
     {"id": "RBX-YM-02", "group": "youthful_male", "role": "innocent", "locale": "en-US", "lang_code": "a", "provider": "kokoro", "source_kind": "kokoro_pretrained_speaker", "speaker_id": "am_liam", "blend": null, "model_revision": "f3ff3571791e39611d31c381e3a41a3af07b4987", "license": "Apache-2.0", "upstream_grade": "D", "timbre": "earnest gentle young male", "emotion_controls": ["speed", "pause"], "default_speed": 0.99, "speed_range": [0.90, 1.12], "timing_quality": "native_kokoro", "hardware": "cpu_or_mps"},

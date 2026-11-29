@@ -3,9 +3,9 @@ name: roblox-animation
 description: >-
   Create Roblox-inspired blocky 3D animated videos locally in Blender from a topic or script,
   including Visible World Rules / Impossible World storytelling, science explainers, comedy,
-  drama, and mystery, with procedural characters and environments, multi-character dialogue,
-  40-profile local Kokoro Voice Studio, 1,400+ license-cleared SFX + non-phonk cinematic music
-  stems, smooth acting, dynamic 9:16/16:9 cameras, visual QA, and FFmpeg post-production.
+  drama, and mystery, with authentic ROBLOX_CLASSIC_STORY_R2 characters/acting/lighting,
+  curated youthful US-English Kokoro Voice Studio, licensed instrumental phonk + beat analysis,
+  intelligent SFX choreography, 5 audio stems + music-free dual export, 9:16/16:9 cameras, and strict QA.
 ---
 
 # Roblox Animation (`roblox-animation` — Antigravity Adapter)
@@ -18,8 +18,9 @@ Thin Antigravity adapter symlinked directly to the shared Git Single Source of T
 - [Visible World Rules](./references/VISIBLE_WORLD_RULES.md) — declarative `world_rules` (countdowns, counters, symbols, dissolve particles, absence != zero, crowd).
 - [Visual & Camera Direction](./references/VISUAL_DIRECTION.md) — 9:16 & 16:9 native framing, rule headroom guard, rainy & warm-relief lighting.
 - [Character Acting Direction](./references/ACTING_DIRECTION.md) — layered poses, 6-frame `pose_mix`, `look_at`, speaker-only lip-sync.
-- [Voice Casting & Auditions](./references/VOICE_CASTING.md) — 40-profile offline Kokoro Voice Studio + CLI audition tools.
-- [Sound Direction & SFX](./references/SOUND_DIRECTION.md) — 1,400+ CC0/MIT SFX registry, non-phonk motifs, 5 separate stems, `audio_qa.py`.
+- [Voice Casting & Auditions](./references/VOICE_CASTING.md) — 8 curated youthful US R2 roles (`RBX-NARRATOR-01/02`, `RBX-BOY-01..03`, `RBX-GIRL-01..03`) + 40-profile Kokoro Voice Studio & offline audition browser.
+- [Music Direction & Beat Intelligence](./references/MUSIC_DIRECTION.md) — licensed instrumental phonk registry (`NCS` external cache + `ORIGINAL_PROCEDURAL`), `beat_analyzer.py`, `EDIT_MARKERS.csv`, `MUSIC_FREE` export.
+- [Sound Direction & SFX](./references/SOUND_DIRECTION.md) — curated SFX choreography, 1,400+ CC0/MIT SFX registry, 5 separate stems, `audio_qa.py`.
 - [Quality Gates](./references/QUALITY_GATES.md) — `verify.py`, `audio_qa.py`, `visual_qa.py`, `repair_plan.py`.
 - [Production Workflow](./references/WORKFLOW.md) & [Shot API Reference](./references/API.md).
 

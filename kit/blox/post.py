@@ -977,6 +977,11 @@ def post(d):
     os.replace(wav_tmp, wav)
     out = os.path.join(d, 'out', f'{name}.mp4')
     encode(d, wav, out, use_branding=use_branding)
+    mf_wav = os.path.join(d, 'stems', 'MIX_MUSIC_FREE.wav')
+    if spec.get('export_music_free') and os.path.isfile(mf_wav):
+        mf_out = os.path.join(d, 'out', f'{name}_music_free.mp4')
+        encode(d, mf_wav, mf_out, use_branding=use_branding)
+        print(f'wrote music-free variant {mf_out}', flush=True)
 
     # Save versioned audio manifest
     eng = engine_info.collect_engine_info(invoked_file=__file__)

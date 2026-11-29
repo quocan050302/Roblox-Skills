@@ -173,6 +173,21 @@ def resolve_voice(
         p['resolution'] = 'catalog_id'
         return p
 
+    # 2b. R2 curated role aliases (e.g. RBX-NARRATOR-01, RBX-BOY-01..03, RBX-GIRL-01..03)
+    r2_roles = cat.get('r2_curated_roles') or {}
+    if role_or_id in r2_roles:
+        meta = r2_roles[role_or_id]
+        tid = meta['target_id']
+        if tid not in by_id:
+            raise ValueError(f'Curated role {role_or_id} points to missing target_id {tid}')
+        p = dict(by_id[tid])
+        p['alias_id'] = role_or_id
+        p['r2_intended_tone'] = meta.get('intended_tone', '')
+        p['ready'] = profile_ready(p, cached)
+        p['spec_hash'] = profile_spec_hash(p)
+        p['resolution'] = 'r2_curated_role'
+        return p
+
     # 3. Direct legacy Kokoro speaker ID (e.g. af_heart, am_puck)
     if role_or_id in by_speaker:
         p = dict(by_speaker[role_or_id])

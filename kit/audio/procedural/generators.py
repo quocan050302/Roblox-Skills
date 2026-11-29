@@ -154,17 +154,17 @@ def gen_dissolve_shimmer(seed: int, dur: float = 1.8, base_hz: float = 659.25, s
     buf = np.zeros((int((dur + 0.5) * SR), 2))
     ratios = [1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0]
     for k in range(sparkles):
-        st = float(rng.uniform(0.0, dur * 0.68))
+        st = 0.0 if k == 0 else float(rng.uniform(0.015, dur * 0.68))
         sd = float(rng.uniform(0.28, 0.65))
         tt = _t(sd)
-        f = base_hz * float(rng.choice(ratios)) * float(rng.uniform(0.992, 1.008))
-        p = float(rng.uniform(-0.75, 0.75))
-        s = (np.sin(2 * np.pi * f * tt) + 0.32 * np.sin(2 * np.pi * 2.01 * f * tt)) * np.exp(-tt * 6.0) * np.minimum(1, tt / 0.004)
-        _put(buf, _pan2(s, p) * float(rng.uniform(0.35, 0.85)), st)
+        f = base_hz * (2.0 if k == 0 else float(rng.choice(ratios))) * float(rng.uniform(0.992, 1.008))
+        p = 0.0 if k == 0 else float(rng.uniform(-0.75, 0.75))
+        s = (np.sin(2 * np.pi * f * tt) + 0.32 * np.sin(2 * np.pi * 2.01 * f * tt)) * np.exp(-tt * 6.0) * np.minimum(1, tt / 0.002)
+        _put(buf, _pan2(s, p) * (1.0 if k == 0 else float(rng.uniform(0.35, 0.85))), st)
     t_all = _t(dur)
     mist = _filt(rng.standard_normal((len(t_all), 2)), 'bandpass', [2200, 9500]) * (np.sin(np.pi * t_all / dur) ** 1.4)[:, None] * 0.25
     _put(buf, mist, 0.0)
-    return _norm(_fade(buf, 0.008, 0.22))
+    return _norm(_fade(buf, 0.002, 0.22))
 
 
 def gen_bell_chime(seed: int, freq: float = 880.0, dur: float = 1.6, chord: Tuple[float, ...] = (1.0, 1.5)) -> np.ndarray:
