@@ -528,7 +528,9 @@ CATALOG = {
     'store_shelf': store_shelf, 'cooler': cooler,
     # outdoor
     'tree': tree, 'bush': bush, 'fence': fence, 'swing': swing, 'slide': slide, 'house': house, 'rock': rock,
-    'bench': props.bench, 'car': props.car, 'lamp_post': props.lamp_post, 'trash_can': props.trash_can,
+    'bench': props.bench, 'park_bench_wide': props.park_bench_wide,
+    'school_locker_row': props.school_locker_row,
+    'car': props.car, 'lamp_post': props.lamp_post, 'trash_can': props.trash_can,
     'wheelie_bin': props.wheelie_bin, 'hydrant': props.hydrant, 'box': props.cardboard_box, 'crate': props.crate,
 }
 

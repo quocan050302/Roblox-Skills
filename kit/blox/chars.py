@@ -15,9 +15,14 @@ from mathutils import Matrix, Vector, Euler, Quaternion
 ANIMS = ['idle', 'talk', 'walk', 'run', 'point', 'shrug', 'shock', 'scared', 'cheer', 'eat',
          'cross_arms', 'think', 'sad', 'angry', 'wave', 'sit', 'facepalm',
          # [ENHANCED] expressive one-shot & acting gestures
-         'nod', 'headshake', 'flinch', 'slump', 'jump_joy', 'surrender', 'head_tilt', 'what', 'clap', 'lean_in']
+         'nod', 'headshake', 'flinch', 'slump', 'jump_joy', 'surrender', 'head_tilt', 'what', 'clap', 'lean_in',
+         # [A4] contact-aware & emotional acting poses
+         'sit_bench', 'sit_scared', 'comfort_sit', 'reach_shoulder', 'look_up',
+         'walk_isolated', 'hesitate', 'warm_smile_stand']
 EXPRS = ['neutral', 'smile', 'grin', 'laugh', 'shock', 'scared', 'sad', 'worried', 'angry',
-         'smug', 'think', 'blink']
+         'smug', 'think', 'blink',
+         # [A4] emotional acting states
+         'curious', 'isolated', 'fear', 'compassion', 'relief']
 VISEMES = ['A', 'O', 'E', 'M']
 HAIR_STYLES = ['short', 'curly', 'spiky', 'cap', 'long', 'pigtails', 'bald', 'bun', 'grey_old']
 
@@ -305,6 +310,26 @@ def _expr_shapes(e):
         m = _mouth('line', w=0.075, cx=0.05, a=0.018)
     elif e == 'blink':
         eyes = E(kind='line', w=0.062); br = dict(); m = _mouth('line', w=0.11)
+    elif e == 'curious':
+        eyes = E(w=0.068, h=0.092, dy=0.01)
+        br = {'L': dict(by=0.33, tilt=0.02, curve=0.025), 'R': dict(by=0.28, tilt=-0.01, curve=0.015)}
+        m = _mouth('O', w=0.048, cy=-0.28, d=0.045)
+    elif e == 'isolated':
+        eyes = E(h=0.068, lid=0.70, lslant=-0.22, dy=-0.015)
+        br = dict(by=0.285, tilt=-0.055, curve=0.0)
+        m = _mouth('arc', w=0.105, cy=-0.29, a=-0.032, t=0.018)
+    elif e == 'fear':
+        eyes = E(w=0.078, h=0.108)
+        br = dict(by=0.35, tilt=-0.08, curve=0.012)
+        m = _mouth('open', w=0.135, cy=-0.29, a=0.022, d=0.058)
+    elif e == 'compassion':
+        eyes = E(h=0.082, lid=0.88, lslant=-0.12)
+        br = dict(by=0.305, tilt=-0.035, curve=0.024)
+        m = _mouth('arc', w=0.14, cy=-0.265, a=0.048, t=0.02)
+    elif e == 'relief':
+        eyes = E(kind='happy', w=0.070, h=0.048)
+        br = dict(by=0.315, tilt=-0.015, curve=0.028)
+        m = _mouth('arc', w=0.165, cy=-0.255, a=0.068, t=0.022)
     else:
         raise ValueError(e)
     if 'L' in br:
@@ -946,6 +971,64 @@ def _static(anim, t):
         P.update(_arm_fk(-1, fwd=24, out=12, elbow=40, spread=-15))
         P['torso'] = _R(14 + 1.5 * br, 0, 0); P['head'] = _R(-12 - 1.0 * br, 4 * math.sin(2 * math.pi * t / 4.2), 0)
         root = Vector((0, -0.14, -0.04))
+    elif anim == 'sit_bench':
+        # Calibrated to props.bench / park_bench_wide seat_top=1.45, backrest y=+0.62
+        br = math.sin(2 * math.pi * t / 3.4)
+        for s in (1, -1):
+            P.update(_leg(s, fwd=90, knee=88, foot=4, out=2))
+            P.update(_arm_fk(s, fwd=22, out=4, elbow=34, spread=-6))
+        P['torso'] = _R(-2 + 0.8 * br, 0, 0)
+        P['head'] = _R(2 - 0.8 * br, 0, 2 * math.sin(2 * math.pi * t / 5.2))
+        root = Vector((0, -0.16, 1.45 + 0.49 - HIP_Z))
+    elif anim == 'sit_scared':
+        tr = 0.7 * math.sin(2 * math.pi * 7.5 * t)
+        for s in (1, -1):
+            P.update(_leg(s, fwd=90, knee=92, foot=6, out=1))
+            P.update(_arm_fk(s, fwd=36, out=-4, elbow=58, spread=-22))
+        P['torso'] = _R(11 + tr, 0, tr * 0.5)
+        P['head'] = _R(14, -4, 4 * math.sin(2 * math.pi * t / 3.5))
+        root = Vector((0, -0.16, 1.45 + 0.48 - HIP_Z))
+    elif anim == 'comfort_sit':
+        br = math.sin(2 * math.pi * t / 3.6)
+        for s in (1, -1):
+            P.update(_leg(s, fwd=90, knee=88, foot=4, out=2))
+        P.update(_arm_fk(1, fwd=20, out=5, elbow=32, spread=-6))
+        P.update(_arm_fk(-1, fwd=26, out=10, elbow=40, spread=-10))
+        P['torso'] = _R(3 + 0.7 * br, 0, -10)
+        P['head'] = _R(3 - 0.6 * br, 4, -12 + 2 * math.sin(2 * math.pi * t / 4.4))
+        root = Vector((0, -0.16, 1.45 + 0.49 - HIP_Z))
+    elif anim == 'reach_shoulder':
+        # Calibrated comforting reach with character-left (+X) arm toward companion on viewer-right without torso clipping
+        u = min(1.0, max(0.0, t / 0.55))
+        e = u * u * (3 - 2 * u)
+        for s in (1, -1):
+            P.update(_leg(s, fwd=90, knee=88, foot=4, out=2))
+        P.update(_arm_fk(-1, fwd=20, out=5, elbow=32))
+        P.update(_arm_fk(1, fwd=24 + 26 * e, out=8 + 30 * e, elbow=28 + 14 * e, spread=-10 * e))
+        P['torso'] = _R(3 * e, 3 * e, 10 * e)
+        P['head'] = _R(2, -4 * e, 12 * e)
+        root = Vector((0, -0.16, 1.45 + 0.49 - HIP_Z))
+    elif anim == 'look_up':
+        u = min(1.0, max(0.0, t / 0.4))
+        e = u * u * (3 - 2 * u)
+        for s in (1, -1):
+            P.update(_arm_fk(s, fwd=6, out=5 + 3 * e, elbow=14))
+        P['torso'] = _R(-4 * e, 0, 0)
+        P['head'] = _R(-26 * e, 4 * e, 3 * math.sin(2 * math.pi * t / 3.8))
+    elif anim == 'hesitate':
+        u = min(1.0, max(0.0, t / 0.45))
+        e = u * u * (3 - 2 * u)
+        P.update(_arm_fk(1, fwd=10, out=4, elbow=20))
+        P.update(_arm_fk(-1, fwd=26 * e, out=10 * e, elbow=48 * e))
+        P['torso'] = _R(5 * e, 0, -4 * e)
+        P['head'] = _R(4 * e, 8 * e, -5 * e)
+        root = Vector((0, -0.06 * e, 0))
+    elif anim == 'warm_smile_stand':
+        br = math.sin(2 * math.pi * t / 3.4)
+        for s in (1, -1):
+            P.update(_arm_fk(s, fwd=6, out=5 + 1.5 * br, elbow=14))
+        P['torso'] = _R(-1 + 0.8 * br, 0, 2 * math.sin(2 * math.pi * t / 6.0))
+        P['head'] = _R(-2 + 2.5 * math.sin(2 * math.pi * t / 3.2), 3 * math.sin(2 * math.pi * t / 5.0), 0)
     else:
         raise ValueError(anim)
     return P, root
@@ -956,6 +1039,13 @@ def _pose_dict(anim, phase):
         return _idle(phase, anim == 'talk')
     if anim in ('walk', 'run'):
         return _walk(phase, anim == 'run')
+    if anim == 'walk_isolated':
+        P, root = _walk(phase * 0.78, run=False)
+        P['torso'] = _R(8, 0, 2 * math.sin(2 * math.pi * phase * 0.78))
+        P['head'] = _R(16, 0, -2 * math.sin(2 * math.pi * phase * 0.78))
+        for s in (1, -1):
+            P.update(_arm_fk(s, fwd=6, out=1, elbow=12))
+        return P, root
     P, root = _static(anim, phase)
     # breathing on top of static poses
     br = math.sin(2 * math.pi * phase / 3.2)
@@ -964,8 +1054,10 @@ def _pose_dict(anim, phase):
     return P, root
 
 
-def pose(arm, frame, anim, phase=0.0, amount=1.0):
+def pose(arm, frame, anim, phase=0.0, amount=1.0, head_bias=None):
     P, root = _pose_dict(anim, phase)
+    if head_bias and any(abs(v) > 1e-4 for v in head_bias):
+        P['head'] = _R(head_bias[0], head_bias[1], head_bias[2]) @ P.get('head', Matrix.Identity(3))
     I = Quaternion()
     for bn in BONE_NAMES:
         pb = arm.pose.bones[bn]
@@ -986,10 +1078,14 @@ def pose(arm, frame, anim, phase=0.0, amount=1.0):
         pb.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def pose_mix(arm, frame, anim_a, phase_a, anim_b, phase_b, w):
-    """[ENHANCED] Smoothly blend between two animations (quaternion slerp + root lerp) for natural acting transitions."""
+def pose_mix(arm, frame, anim_a, phase_a, anim_b, phase_b, w, head_bias=None):
+    """[ENHANCED] Smoothly blend between two animations (quaternion slerp + root lerp) with independent phases."""
     Pa, ra = _pose_dict(anim_a, phase_a)
     Pb, rb = _pose_dict(anim_b, phase_b)
+    if head_bias and any(abs(v) > 1e-4 for v in head_bias):
+        hb = _R(head_bias[0], head_bias[1], head_bias[2])
+        Pa['head'] = hb @ Pa.get('head', Matrix.Identity(3))
+        Pb['head'] = hb @ Pb.get('head', Matrix.Identity(3))
     wc = max(0.0, min(1.0, float(w)))
     I = Quaternion()
     for bn in BONE_NAMES:

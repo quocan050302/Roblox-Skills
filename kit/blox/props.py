@@ -485,6 +485,40 @@ def bench(coll, name, loc, rotz=0.0):
     return p.finish()
 
 
+def park_bench_wide(coll, name, loc, rotz=0.0):
+    """[A4] Two-seater wide park bench (6.4 wide, seat top z=1.45, armrests at +-2.95) for contact-clean duo sitting."""
+    P = S.P
+    p = Prop(coll, name, loc, rotz, bev=0.04)
+    for i in range(3):
+        p.box(P['plank'], (6.4, 0.38, 0.14), (0, -0.42 + i * 0.4, 1.38))
+    for z in (2.0, 2.55):
+        p.box(P['plank'], (6.4, 0.13, 0.36), (0, 0.64 + (z - 2.0) * 0.12, z), rot=(-0.2, 0, 0))
+    for k in (-2.95, 0.0, 2.95):
+        p.box(P['dark'], (0.16, 0.16, 1.32), (k, -0.55, 0.66))
+        p.box(P['dark'], (0.16, 0.16, 2.85), (k, 0.62, 1.42), rot=(-0.12, 0, 0))
+        p.box(P['dark'], (0.16, 1.3, 0.16), (k, 0.0, 1.25))
+    for k in (-2.95, 2.95):
+        p.box(P['dark'], (0.2, 1.2, 0.12), (k, -0.05, 2.05))
+        p.box(P['dark'], (0.16, 0.16, 0.7), (k, -0.6, 1.7))
+    return p.finish()
+
+
+def school_locker_row(coll, name, loc, rotz=0.0, color='#4b749f', count=5):
+    """[A4/A5] Procedural row of blocky school hallway lockers with vents and handles."""
+    p = Prop(coll, name, loc, rotz, bev=0.03)
+    m_body = S.flat('locker_' + color.lstrip('#'), color, rough=0.38, metal=0.25)
+    m_trim = S.P['dark']
+    w = 1.45
+    x0 = -(count - 1) * w * 0.5
+    for i in range(count):
+        cx = x0 + i * w
+        p.box(m_body, (w - 0.08, 1.1, 5.8), (cx, 0.0, 2.9))
+        p.box(m_trim, (w - 0.28, 0.05, 0.08), (cx, -0.56, 5.15))
+        p.box(m_trim, (w - 0.28, 0.05, 0.08), (cx, -0.56, 4.92))
+        p.box(m_trim, (0.08, 0.08, 0.34), (cx + 0.44, -0.57, 3.15))
+    return p.finish()
+
+
 def cardboard_box(coll, name, loc, rotz=0.0, h=1.25, stamp=False):
     m = _m()
     p = Prop(coll, name, loc, rotz, bev=0.03)

@@ -10,14 +10,23 @@
 import bpy, sys, os, json, math, random, re
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
+from bpy_extras.object_utils import world_to_camera_view
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import sets, chars, anim_fx
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
+SCRIPTS_DIR = os.path.join(REPO_ROOT, 'scripts')
+for _p in (HERE, SCRIPTS_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+import sets, chars, anim_fx, spec_validation, world_rules
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 EP = os.path.abspath(argv[0])
-SPEC = json.load(open(os.path.join(EP, 'timed.json'), encoding='utf8'))
+SPEC = spec_validation.normalize_legacy_spec(json.load(open(os.path.join(EP, 'timed.json'), encoding='utf8')))
+if SPEC.get('strict_validation') or SPEC.get('world_rules') or os.environ.get('BLOX_STRICT_SPEC') == '1':
+    _ok, _errs, _warns = spec_validation.validate_spec(SPEC, strict=True)
+    if not _ok:
+        raise RuntimeError('Spec validation failed:\n  ' + '\n  '.join(_errs))
 WORDS = json.load(open(os.path.join(EP, 'words.json'), encoding='utf8'))
 FPS = int(SPEC.get('fps', 30))
 N = int(math.ceil(float(SPEC['dur']) * FPS))
@@ -77,7 +86,7 @@ for nm, o in ORIG.items():
 # ---------- animated procedural props & VFX ----------
 ANIM_RIGS = anim_fx.build_anim_props(sc, SPEC, ORIG)
 
-# ---------- cast ----------
+# ---------- cast + seeded background crowd ----------
 CAST = {}
 for nm, spec in SPEC['cast'].items():
     spec = dict(spec)
@@ -88,6 +97,60 @@ for nm, spec in SPEC['cast'].items():
     spec['hair_color'] = tuple(spec.get('hair_color', (0.2, 0.1, 0.05)))
     spec.setdefault('branding', USE_BRANDING)
     CAST[nm] = chars.make_char(nm, spec)
+
+CROWD_ACTORS = []
+_CROWD_SHIRTS = [
+    (0.24, 0.44, 0.68), (0.64, 0.34, 0.30), (0.30, 0.56, 0.44),
+    (0.56, 0.46, 0.68), (0.72, 0.58, 0.28), (0.38, 0.42, 0.48),
+]
+_CROWD_SKINS = [(0.92, 0.74, 0.58), (0.84, 0.60, 0.42), (0.64, 0.42, 0.28), (0.95, 0.80, 0.66)]
+_CROWD_HAIRS = ['short', 'curly', 'spiky', 'bun', 'long', 'cap']
+for _ci, _cspec in enumerate(SPEC.get('crowd') or []):
+    _rnd = random.Random(int(_cspec.get('seed', 100 + _ci)))
+    _set_nm = _cspec.get('set')
+    if _set_nm not in ORIG:
+        continue
+    _slots = _cspec.get('slots') or []
+    for _si, _slot in enumerate(_slots):
+        _cnm = _slot.get('id') or f"{_cspec.get('prefix', 'Crowd')}_{_ci}_{_si}"
+        _cs = {
+            'skin': tuple(_slot.get('skin', _rnd.choice(_CROWD_SKINS))),
+            'shirt': tuple(_slot.get('shirt', _rnd.choice(_CROWD_SHIRTS))),
+            'pants': tuple(_slot.get('pants', (0.14, 0.16, 0.22))),
+            'shoes': tuple(_slot.get('shoes', (0.18, 0.18, 0.20))),
+            'hair': _slot.get('hair', _rnd.choice(_CROWD_HAIRS)),
+            'hair_color': tuple(_slot.get('hair_color', (0.16, 0.11, 0.08))),
+            'height': float(_slot.get('height', _rnd.uniform(0.90, 1.05))),
+            'branding': False,
+        }
+        _arm = chars.make_char(_cnm, _cs)
+        CAST[_cnm] = _arm
+        CROWD_ACTORS.append({
+            'id': _cnm,
+            'arm': _arm,
+            'set': _set_nm,
+            'at': list(_slot.get('at', [0.0, 4.0])),
+            'walkTo': list(_slot['walkTo']) if _slot.get('walkTo') else None,
+            'yaw': float(_slot.get('yaw', 0.0)),
+            'anim': _slot.get('anim', 'idle'),
+            'face': _slot.get('face', 'neutral'),
+            'phase_offset': float(_slot.get('phase_offset', _rnd.uniform(0.0, 5.0))),
+            'height': _cs['height'],
+        })
+        # Optional diegetic world-rule badge attached above crowd member!
+        if _slot.get('rule_badge') is not None:
+            _rb = dict(_slot['rule_badge']) if isinstance(_slot['rule_badge'], dict) else {'initial_value': _slot['rule_badge'], 'mode': 'countdown', 'format': 'mm:ss'}
+            _rb.setdefault('id', f'{_cnm}_rule')
+            _rb.setdefault('set', _set_nm)
+            _rb.setdefault('attach', {'actor': _cnm, 'bone': 'head', 'offset': [0.0, 0.0, 1.42], 'world_up': True})
+            _rb.setdefault('size', 0.56)
+            _coll = bpy.data.collections.get('AnimProps')
+            if _coll is None:
+                _coll = bpy.data.collections.new('AnimProps')
+                sc.collection.children.link(_coll)
+            ANIM_RIGS[_rb['id']] = anim_fx.RuleDisplayRig(
+                _coll, _rb, [], ORIG, SPEC, dur=float(SPEC.get('dur', 5.0)), fps=FPS,
+            )
 
 
 # ---------- materials / fx objects ----------
@@ -303,10 +366,7 @@ def bell(x):
 
 
 def _resolve_anim_focus(focus_name):
-    for nm, rig in ANIM_RIGS.items():
-        if focus_name in (nm, nm + '_magnet', nm + '_eddy', 'magnet_core', 'eddy_core'):
-            return rig.focus_point(focus_name)
-    return None
+    return anim_fx.resolve_focus(ANIM_RIGS, focus_name)
 
 
 def solve_cam(s, tl, heads):
@@ -512,19 +572,20 @@ def dart(nm, si, fl):
     return dx, dy
 
 
-BLEND_W = [0.28, 0.58, 0.84, 1.04, 1.0]
+BLEND_W = [0.14, 0.34, 0.56, 0.78, 0.92, 1.0]
 MISSING = set()
 
 
-def safe_pose(arm, f, anim, phase, amt=1.0):
+def safe_pose(arm, f, anim, phase, amt=1.0, head_bias=None):
     try:
-        chars.pose(arm, f, anim, phase, amt)
+        chars.pose(arm, f, anim, phase, amt, head_bias=head_bias)
     except Exception:
         chars.pose(arm, f, 'idle', phase, amt)
         MISSING.add(anim)
 
 
-ONE_SHOT = {'nod', 'headshake', 'flinch', 'slump', 'jump_joy', 'shock', 'surrender', 'head_tilt', 'what', 'facepalm', 'clap'}
+ONE_SHOT = {'nod', 'headshake', 'flinch', 'slump', 'jump_joy', 'shock', 'surrender',
+            'head_tilt', 'what', 'facepalm', 'clap', 'reach_shoulder', 'look_up', 'hesitate'}
 cam_data.dof.use_dof = True
 try:
     sc.render.motion_blur_position = 'START'
@@ -534,6 +595,7 @@ except Exception:
 # ---------- per-frame keying ----------
 DG = bpy.context.evaluated_depsgraph_get()
 CLASH = []
+CROWD_IDS = {c['id'] for c in CROWD_ACTORS}
 for f in range(N):
     t = f / FPS
     s = shot_at(t)
@@ -544,11 +606,17 @@ for f in range(N):
     inshot = {a['who']: a for a in s['actors']}
     heads = {}
 
-    # Key animated procedural props FIRST so camera focus can track moving objects!
-    for rig in ANIM_RIGS.values():
-        rig.key_frame(f, t, tl, dur, s)
+    # Pre-compute actor rough world positions so `look_at` eye-line solver knows target coords
+    _rough_pos = {}
+    for _a0 in s['actors']:
+        _p0, _y0, _ = actor_pos(s, _a0, tl)
+        _k0 = SPEC['cast'][_a0['who']].get('height', 1.0)
+        _rough_pos[_a0['who']] = _p0 + Vector((0, 0, H * _k0))
 
+    # 1. Pose hero cast first
     for nm, arm in CAST.items():
+        if nm in CROWD_IDS:
+            continue
         a = inshot.get(nm)
         if not a:
             chars.place(arm, f, tuple(OFF), 0)
@@ -563,18 +631,45 @@ for f in range(N):
                 an = 'talk'
             return an
 
+        def _anim_phase(an_name, local_t):
+            if an_name in ('walk', 'run', 'walk_isolated'):
+                stride = (4.0 if an_name == 'run' else 2.6) * k
+                cyc = 0.6 if an_name == 'run' else 1.0
+                return (v * local_t) / max(stride, 0.1) * cyc if v > 0.05 else (t + (sum(map(ord, nm)) % 7) * 0.31)
+            if an_name in ONE_SHOT:
+                st_t = 0.0
+                for tt, an2 in (a.get('animAt') or []):
+                    if tt <= local_t and an2 == an_name:
+                        st_t = tt
+                return max(0.0, local_t - st_t)
+            return t + (sum(map(ord, nm)) % 7) * 0.31
+
         anim = eff(tl)
         talking = a.get('talk') and a['talk'][0] <= tl <= a['talk'][1]
-        if anim in ('walk', 'run'):
-            phase = (v * tl) / ((2.6 if anim == 'walk' else 4.0) * k) * (1.0 if anim == 'walk' else 0.6)
-        else:
-            phase = t + (sum(map(ord, nm)) % 7) * 0.31
-        if anim in ONE_SHOT:
-            st = 0.0
-            for tt, an in (a.get('animAt') or []):
-                if tt <= tl and an == anim:
-                    st = tt
-            phase = max(0.0, tl - st)
+        phase = _anim_phase(anim, tl)
+
+        # Solve motivated `look_at` eye-line + subtle head-turn bias (independent of lip sync!)
+        lk = list(a.get('look', (0.0, 0.0)))
+        head_bias = None
+        look_target = a.get('look_at')
+        if look_target:
+            tgt_pt = _rough_pos.get(look_target) or _resolve_anim_focus(look_target)
+            if tgt_pt is not None:
+                my_h = p + Vector((0, 0, H * k))
+                dv = tgt_pt - my_h
+                if dv.length > 0.2:
+                    fwd = yawdir(yaw)
+                    right = Vector((fwd.y, -fwd.x, 0.0))
+                    horiz = Vector((dv.x, dv.y, 0.0))
+                    if horiz.length > 0.1:
+                        hn = horiz.normalized()
+                        side_ang = math.degrees(math.atan2(hn.dot(right), max(-1.0, min(1.0, hn.dot(fwd)))))
+                        pitch_ang = math.degrees(math.atan2(-dv.z, max(0.2, horiz.length)))
+                        lk[0] = max(-1.0, min(1.0, lk[0] + side_ang / 45.0))
+                        lk[1] = max(-1.0, min(1.0, lk[1] - pitch_ang / 35.0))
+                        head_bias = (max(-14.0, min(14.0, pitch_ang * 0.38)), 0.0, max(-22.0, min(22.0, -side_ang * 0.35)))
+        elif anim == 'look_up':
+            lk[1] = max(-1.0, min(1.0, lk[1] + 0.72))
 
         prev = None
         w_blend = 1.0
@@ -586,22 +681,63 @@ for f in range(N):
                 w_blend = BLEND_W[j - 1]
                 break
         if prev and hasattr(chars, 'pose_mix'):
+            phase_prev = _anim_phase(prev, max(0.0, tl - 1.0 / FPS))
             try:
-                chars.pose_mix(arm, f, prev, phase, anim, phase, w_blend)
+                chars.pose_mix(arm, f, prev, phase_prev, anim, phase, w_blend, head_bias=head_bias)
             except Exception:
-                safe_pose(arm, f, anim, phase)
+                safe_pose(arm, f, anim, phase, head_bias=head_bias)
                 MISSING.add('mix:' + prev + '>' + anim)
         else:
-            safe_pose(arm, f, anim, phase)
+            safe_pose(arm, f, anim, phase, head_bias=head_bias)
 
         expr = at_list(a.get('face', 'neutral'), a.get('faceAt'), tl)
         vis = viseme(t) if talking else None
-        lk = tuple(a.get('look', (0, 0)))
-        if expr in DART_FACES:
+        if expr in DART_FACES or expr == 'fear':
             dx, dy = dart(nm, si, lf)
-            lk = (max(-1, min(1, lk[0] + dx)), max(-1, min(1, lk[1] + dy)))
-        chars.face(arm, f, expr, viseme=vis, blink=1.0 if f in BLINK[nm] else 0.0, look=lk)
+            lk = [max(-1, min(1, lk[0] + dx)), max(-1, min(1, lk[1] + dy))]
+        chars.face(arm, f, expr, viseme=vis, blink=1.0 if f in BLINK[nm] else 0.0, look=(lk[0], lk[1]))
         heads[nm] = (p + Vector((0, 0, H * k)), yaw, k)
+
+    # 2. Pose deterministic background crowd for active set (desynchronized phases)
+    for cinfo in CROWD_ACTORS:
+        carm = cinfo['arm']
+        if cinfo['set'] != s['set']:
+            chars.place(carm, f, tuple(OFF), 0)
+            continue
+        o_set = ORIG[cinfo['set']]
+        cp0 = Vector((cinfo['at'][0], cinfo['at'][1], 0.0))
+        cyaw = cinfo['yaw']
+        canim = cinfo['anim']
+        if cinfo['walkTo']:
+            cp1 = Vector((cinfo['walkTo'][0], cinfo['walkTo'][1], 0.0))
+            u_c = ((t + cinfo['phase_offset']) % max(dur, 4.0)) / max(dur, 4.0)
+            cp = cp0.lerp(cp1, u_c)
+            cd = cp1 - cp0
+            if cd.length > 0.05:
+                cyaw = math.degrees(math.atan2(cd.x, -cd.y))
+        else:
+            cp = cp0
+        chars.place(carm, f, tuple(o_set + cp), cyaw)
+        safe_pose(carm, f, canim, t + cinfo['phase_offset'])
+        chars.face(carm, f, cinfo['face'], viseme=None, blink=0.0, look=(0, 0))
+
+    # 3. Evaluate actual posed bone transforms so head targets & bone attachments track real motion!
+    bpy.context.view_layer.update()
+    for nm in list(heads.keys()):
+        arm = CAST[nm]
+        pb_h = arm.pose.bones.get('head')
+        if pb_h is not None:
+            eval_head = arm.matrix_world @ pb_h.tail
+            heads[nm] = (eval_head, heads[nm][1], heads[nm][2])
+
+    # 4. Key non-billboarded animated props & update world-rule attachment positions before camera solve
+    for rig in ANIM_RIGS.values():
+        if isinstance(rig, anim_fx.RuleDisplayRig):
+            rig.update_position(t, s, cast=CAST)
+        elif isinstance(rig, anim_fx.GenericTrackRig):
+            rig.key_frame(f, t, tl, dur, s, cast=CAST)
+        else:
+            rig.key_frame(f, t, tl, dur, s)
 
     # Original weather/cartoon FX
     cloud_on = {}
@@ -713,6 +849,11 @@ for f in range(N):
     cam_data.dof.keyframe_insert('focus_distance', frame=f)
     cam_data.dof.keyframe_insert('aperture_fstop', frame=f)
 
+    # 5. Key billboarded 3D diegetic world-rule rigs using solved camera eye
+    for rig in ANIM_RIGS.values():
+        if isinstance(rig, anim_fx.RuleDisplayRig):
+            rig.key_frame(f, t, tl, dur, s, cast=CAST, cam_eye=eye)
+
 # Keyframe interpolation: LINEAR inside shots, CONSTANT on shot boundary frames
 LASTF = set(c - 1 for c in CUTF[1:])
 
@@ -756,26 +897,95 @@ def hit(a, b):
     return all(a[0][i] < b[1][i] and b[0][i] < a[1][i] for i in range(3))
 
 
+INTENTIONAL_CONTACTS = []
 step = 2
-for f in range(0, N, step):
+_check_frames = sorted(set(list(range(0, N, step)) + [min(N - 1, max(0, c)) for c in CUTF[:-1]]))
+for f in _check_frames:
     sc.frame_set(f)
     s = shot_at(f / FPS)
     names = [a['who'] for a in s['actors']]
+    contact_allow = {}
+    for a in s['actors']:
+        ca = a.get('contact_ok')
+        if ca is True:
+            contact_allow[a['who']] = set(names)
+        elif isinstance(ca, (list, tuple, set)):
+            contact_allow[a['who']] = set(ca)
     boxes = {nm: [(o, aabb(o)) for o in chars.body_parts(CAST[nm]) if o.type == 'MESH' and max(o.dimensions) > 0.3] for nm in names}
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
-            pairs = [(x, y) for x in boxes[names[i]] for y in boxes[names[j]] if hit(x[1], y[1])]
+            ni, nj = names[i], names[j]
+            pairs = [(x, y) for x in boxes[ni] for y in boxes[nj] if hit(x[1], y[1])]
             if pairs:
                 dg = bpy.context.evaluated_depsgraph_get()
                 for x, y in pairs:
                     if BVHTree.FromObject(x[0], dg).overlap(BVHTree.FromObject(y[0], dg)):
-                        CLASH.append(f'{f}:{x[0].name}/{y[0].name}')
+                        is_allowed = (nj in contact_allow.get(ni, ())) or (ni in contact_allow.get(nj, ()))
+                        if is_allowed:
+                            INTENTIONAL_CONTACTS.append(f'{f}:{x[0].name}/{y[0].name}')
+                        else:
+                            CLASH.append(f'{f}:{x[0].name}/{y[0].name}')
                         break
 _clash_tmp = os.path.join(EP, f'.clash.tmp.{os.getpid()}.txt')
 with open(_clash_tmp, 'w', encoding='utf8') as _fh:
     _fh.write('\n'.join(CLASH))
 os.replace(_clash_tmp, os.path.join(EP, 'clash.txt'))
-print('CLASH frames', len(CLASH))
+print('CLASH frames', len(CLASH), 'intentional_contacts', len(INTENTIONAL_CONTACTS))
+
+# ---------- scene metrics (world + camera-projected screen coordinates at key frames) ----------
+_sample_frames = sorted(set(
+    [0, max(0, N - 1)]
+    + [min(N - 1, max(0, int(round((s_['t0'] + 0.5 * (s_['t1'] - s_['t0'])) * FPS)))) for s_ in SHOTS]
+    + [min(N - 1, max(0, c)) for c in CUTF[:-1]]
+))
+_wr = SPEC.get('world_rules') or {}
+_rule_ticks = []
+for _ent in (_wr.get('entities') or []):
+    _ticks = world_rules.extract_rule_tick_events(_ent, _wr.get('events') or [], float(SPEC['dur']), fps=FPS, timeline=SPEC)
+    _rule_ticks.extend(_ticks)
+    for _tk in _ticks:
+        if 0 <= _tk['frame'] < N:
+            _sample_frames.append(_tk['frame'])
+_sample_frames = sorted(set(_sample_frames))
+
+_metrics_frames = []
+for _sf in _sample_frames:
+    sc.frame_set(_sf)
+    bpy.context.view_layer.update()
+    _s = shot_at(_sf / FPS)
+    _row = {'frame': _sf, 't': round(_sf / FPS, 4), 'set': _s['set'], 'actors': {}, 'rules': {}}
+    for _a in _s['actors']:
+        _nm = _a['who']
+        _arm = CAST[_nm]
+        _pb = _arm.pose.bones.get('head')
+        _hw = (_arm.matrix_world @ _pb.tail) if _pb else _arm.location
+        _ndc = world_to_camera_view(sc, CAM, _hw)
+        _row['actors'][_nm] = {
+            'head_world': [round(float(v), 3) for v in _hw],
+            'head_screen': [round(float(_ndc.x), 4), round(float(_ndc.y), 4), round(float(_ndc.z), 3)],
+            'in_frame': bool(0.0 <= _ndc.x <= 1.0 and 0.0 <= _ndc.y <= 1.0 and _ndc.z > 0.0),
+        }
+    for _rnm, _rig in ANIM_RIGS.items():
+        if isinstance(_rig, anim_fx.RuleDisplayRig):
+            _rl = _rig.root.location
+            _vis = _rl.z > -500.0 and _rig.root.scale.x > 0.05
+            _ndc = world_to_camera_view(sc, CAM, _rl) if _vis else Vector((0, 0, -1))
+            _st = world_rules.evaluate_rule_entity(_rig.entity_cfg, _rig.events, _sf / FPS, timeline=SPEC)
+            _row['rules'][_rnm] = {
+                'visible': bool(_vis),
+                'present': bool(_st.get('present')),
+                'dissolved': bool(_st.get('dissolved')),
+                'label': world_rules.format_rule_display(_st),
+                'world': [round(float(v), 3) for v in _rl] if _vis else None,
+                'screen': [round(float(_ndc.x), 4), round(float(_ndc.y), 4), round(float(_ndc.z), 3)] if _vis else None,
+                'in_frame': bool(_vis and 0.0 <= _ndc.x <= 1.0 and 0.0 <= _ndc.y <= 1.0 and _ndc.z > 0.0),
+            }
+    _metrics_frames.append(_row)
+_m_tmp = os.path.join(EP, f'.scene_metrics.tmp.{os.getpid()}.json')
+with open(_m_tmp, 'w', encoding='utf8') as _mf:
+    json.dump({'fps': FPS, 'frames': N, 'resolution': [RES_W, RES_H], 'res_percent': RES_PCT,
+               'rule_ticks': _rule_ticks, 'samples': _metrics_frames}, _mf, indent=2)
+os.replace(_m_tmp, os.path.join(EP, 'scene_metrics.json'))
 
 sc.render.filepath = os.path.join(EP, 'frames', '#####')
 sc.render.image_settings.file_format = 'JPEG'

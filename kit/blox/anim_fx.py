@@ -1,17 +1,35 @@
-"""[ENHANCED] Procedural animated 3D props & physics/science VFX engine for roblox-animation.
+"""[ENHANCED] Procedural animated 3D props, generic tracks, bone-attached diegetic
+world-rule displays, and physics/science VFX engine for unified `roblox-animation` (A3).
 
-Solves upstream Blox Studio's static-things limitation by providing:
-  1. `magnet_pipe_rig`: Hero physics workbench with front-cutaway metallic copper pipe,
-     twin drop rail, gravity-falling steel bolt with bounce, slow-motion terminal-velocity
-     neodymium N/S magnet, counter-rotating glowing cyan eddy current rings + orbiting
-     electron sparks, and pulsing amber-gold upward Lenz's-law braking chevrons.
-  2. `generic_track`: Reusable animated blocky assemblies for any story (falling, sliding,
-     spinning, pulsing, or orbiting custom `parts`).
+Registry of supported rig kinds:
+  1. `magnet_pipe_rig`  — Preserved hero copper-pipe & Lenz's-law magnet workbench.
+  2. `generic_track`    — Reusable blocky prop assemblies animated via deterministic
+                          `anim_tracks.evaluate_track` (`location`, `rotation`, `scale`,
+                          `visible`, `emit`) with set filtering & parent hierarchy.
+  3. `rule_display` / `floating_counter` / `floating_symbol` —
+                          True 3D beveled diegetic text/symbol + optional dark-glass pill
+                          + 16-particle 3D dissolve burst, driven by declarative
+                          `world_rules` state machine (`absent != zero`), attachable to
+                          any evaluated actor bone (`head`, `hand.L`, `hand.R`, `torso`)
+                          or world coordinates with optional camera-facing billboarding.
+  4. `attachable_prop`  — Arbitrary blocky prop assembly attached to an evaluated actor
+                          bone or world point with track-driven transforms/visibility.
 """
 import math
+import os
+import sys
 import bpy
 import bmesh
 from mathutils import Vector, Matrix, Euler
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+import anim_tracks
+import attachments
+import world_rules
+
+OFF = Vector((0.0, 0.0, -2000.0))
 
 
 def _lin(c):
@@ -413,21 +431,330 @@ class MagnetPipeRig:
         return self.base + Vector((0.0, 0.0, 4.10))
 
 
+def _build_part_mesh(coll, name, part_spec, parent):
+    """Build one blocky geometry primitive from a generic `parts` entry.
+
+    Supported part shapes:
+      ['block', hexcol, [sx, sy, sz], [lx, ly, lz], {rough, metal, emit}]
+      ['tube',  hexcol, r, depth, [lx, ly, lz], {axis, seg, rough, metal, emit}]
+      ['ball',  hexcol, r, [lx, ly, lz], {rough, metal, emit}]
+      ['cone',  hexcol, r, depth, [lx, ly, lz], {rough, metal, emit}]
+      ['torus', hexcol, R_maj, r_min, [lx, ly, lz], {rough, metal, emit}]
+    """
+    kind = part_spec[0]
+    col = part_spec[1]
+    opts = part_spec[-1] if isinstance(part_spec[-1], dict) else {}
+    mat = _mat(
+        f'gp_{name}_{str(col).lstrip("#")}',
+        col,
+        rough=float(opts.get('rough', 0.35)),
+        metal=float(opts.get('metal', 0.0)),
+        emit=float(opts.get('emit', 0.0)),
+        emit_col=opts.get('emit_col'),
+        alpha=float(opts.get('alpha', 1.0)),
+    )
+    if kind == 'block':
+        sz, loc = part_spec[2], part_spec[3]
+        return _box_obj(coll, name, sz, loc, mat, parent=parent, bevel=float(opts.get('bevel', 0.03)))
+    if kind == 'tube':
+        r, depth, loc = float(part_spec[2]), float(part_spec[3]), part_spec[4]
+        return _cyl_obj(coll, name, r, depth, loc, mat, parent=parent,
+                        seg=int(opts.get('seg', 20)), axis=opts.get('axis', 'Z'))
+    if kind == 'ball':
+        r, loc = float(part_spec[2]), part_spec[3]
+        return _sphere_obj(coll, name, r, loc, mat, parent=parent, sub=int(opts.get('sub', 2)))
+    if kind == 'cone':
+        r, depth, loc = float(part_spec[2]), float(part_spec[3]), part_spec[4]
+        return _cyl_obj(coll, name, r, depth, loc, mat, parent=parent, r2=0.0,
+                        seg=int(opts.get('seg', 16)), axis=opts.get('axis', 'Z'))
+    if kind == 'torus':
+        R_maj, r_min, loc = float(part_spec[2]), float(part_spec[3]), part_spec[4]
+        return _torus_obj(coll, name, R_maj, r_min, loc, mat, parent=parent)
+    raise ValueError(f'Unsupported generic part kind: {kind}')
+
+
+class GenericTrackRig:
+    """Story-agnostic blocky prop assembly driven by deterministic `anim_tracks`
+    (`location`, `rotation`, `scale`, `visible`, `spin`), with set filtering & optional bone attachment."""
+
+    def __init__(self, coll, name, cfg, orig_map, timeline):
+        self.name = name
+        self.cfg = cfg
+        self.set_name = cfg.get('set')
+        self.orig_map = orig_map
+        self.timeline = timeline
+        self.attach = cfg.get('attach')  # optional {'actor', 'bone', 'offset', 'world_up'}
+        self.tracks = cfg.get('tracks') or {}
+        self.base_at = Vector(cfg.get('at', [0.0, 0.0, 0.0]))
+        self.base_yaw = float(cfg.get('yaw', 0.0))
+        self.root = _link(coll, bpy.data.objects.new(f'ap_{name}_root', None))
+        self.root.location = OFF
+        self._world_pos = self.base_at.copy()
+
+        parts = cfg.get('parts') or [['block', '#38bdf8', [0.8, 0.8, 0.8], [0, 0, 0.4]]]
+        self.meshes = []
+        for idx, ps in enumerate(parts):
+            self.meshes.append(_build_part_mesh(coll, f'{name}_p{idx}', ps, self.root))
+
+    def compute_world_pos(self, t, s, cast=None):
+        active_set = s.get('set')
+        if self.set_name and active_set != self.set_name:
+            return None, Euler((0.0, 0.0, 0.0), 'XYZ')
+        vis = anim_tracks.evaluate_track(self.tracks.get('visible'), t, self.timeline)
+        if vis is not None and not bool(vis):
+            return None, Euler((0.0, 0.0, 0.0), 'XYZ')
+
+        loc_val = anim_tracks.evaluate_track(self.tracks.get('location'), t, self.timeline)
+        local_loc = Vector(loc_val) if loc_val is not None else self.base_at.copy()
+        rot_val = anim_tracks.evaluate_track(self.tracks.get('rotation'), t, self.timeline)
+        local_rot = Euler(tuple(math.radians(float(a)) for a in rot_val), 'XYZ') if rot_val is not None else Euler((0.0, 0.0, math.radians(self.base_yaw)), 'XYZ')
+
+        if self.attach and cast and self.attach.get('actor') in cast:
+            arm = cast[self.attach['actor']]
+            if arm.location.z < -500:
+                return None, local_rot
+            off = tuple(float(a) + float(b) for a, b in zip(self.attach.get('offset', [0, 0, 0]), local_loc))
+            wp, wr = attachments.resolve_attachment(
+                arm,
+                bone_name=self.attach.get('bone', 'hand.R'),
+                offset=off,
+                world_up_offset=bool(self.attach.get('world_up', False)),
+            )
+            self._world_pos = wp
+            return wp, Euler((wr.x + local_rot.x, wr.y + local_rot.y, wr.z + local_rot.z), 'XYZ')
+
+        orig = self.orig_map.get(self.set_name or active_set, Vector((0, 0, 0)))
+        wp = orig + local_loc
+        self._world_pos = wp
+        return wp, local_rot
+
+    def key_frame(self, f, t, tl, dur, s, cast=None, cam_eye=None):
+        wp, wr = self.compute_world_pos(t, s, cast=cast)
+        sc_val = anim_tracks.evaluate_track(self.tracks.get('scale'), t, self.timeline)
+        if isinstance(sc_val, (int, float)):
+            sc_vec = (float(sc_val), float(sc_val), float(sc_val))
+        elif isinstance(sc_val, (list, tuple)) and len(sc_val) == 3:
+            sc_vec = tuple(float(v) for v in sc_val)
+        else:
+            sc_vec = (1.0, 1.0, 1.0)
+
+        if wp is None:
+            self.root.location = OFF
+            self.root.scale = (0.001, 0.001, 0.001)
+        else:
+            self.root.location = wp
+            self.root.rotation_euler = wr
+            self.root.scale = sc_vec
+        self.root.keyframe_insert('location', frame=f)
+        self.root.keyframe_insert('rotation_euler', frame=f)
+        self.root.keyframe_insert('scale', frame=f)
+
+    def focus_point(self, focus_name=None):
+        return self._world_pos.copy()
+
+
+class RuleDisplayRig:
+    """True 3D diegetic world-rule display (floating countdown, counter, symbol, or badge)
+    driven by `world_rules` with evaluated bone attachment, billboarding, tick pulse, and
+    3D particle dissolve bursts. Strictly enforces `absent != zero`."""
+
+    def __init__(self, coll, entity_cfg, events, orig_map, timeline, dur, fps=30):
+        self.name = str(entity_cfg['id'])
+        self.entity_cfg = entity_cfg
+        self.events = events or []
+        self.orig_map = orig_map
+        self.timeline = timeline
+        self.set_name = entity_cfg.get('set')  # optional set restriction
+        self.attach = entity_cfg.get('attach')  # {'actor', 'bone', 'offset', 'world_up'}
+        self.world_at = Vector(entity_cfg.get('at', [0.0, 0.0, 4.5]))
+        self.billboard = bool(entity_cfg.get('billboard', True))
+        self.text_size = float(entity_cfg.get('size', 0.68))
+        self.with_backing = bool(entity_cfg.get('backing', True))
+        self.emit_strength = float(entity_cfg.get('emit', 2.4))
+        self.bob_amp = float(entity_cfg.get('bob_amp', 0.06))
+
+        self.root = _link(coll, bpy.data.objects.new(f'rule_{self.name}_root', None))
+        self.root.location = OFF
+        self._world_pos = self.world_at.copy()
+        self._last_visible_pos = self.world_at.copy()
+        self._prev_label = None
+        self._last_change_t = -10.0
+
+        # Pre-build crisp 3D font mesh for every distinct (label, color) state this entity visits
+        self.variants = {}
+        pairs = world_rules.collect_distinct_labels(entity_cfg, self.events, dur, fps=fps, timeline=timeline)
+        for idx, (lbl, col) in enumerate(pairs):
+            v_root = attachments.build_3d_text_object(
+                coll,
+                f'rule_{self.name}_v{idx}',
+                lbl,
+                col,
+                size=self.text_size,
+                emit_strength=self.emit_strength,
+                with_backing=self.with_backing,
+                parent=self.root,
+            )
+            v_root.scale = (0.001, 0.001, 0.001)
+            self.variants[(lbl, col)] = v_root
+
+        # Build deterministic 3D dissolve particles (only visible during dissolve burst)
+        p_col = entity_cfg.get('dissolve_color') or entity_cfg.get('color', '#7dd3fc')
+        self.particles = attachments.build_dissolve_particles(
+            coll, f'rule_{self.name}_part',
+            count=int(entity_cfg.get('dissolve_particles', 16)),
+            color_hex=p_col,
+            seed=abs(hash(self.name)) % 9973 + 7,
+        )
+
+    def _resolve_pos(self, t, s, cast=None):
+        active_set = s.get('set')
+        if self.set_name and active_set != self.set_name:
+            return None, 0.0
+        bob = self.bob_amp * math.sin(2.0 * math.pi * 0.85 * t + (hash(self.name) % 7))
+        if self.attach and cast and self.attach.get('actor') in cast:
+            arm = cast[self.attach['actor']]
+            if arm.location.z < -500:
+                return None, 0.0
+            off = list(self.attach.get('offset', [0.0, 0.0, 1.48]))
+            off[2] = float(off[2]) + bob
+            wp, wr = attachments.resolve_attachment(
+                arm,
+                bone_name=self.attach.get('bone', 'head'),
+                offset=tuple(off),
+                world_up_offset=bool(self.attach.get('world_up', True)),
+            )
+            self._world_pos = wp
+            return wp, wr.z
+        orig = self.orig_map.get(self.set_name or active_set, Vector((0, 0, 0)))
+        wp = orig + self.world_at + Vector((0.0, 0.0, bob))
+        self._world_pos = wp
+        return wp, 0.0
+
+    def update_position(self, t, s, cast=None):
+        wp, _ = self._resolve_pos(t, s, cast=cast)
+        if wp is not None:
+            self._world_pos = wp
+        return wp
+
+    def key_frame(self, f, t, tl, dur, s, cast=None, cam_eye=None):
+        st = world_rules.evaluate_rule_entity(self.entity_cfg, self.events, t, timeline=self.timeline)
+        lbl = world_rules.format_rule_display(st)
+        col = world_rules.active_rule_color(st)
+        wp, base_yaw = self._resolve_pos(t, s, cast=cast)
+
+        if lbl != self._prev_label and lbl is not None:
+            self._last_change_t = t
+        self._prev_label = lbl
+
+        visible = (lbl is not None) and (wp is not None) and (not st.get('dissolved'))
+        if visible:
+            self._last_visible_pos = wp.copy()
+            # Subtle tick-change pop
+            dt_chg = t - self._last_change_t
+            pop = 1.0 + (0.14 * math.sin(math.pi * dt_chg / 0.16) if 0.0 <= dt_chg <= 0.16 else 0.0)
+            self.root.location = wp
+            if self.billboard and cam_eye is not None:
+                dx = cam_eye.x - wp.x
+                dy = cam_eye.y - wp.y
+                # Local text faces -Y; yaw around Z so -Y points toward (dx, dy)
+                yaw = math.atan2(dx, -dy)
+                self.root.rotation_euler = (0.0, 0.0, yaw)
+            else:
+                self.root.rotation_euler = (0.0, 0.0, base_yaw)
+            self.root.scale = (pop, pop, pop)
+        else:
+            self.root.location = OFF
+            self.root.scale = (0.001, 0.001, 0.001)
+        self.root.keyframe_insert('location', frame=f)
+        self.root.keyframe_insert('rotation_euler', frame=f)
+        self.root.keyframe_insert('scale', frame=f)
+
+        active_key = (lbl, col) if visible else None
+        for pair, v_root in self.variants.items():
+            if pair == active_key:
+                v_root.scale = (1.0, 1.0, 1.0)
+            else:
+                v_root.scale = (0.001, 0.001, 0.001)
+            v_root.keyframe_insert('scale', frame=f)
+
+        # Dissolve burst particles
+        diss_t = st.get('dissolve_t')
+        burst_dur = 0.95
+        if st.get('dissolved') and diss_t is not None and 0.0 <= (t - diss_t) <= burst_dur:
+            age_base = t - diss_t
+            origin_p = wp if wp is not None else self._last_visible_pos
+            for ob, vel, delay in self.particles:
+                age = age_base - delay
+                if age <= 0.0 or age > burst_dur:
+                    ob.location = OFF
+                    ob.scale = (0.001, 0.001, 0.001)
+                else:
+                    u = age / burst_dur
+                    pos = origin_p + vel * age + Vector((0.0, 0.0, 0.6 * age * age))
+                    sc_p = max(0.001, (1.0 - u) ** 1.3)
+                    ob.location = pos
+                    ob.scale = (sc_p, sc_p, sc_p)
+                ob.keyframe_insert('location', frame=f)
+                ob.keyframe_insert('scale', frame=f)
+        else:
+            for ob, _, _ in self.particles:
+                ob.location = OFF
+                ob.scale = (0.001, 0.001, 0.001)
+                ob.keyframe_insert('location', frame=f)
+                ob.keyframe_insert('scale', frame=f)
+
+    def focus_point(self, focus_name=None):
+        return self._world_pos.copy()
+
+
 def build_anim_props(sc, spec, orig_map):
-    """Instantiate all `anim_props` declared in timed.json and return a dict of rig controllers."""
+    """Instantiate all `anim_props` and declarative `world_rules` entities declared in timed.json."""
     rigs = {}
     items = spec.get('anim_props') or {}
-    if not items:
+    wr = spec.get('world_rules') or {}
+    wr_entities = wr.get('entities') or []
+    wr_events = wr.get('events') or []
+    if not items and not wr_entities:
         return rigs
+
     coll = bpy.data.collections.new('AnimProps')
     sc.collection.children.link(coll)
+
     for name, cfg in items.items():
-        set_nm = cfg.get('set')
-        if set_nm not in orig_map:
-            continue
         kind = cfg.get('kind', 'magnet_pipe_rig')
-        at = cfg.get('at', [0.0, 0.35, 0.0])
-        yaw = float(cfg.get('yaw', 0.0))
         if kind == 'magnet_pipe_rig':
+            set_nm = cfg.get('set')
+            if set_nm not in orig_map:
+                continue
+            at = cfg.get('at', [0.0, 0.35, 0.0])
+            yaw = float(cfg.get('yaw', 0.0))
             rigs[name] = MagnetPipeRig(coll, name, orig_map[set_nm], at, yaw)
+        elif kind in ('generic_track', 'attachable_prop'):
+            rigs[name] = GenericTrackRig(coll, name, cfg, orig_map, spec)
+        elif kind in ('rule_display', 'floating_counter', 'floating_symbol'):
+            ent = dict(cfg)
+            ent.setdefault('id', name)
+            rigs[name] = RuleDisplayRig(
+                coll, ent, cfg.get('events') or [], orig_map, spec,
+                dur=float(spec.get('dur', 5.0)), fps=int(spec.get('fps', 30)),
+            )
+
+    for ent in wr_entities:
+        eid = str(ent['id'])
+        rigs[eid] = RuleDisplayRig(
+            coll, ent, wr_events, orig_map, spec,
+            dur=float(spec.get('dur', 5.0)), fps=int(spec.get('fps', 30)),
+        )
     return rigs
+
+
+def resolve_focus(rigs, focus_name):
+    """Resolve a focus target name across all registered animated/world-rule rigs."""
+    if not focus_name or not rigs:
+        return None
+    if focus_name in rigs:
+        return rigs[focus_name].focus_point(focus_name)
+    for nm, rig in rigs.items():
+        if focus_name in (nm + '_magnet', nm + '_eddy', 'magnet_core', 'eddy_core'):
+            return rig.focus_point(focus_name)
+    return None
