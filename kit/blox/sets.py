@@ -1075,7 +1075,26 @@ MOODS = {
         key_col=(1.0, 0.74, 0.48), fill_col=(0.5, 0.6, 1.0), rim_col=(0.45, 0.75, 1.0), winl_col=(0.4, 0.55, 1.0),
         prac_col=(1.0, 0.78, 0.55), prac_int=1.0,
         fog=0.016, wet=0.7, win=1.0, lamp=1.0, neon=1.0, prac=1.0, expo=-0.2),
+    'rainy': dict(
+        sky_hor=(0.24, 0.30, 0.38), sky_zen=(0.11, 0.16, 0.24), cloud_col=(0.22, 0.26, 0.33), cloud=0.85, cam_str=0.82,
+        lit_hor=(0.16, 0.21, 0.28), lit_zen=(0.18, 0.24, 0.34), lit_str=0.85,
+        sun=0.65, sun_col=(0.76, 0.84, 0.98), elev=26.0, az=-52.0,
+        ext_key=0.58, ext_fill=0.46, ext_rim=0.95, int_key=0.18, int_fill=0.22, int_rim=0.45, win_light=0.1, int_storm=0.55,
+        storm_col=(0.58, 0.70, 0.94),
+        key_col=(0.82, 0.88, 1.0), fill_col=(0.70, 0.79, 0.95), rim_col=(0.74, 0.84, 1.0), winl_col=(0.72, 0.82, 0.98),
+        prac_col=(1.0, 0.86, 0.66), prac_int=0.55,
+        fog=0.014, wet=1.0, win=0.55, lamp=0.65, neon=0.35, prac=0.5, expo=-0.25),
+    'warm_relief': dict(
+        sky_hor=(0.94, 0.72, 0.50), sky_zen=(0.30, 0.54, 0.86), cloud_col=(1.0, 0.88, 0.72), cloud=0.32, cam_str=1.05,
+        lit_hor=(0.88, 0.68, 0.46), lit_zen=(0.40, 0.62, 0.88), lit_str=1.1,
+        sun=3.6, sun_col=(1.0, 0.85, 0.62), elev=22.0, az=-42.0,
+        ext_key=1.15, ext_fill=0.52, ext_rim=1.35, int_key=0.75, int_fill=0.45, int_rim=0.7, win_light=0.85, int_storm=0.0,
+        storm_col=(1.0, 0.9, 0.75),
+        key_col=(1.0, 0.88, 0.72), fill_col=(0.82, 0.88, 1.0), rim_col=(1.0, 0.84, 0.56), winl_col=(1.0, 0.86, 0.64),
+        prac_col=(1.0, 0.86, 0.62), prac_int=0.4,
+        fog=0.005, wet=0.25, win=0.2, lamp=0.25, neon=0.0, prac=0.2, expo=0.05),
 }
+MOODS['golden'] = MOODS['warm_relief']
 _LAST = ('sunny', 1.0)
 
 

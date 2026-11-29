@@ -82,6 +82,10 @@ sc.frame_start = 0
 sc.frame_end = N - 1
 for nm, o in ORIG.items():
     sets.build_set(nm, origin=tuple(o), spec=PLACES.get(nm))
+if not USE_BRANDING:
+    import props as _props_mod
+    for _bo in list(_props_mod.brand_objects()):
+        bpy.data.objects.remove(_bo, do_unlink=True)
 
 # ---------- animated procedural props & VFX ----------
 ANIM_RIGS = anim_fx.build_anim_props(sc, SPEC, ORIG)
@@ -256,6 +260,11 @@ CLOUD_W = make_cloud('cloud_white', (0.92, 0.94, 1.0))
 CLOUD_G = make_cloud('cloud_grey', (0.45, 0.48, 0.56))
 CLOUD_D = make_cloud('cloud_dark', (0.12, 0.13, 0.17))
 RAIN = make_rain('rain', 46)
+WEATHER_RAIN = make_rain('wrain', 64)
+for _wr_drop in WEATHER_RAIN:
+    _wr_drop.scale = (0.52, 0.52, 1.35)
+    _wr_drop.rotation_euler = (0.0, math.radians(10.0), 0.0)
+    _wr_drop.visible_shadow = False
 BOLT, BOLT_LEN = make_bolt('bolt')
 fl = bpy.data.lights.new('flash', 'POINT')
 fl.energy = 0
@@ -343,9 +352,12 @@ CAMS = {
     'ecu': (1.5, 30, -0.3, 0.42, 50, 0.9, 'lock'),
     'cu': (2.4, 30, -0.6, 0.38, 35, 1.1, 'lock'),
     'mcu': (3.2, 30, -1.2, 0.36, 30, 1.4, 'creep'),
+    'react': (2.7, 24, -0.8, 0.38, 36, 1.25, 'creep'),
     'ms': (4.6, 35, -1.6, 0.33, 26, 2.0, 'creep'),
     'mls': (6.0, 40, -2.4, 0.30, 22, 2.8, 'lock'),
     'ws': (12.0, 25, 1.0, 0.45, 18, 4.0, 'lock'),
+    'ws_track': (9.5, 18, 0.4, 0.40, 22, 3.2, 'creep'),
+    'est': (14.5, 22, 1.4, 0.48, 18, 4.8, 'push'),
     'ews': (16.0, 20, 'ground:0.6', 0.55, 16, 5.6, 'creep'),
     'ots': (3.6, 150, -0.8, 0.36, 30, 1.4, 'lock'),
     'low': (4.2, 30, -3.0, 0.30, 24, 1.8, 'lock'),
@@ -357,7 +369,7 @@ CAMS = {
     'pov': (3.4, 180, 0.0, 0.40, 24, 1.6, 'drift'),
     'two': (5.4, 24, -1.1, 0.36, 24, 2.2, 'creep'),
 }
-SET_FRONT = {'ws', 'ews', 'top', 'high'}
+SET_FRONT = {'ws', 'ws_track', 'est', 'ews', 'top', 'high'}
 CLOUDY = ('raincloud', 'drizzle', 'storm', 'bigstorm')
 
 
@@ -434,21 +446,37 @@ def solve_cam(s, tl, heads):
         fh = fw_eff / aspect
         d = (fw_eff / 2.0) / ((12.0 / lens) * aspect)
 
+    # Auto-headroom guard when active head-attached world-rule badges exist in frame
+    _active_rule_actors = set()
+    for _rnm, _rig in ANIM_RIGS.items():
+        if isinstance(_rig, anim_fx.RuleDisplayRig) and _rig.attach and _rig.attach.get('bone') == 'head':
+            _st_r = world_rules.evaluate_rule_entity(_rig.entity_cfg, _rig.events, s['t0'] + tl, timeline=SPEC)
+            if _st_r.get('present') and not _st_r.get('dissolved'):
+                _active_rule_actors.add(_rig.attach.get('actor'))
+    has_rule_headroom = (not prop_shot) and bool(set(heads.keys()) & _active_rule_actors) and (kind not in ('ecu',))
+
     cloud = s.get('aimUp') or any(f.split('@')[0] in CLOUDY for a in s['actors'] for f in a.get('fx', []))
     mv = s.get('move', mv0)
     x = max(0.0, min(1.0, tl / dur))
 
-    # Dynamic azimuth angle for orbit moves
+    # Dynamic azimuth angle for orbit & real focus-tracking track_down moves
     az_deg = sdeg * side
     if mv == 'orbit':
         orb_span = float(s.get('orbit_deg', 42.0))
         az_deg = (-orb_span * 0.55 + orb_span * ease(x)) * side
     elif mv == 'track_down':
-        az_deg = (sdeg * 0.8 - 10.0 * ease(x)) * side
+        az_deg = (sdeg * 0.75 - 10.0 * ease(x)) * side
 
     r = math.radians(az_deg)
     dirv = Vector((F.x * math.cos(r) - F.y * math.sin(r), F.x * math.sin(r) + F.y * math.cos(r), 0))
     tgt = hp - Vector((0, 0, (0.5 - eyy) * fh))
+    if has_rule_headroom:
+        # Keep floating above-head timers cleanly inside mobile 9:16 & 16:9 safe area
+        tgt = tgt + Vector((0, 0, 0.56 * k))
+        d *= (1.16 if not landscape else 1.12)
+    if mv == 'track_down':
+        # True moving-focus vertical tracking (replaces azimuth-only approximation)
+        tgt = tgt.lerp(foc, 0.65)
     if s.get('target_offset'):
         tgt = tgt + Vector(s['target_offset'])
     if cloud and not prop_shot:
@@ -461,6 +489,8 @@ def solve_cam(s, tl, heads):
         eye.z = foc.z + d * 0.42
     else:
         eye.z = hp.z + float(edz) * k
+    if mv == 'track_down':
+        eye.z = foc.z + 0.35 * k
     if s.get('cam_offset'):
         eye = eye + Vector(s['cam_offset'])
 
@@ -486,16 +516,18 @@ def solve_cam(s, tl, heads):
             return (loc - tgt).length
         return None
 
-    if blocked(eye) is not None:
+    def _clear_obstruction(e):
+        if blocked(e) is None:
+            return e
         for up in (0.8, 1.6, 2.4, 3.2):
-            e2 = eye + Vector((0, 0, up))
-            e2 = tgt + (e2 - tgt).normalized() * (eye - tgt).length
+            e2 = e + Vector((0, 0, up))
+            e2 = tgt + (e2 - tgt).normalized() * (e - tgt).length
             if blocked(e2) is None:
-                eye = e2
-                break
-        else:
-            h = blocked(eye)
-            eye = tgt + (eye - tgt).normalized() * max(1.2 if prop_shot else 3.0, h - 0.7)
+                return e2
+        h_blk = blocked(e)
+        return tgt + (e - tgt).normalized() * max(1.2 if prop_shot else 3.0, h_blk - 0.7)
+
+    eye = _clear_obstruction(eye)
 
     # Camera dolly / scale moves
     sc_ = 1.0
@@ -520,6 +552,18 @@ def solve_cam(s, tl, heads):
     elif mv == 'drift':
         tgt = tgt + Vector((math.sin(tl * 2.6) * 0.008 * fw_eff, 0, math.sin(tl * 2.0 + 1) * 0.006 * fw_eff))
     eye = tgt + (eye - tgt) / sc_
+
+    # Post-dolly / post-drift final obstruction re-check (A5)
+    eye = _clear_obstruction(eye)
+
+    # Motivated DOF rack focus (`rack_to: '<actor_or_rig>'`)
+    rack_nm = s.get('rack_to')
+    if rack_nm:
+        rt0, rt1 = s.get('rack_t', [0.30, 0.80])
+        ru = ease((x - float(rt0)) / max(float(rt1) - float(rt0), 0.05))
+        rack_pt = heads[rack_nm][0] if rack_nm in heads else _resolve_anim_focus(rack_nm)
+        if rack_pt is not None:
+            foc = foc.lerp(rack_pt, ru)
 
     if s.get('flash') or mv == 'crash_in':
         bolts = [float(f.split('@')[1]) for a in s['actors'] for f in a.get('fx', []) if f.startswith('bolt@')]
@@ -812,6 +856,21 @@ for f in range(N):
             key_obj(cb, f, hp + F * 0.64 * k + R * ox * k + Vector((0, 0, oz * k)))
         else:
             key_obj(cb, f, OFF)
+
+    # Scene-wide atmospheric story rain (`weather: 'rain'`, distinct from cartoon cloud!)
+    rnd_w = random.Random(91)
+    w_rain = (s.get('weather') == 'rain') or (s.get('mood') == 'rainy' and s.get('weather', 'rain') != 'none')
+    _o_set = ORIG[s['set']]
+    for i, rw in enumerate(WEATHER_RAIN):
+        rx = rnd_w.uniform(-11.0, 11.0)
+        ry = rnd_w.uniform(-5.5, 9.0)
+        sp_w = rnd_w.uniform(0.0, 1.0)
+        if w_rain:
+            h_span = 14.0
+            rz = h_span - ((t * 16.0 + sp_w * h_span) % h_span)
+            key_obj(rw, f, Vector((_o_set.x + rx - (h_span - rz) * 0.14, _o_set.y + ry, _o_set.z + rz)))
+        else:
+            key_obj(rw, f, OFF)
 
     # Mood & lights (FIXED upstream bug: rotation_euler keyed on Object lo, not lo.data!)
     mx = s.get('moodx', [1.0, 1.0])
