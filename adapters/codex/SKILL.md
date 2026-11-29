@@ -1,13 +1,15 @@
 ---
 name: roblox-animation
-description: Create Roblox-style blocky 3D animated videos locally in Blender from an idea or script, with procedural characters and environments, acting, cinematic cameras, voice, word-timed lip-sync, captions, music and SFX. Use for blocky animation, Blox Studio shorts, or script-to-video requests with this engine.
+description: Create Roblox-style blocky 3D animated videos locally in Blender from an idea or script — including Visible World Rules stories, science explainers, comedy, and drama — with 40-profile offline Kokoro Voice Studio, 1,400+ license-cleared SFX, non-phonk cinematic music stems, layered acting, dynamic 9:16/16:9 cameras, and strict QA.
 ---
 
-# Roblox Animation
+# Roblox Animation (`roblox-animation` — Codex Adapter)
 
-Use the unified Beta Version Blox Studio engine symlinked at `assets/studio/kit` relative to this `SKILL.md` (backed by the local Git Single Source of Truth repository shared with Antigravity). Resolve this installation directory before running anything. It works outside the original repository and uses no MCP server or paid API. Keep existing skills and MCP configuration untouched.
+Thin Codex adapter symlinked directly to the shared Git Single Source of Truth engine (`assets/studio/kit`, `scripts/`, `references/`) shared with Antigravity. Resolve this skill directory before running commands. Runs 100% locally with zero paid APIs or MCP mutations.
 
-Read [the production workflow](references/production.md) when making a short and [the shot API](references/API.md) when authoring `shots.py`. Read [runtime and compatibility](references/runtime.md) for setup, resource limits, or failures; see `references/licenses/` for third-party license texts.
+## Reference Guides
+
+Read [Story Director](references/STORY_DIRECTOR.md), [Visible World Rules](references/VISIBLE_WORLD_RULES.md), [Visual Direction](references/VISUAL_DIRECTION.md), [Acting Direction](references/ACTING_DIRECTION.md), [Voice Casting](references/VOICE_CASTING.md), [Sound Direction](references/SOUND_DIRECTION.md), [Quality Gates](references/QUALITY_GATES.md), [Production Workflow](references/production.md), [Shot API](references/API.md), and [Runtime](references/runtime.md).
 
 ## Preflight & Engine Identity
 
@@ -15,15 +17,20 @@ Read [the production workflow](references/production.md) when making a short and
 "<skill>/runtime/venv/bin/python" "<skill>/scripts/doctor.py"
 "<skill>/runtime/venv/bin/python" "<skill>/scripts/engine_info.py"
 "<skill>/runtime/venv/bin/python" "<skill>/scripts/smoke.py"
+"<skill>/runtime/venv/bin/python" "<skill>/scripts/voice_preview.py" --list --locale en-US
 ```
 
-## Produce a short
+## Produce a Video
 
-1. From an idea, draft a concise story; preserve a supplied script word for word. Continue unless the user requested script approval. Put a new project in the user's workspace, outside the skill installation. Copy `assets/studio/kit/projects/test10/shots.py` or `assets/examples/park-wave/shots.py` as a structural example and rewrite its cast, places, things, and shots for the story; remove unrelated example effects.
-2. Create `shots.py` writing `timed.json` beside itself. Use the API's cast, places, things, optional animated props/VFX, cameras, and acting controls. Every named location and important object should be visible. Keep actors at least 2.5 studs apart. A speaking actor needs `talk=[0,99]`.
-3. Run `"<skill>/scripts/run.sh" "<absolute-project>"` for shots → local Kokoro voice → compile → stills. Voice uses local Kokoro-82M weights (free, Apache-2.0). For a supplied recording, use `vo.wav` plus `words.json` with `[word,start_seconds,end_seconds]` entries; the engine preserves them. Do not label placeholder timings as aligned voice.
-4. Inspect `stills_sheet.jpg`, `compile.log`, `clash.txt`, and `voice.log`. Fix framing, blocking, furniture intersections, and missing animation names (`MISSING anims []`) before a full render. Optionally run Blender with `scripts/inspect_scene.py` on `scene.blend` to verify procedural rigs, mouth visemes, camera motion, and skeleton pose changes.
-5. Run `"<skill>/scripts/run.sh" "<absolute-project>" render post`. Delegates to the canonical `scripts/run.py` runner, renders JPEG frames atomically via the Blender 5.3-safe chunked worker bound to `render_manifest.json`, verifies every expected frame, composites optional captions/branding (**default clean OFF across both Antigravity and Codex**; set `BLOX_CAPTIONS=1 BLOX_BRANDING=1` or pass `--captions --branding` to opt in), synthesizes music/SFX, mixes voice, and encodes H.264/AAC atomically with exact frame-duration audio padding. Output: `<project>/out/<project-name>.mp4`, 9:16 (or `BLOX_ASPECT=16:9`), 30 fps.
-6. Verify with `"<skill>/runtime/venv/bin/python" "<skill>/scripts/verify.py" "<project>"`. Inspect start/middle/end frames and listen to the produced audio. Report actual resolution, encoded frames, duration, voice backend, engine revision SHA, and any failed or untested check. A nonzero worker return, missing frame, decode error, missing requested voice, or bad stream is a failure; never infer PASS from a file merely existing.
-
-Default production output is 1080×1920. For an explicitly labeled preview, set `BLOX_RES_PERCENT=50` (540×960) before compile. The wrapper defaults to `BLOX_PROCS=1`, `BLOX_POST_PROCS=2`, and `HF_HUB_DISABLE_XET=1`. Increase `BLOX_PROCS` only after checking available memory (about 4 GB per worker; up to 3 supported). No account, API key, subscription, or paid media is required. Do not silently substitute a paid service on failure.
+1. From a topic, author a structured story plan (`scripts/story_director.py`: `STORY_BIBLE.json`, `BEAT_MAP.json`, `SHOT_PLAN.json`, `COVERAGE_LEDGER.json`, `CASTING.json`, `AUDIO_PLAN.json`). Preserve supplied user scripts word for word. Put projects in the user's workspace outside `<skill>`.
+2. Author `shots.py` writing `timed.json` with `cast`, `places`, optional `crowd`, declarative `world_rules` / `anim_props`, `audio_cues`, `speaker` + `voice` (`RBX-*` or direct Kokoro ID), and varied camera recipes.
+3. Run `"<skill>/scripts/run.sh" "<absolute-project>"` for `shots -> voice -> compile -> stills`. Voice uses local offline Kokoro-82M (`voice_timing.json` + `words.json`); user-supplied `vo.wav` + `words.json` is preserved automatically.
+4. Inspect `stills_sheet.jpg`, `compile.log`, `clash.txt`, `voice_manifest.json`, and `scene_metrics.json`. Fix framing, headroom, or clipping before full render.
+5. Run `"<skill>/scripts/run.sh" "<absolute-project>" render post`. Delegates to canonical `scripts/run.py` with unified clean defaults (**captions OFF, branding OFF**; set `BLOX_CAPTIONS=1` / `BLOX_BRANDING=1` to opt in), atomic chunked rendering bound to `render_manifest.json`, separate 48 kHz stems (`VOICE_MASTER`, `MUSIC_STEM`, `SFX_STEM`, `AMBIENCE_STEM`, `MIX_MASTER`), and exact frame-counted H.264/AAC encoding (`9:16` or `BLOX_ASPECT=16:9`, `30 fps`).
+6. Verify with:
+   ```bash
+   "<skill>/runtime/venv/bin/python" "<skill>/scripts/verify.py" "<project>"
+   "<skill>/runtime/venv/bin/python" "<skill>/scripts/audio_qa.py" "<project>"
+   "<skill>/runtime/venv/bin/python" "<skill>/scripts/visual_qa.py" "<project>"
+   ```
+   Report real measured metrics and keep subjective human visual/audio sign-off marked `PENDING_HUMAN_REVIEW`.

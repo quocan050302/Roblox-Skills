@@ -2,73 +2,73 @@
 name: roblox-animation
 description: >-
   Create Roblox-inspired blocky 3D animated videos locally in Blender from a topic or script,
-  with procedural characters and environments, multi-character dialogue, facial expressions,
-  smooth acting, dynamic cinematic cameras, animated props and VFX, local Kokoro TTS voice
-  with word-timed lip-sync, procedural SFX and music, FFmpeg post-production, and 9:16 or 16:9
-  output. Use whenever the user asks for a Roblox-style or blocky 3D animated video, explainer,
-  dialogue short, or Blox Studio production.
+  including Visible World Rules / Impossible World storytelling, science explainers, comedy,
+  drama, and mystery, with procedural characters and environments, multi-character dialogue,
+  40-profile local Kokoro Voice Studio, 1,400+ license-cleared SFX + non-phonk cinematic music
+  stems, smooth acting, dynamic 9:16/16:9 cameras, visual QA, and FFmpeg post-production.
 ---
 
 # Roblox Animation (`roblox-animation`)
 
-Global Antigravity skill adapted from **Beta Version Blox Studio** (`BetaVersionHQ/beta-version-blox-studio`), preserving the full original Blender + Kokoro + FFmpeg animation engine while adding Antigravity-native workflows, 9:16 & 16:9 support, smooth pose blending, animated props & VFX, enhanced dialogue pacing/leveling, clean no-captions-by-default output, checkpoint/resume, and strict verification.
+Reusable local-first 3D storytelling engine evolved from **Beta Version Blox Studio** (`BetaVersionHQ/beta-version-blox-studio`), uniting Antigravity and Codex on a single deterministic Python + Blender + Kokoro + FFmpeg engine. The AI agent acts as the semantic director; Python/Blender executes deterministically with zero paid APIs.
 
 Resolve this skill directory (`<SKILL>`) from the path of this `SKILL.md` (typically `~/.gemini/config/skills/roblox-animation`). Keep all user projects in the user's active workspace—never write project files inside `<SKILL>` and never modify unrelated skills or MCP configs.
 
 ## Reference Guides (Progressive Disclosure)
 
-- [Production Workflow](./references/WORKFLOW.md) — staging rules, camera variety, pacing, checkpoint/resume, and resource safety.
-- [Shot API Reference](./references/API.md) — complete `shots.py` / `timed.json` specification clearly distinguishing `[ORIGINAL]` vs `[ENHANCED]` features.
-- [Voice Engine Evaluation](./references/VOICE_MODELS.md) — Kokoro-82M baseline vs Chatterbox and Qwen3-TTS analysis and optional external adapter hooks.
+- [Story Director](./references/STORY_DIRECTOR.md) — 12-step Impossible World & narrative directing workflow (`STORY_BIBLE`, `BEAT_MAP`, `SHOT_PLAN`, `COVERAGE_LEDGER`, `CASTING`, `AUDIO_PLAN`).
+- [Visible World Rules](./references/VISIBLE_WORLD_RULES.md) — declarative `world_rules` state machine (countdowns, counters, symbols, dissolve particles, absence != zero, seeded crowd).
+- [Visual & Camera Direction](./references/VISUAL_DIRECTION.md) — 9:16 & 16:9 native framing, mobile rule headroom safe-area, camera recipes, rainy & warm-relief lighting, clean output policy.
+- [Character Acting Direction](./references/ACTING_DIRECTION.md) — layered poses, 6-frame `pose_mix`, `look_at` eye-line solver, speaker-only lip-sync, bench/contact tolerances.
+- [Voice Casting & Auditions](./references/VOICE_CASTING.md) — 40-profile offline Kokoro Voice Studio (`28` pretrained speakers + `12` neural tensor blends), speaker-attributed `voice_timing.json`, CLI auditions.
+- [Sound Direction & SFX](./references/SOUND_DIRECTION.md) — license-verified CC0/MIT SFX registry, procedural DSP bank, non-phonk cinematic motifs, 5 separate stems, cue sheet sync.
+- [Quality Gates](./references/QUALITY_GATES.md) — strict media verification (`verify.py`), audio QA (`audio_qa.py`), visual critic & bounded repair (`visual_qa.py`, `repair_plan.py`).
+- [Production Workflow](./references/WORKFLOW.md) & [Shot API Reference](./references/API.md) — legacy & v2 schema reference, checkpoint/resume, and resource safety.
 
 ## Quick Preflight
-
-Before starting a production, check Blender, FFmpeg, Python runtime, cached Kokoro weights, RAM, free disk space, and active unified engine identity:
 
 ```bash
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/doctor.py"
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/engine_info.py"
 "<SKILL>/.venv/bin/python" "<SKILL>/scripts/smoke.py"
+"<SKILL>/.venv/bin/python" "<SKILL>/scripts/voice_preview.py" --list --locale en-US
 ```
 
-If `.venv` does not exist yet on a fresh machine, run `"<SKILL>/install.sh"` (uses `uv` if available, falls back to `python3 -m venv`; no paid APIs or multi-GB optional model downloads).
+If `.venv` does not exist yet on a fresh machine, run `"<SKILL>/install.sh"`.
 
 ## Production Pipeline
 
-1. **Story & Script**:
-   - From a topic/idea, write a tight 20–40 second script (~65–110 words) with a strong visual hook in the first 3 seconds, varied dialogue beats, and a punchy ending.
-   - If the user provides a script, preserve it word for word.
-   - Create a dedicated project folder in the user's workspace (e.g., `<workspace>/<project_name>/`).
-2. **Author `shots.py`**:
-   - Define `cast` (distinct looks + distinct US/UK Kokoro voices), `places` (built-in sets, presets, or custom rooms/outdoors), `things` (blocky props), optional `anim_props` / `vfx` (for moving experiment rigs, glowing rings, falling objects, or particles), and back-to-back `shots` (`S(...)`).
-   - Keep actors at least `2.5` studs apart (`3.5–5.0` studs around a central prop) and give every speaking actor `talk=[0, 99]`.
-   - Consult [references/API.md](./references/API.md) for all original and enhanced keys.
+1. **Story Direction & Exact Script Preservation**:
+   - For **Visible World Rules / story shorts**, aim for a naturally paced `50–65 s` arc (`0–3 s` visual rule hook -> proof -> exception -> escalation -> choice -> twist -> payoff); keep `20–45 s` for tight science/comedy explainers.
+   - If the user provides an approved script, preserve every spoken word verbatim.
+   - Author structured planning artifacts via `scripts/story_director.py` (`STORY_BIBLE.json`, `BEAT_MAP.json`, `SHOT_PLAN.json`, `COVERAGE_LEDGER.json`, `CAMERA_PLAN.json`, `CASTING.json`, `AUDIO_PLAN.json`).
+2. **Author `shots.py` (v2 or Legacy Schema)**:
+   - Define `cast`, `places`, optional `crowd`, `world_rules` / `anim_props`, `audio_cues`, non-phonk or rhythmic `music` sections, and back-to-back `shots` with distinct `voice` (`RBX-*` or direct Kokoro ID) and `speaker` fields.
 3. **Preview Pass (`shots -> voice -> compile -> stills`)**:
    ```bash
    "<SKILL>/.venv/bin/python" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
      --aspect 9:16 shots voice compile stills
    ```
-   - Inspect `<project>/stills_sheet.jpg`, `voice.log`, `compile.log`, and `clash.txt`.
-   - Confirm `0` clash frames, clean framing, visible hero props, natural expressions, and proper shot durations before full rendering.
+   - Inspect `stills_sheet.jpg`, `clash.txt`, `compile.log`, `voice_manifest.json`, and `scene_metrics.json`. Fix framing, headroom, or blocking defects before full rendering.
 4. **Full Render & Post-Production (`render -> post`)**:
    ```bash
    "<SKILL>/.venv/bin/python" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
      --aspect 9:16 render post
    ```
-   - **Defaults**: `1080x1920` (9:16), `30` FPS, **captions OFF**, clean branding OFF, **checkpoint/resume ON**, bounded concurrency from `doctor.py`, and `HF_HUB_DISABLE_XET=1`.
-   - **Options**: pass `--aspect 16:9` for `1920x1080` widescreen, `--captions` to burn in word-timed pop captions, `--branding` to enable Beta Version wordmark/end-card look, `--procs N` to override worker count safely, or `--clean-frames` to discard cached frames.
-   - Output video: `<project>/out/<project_name>.mp4`.
-5. **Mandatory Verification (Never Report Fake PASS)**:
+   - **Defaults**: `1080×1920` (9:16), `30 fps`, **captions OFF**, **branding OFF**, **manifest-bound `--resume` ON**, bounded `BLOX_PROCS=1` (safe on 16 GiB RAM), `HF_HUB_DISABLE_XET=1`.
+   - Pass `--aspect 16:9` for native `1920×1080` widescreen recomposition, `--captions` or `--branding` to opt in.
+5. **Mandatory Verification & Visual/Audio Critic (Never Report Fake PASS)**:
    ```bash
    "<SKILL>/.venv/bin/python" "<SKILL>/scripts/verify.py" "<abs-project-dir>" \
-     --width 1080 --height 1920 --fps 30 \
-     --contact-sheet "<abs-project-dir>/CONTACT_SHEET.jpg"
+     --width 1080 --height 1920 --fps 30 --contact-sheet "<abs-project-dir>/CONTACT_SHEET.jpg"
+   "<SKILL>/.venv/bin/python" "<SKILL>/scripts/audio_qa.py" "<abs-project-dir>"
+   "<SKILL>/.venv/bin/python" "<SKILL>/scripts/visual_qa.py" "<abs-project-dir>"
    ```
-   - Inspect `<project>/CONTACT_SHEET.jpg` visually and report real measured metrics (resolution, FPS, duration, LUFS, true peak, silence ratio, clash frames, frame count, motion delta).
-   - Any nonzero Blender worker exit code, missing frame, audio failure, or failed probe is a `FAIL` (or `BLOCKED` if an external environment blocker cannot be resolved).
+   - Visually inspect `CONTACT_SHEET.jpg` and `EVENT_FRAMES/`. Keep automated technical `PASS` strictly separate from human visual/audio sign-off (`PENDING_HUMAN_REVIEW`).
 
 ## Engine Boundaries & Integrity
 
-- Runs 100% locally with **zero paid APIs** (no ElevenLabs, no cloud TTS).
-- Built-in local TTS is **Kokoro-82M** (Apache-2.0) with native word timestamps; bring-your-own `vo.wav` + `words.json` supports any language, and optional external-venv hooks (`--voice-backend external`) support experimental backends like Chatterbox or Qwen3-TTS without bundling conflicting dependencies.
-- Keep `roblox-animation` completely self-contained and independent from other animation projects or skills.
+- 100% local execution with **zero paid APIs** (no ElevenLabs, no mandatory cloud TTS/SFX).
+- Built-in local TTS is **Kokoro-82M** (Apache-2.0) running 100% offline once cached; custom `vo.wav` + `words.json` and isolated external venv hooks (`--voice-backend external`) are supported cleanly.
+- External CC0/MIT-royalty-free SFX packs live in `${BLOX_RUNTIME_ROOT:-~/.local/share/roblox-animation-runtime}/sfx_packs/` (never committed as large binaries to Git).
+- Keep `roblox-animation` independent from unrelated projects, skills, and MCP configs.

@@ -20,7 +20,7 @@ Roblox-Skills/ (Single Source of Truth Git Repo)
     └── codex/                 # Symlink target for ~/.agents/skills/roblox-animation
         ├── SKILL.md           # Codex manifest
         ├── agents/openai.yaml # Codex UI discovery metadata
-        ├── scripts/run.sh     # Codex wrapper (BLOX_PROCS=1, BLOX_POST_PROCS=2, captions/branding ON defaults)
+        ├── scripts/run.sh     # Codex wrapper -> delegates to canonical scripts/run.py (unified clean defaults: captions/branding OFF)
         ├── assets/studio/kit  # Relative symlink -> ../../../../kit
         └── runtime            # Local gitignored symlink -> ~/.local/share/roblox-animation-runtime/codex-runtime
 ```
@@ -75,7 +75,12 @@ Prerequisites:
 - **Clean output & captions OFF by default**: captions (`--captions`) and Beta Version branding (`--branding`) are opt-in, respecting third-party trademarks and clean visual storytelling.
 - **Upgraded local voice pipeline (`scripts/voice_adapters.py`)**: per-line loudness leveling across multi-character dialogue, leading/trailing silence trimming, tighter shot pacing, `HF_HUB_DISABLE_XET=1` stall protection, `en_core_web_sm` pinned in requirements, and pluggable external adapter hooks.
 - **Physics/lab procedural SFX & subtle room tone**: added `metal_clank`, `mag_hum`, `eddy_whir`, `spark_zap`, `whoosh_soft`, subtle `-42 LUFS` room tone, and disabled unrequested auto-silence holes.
-- **Production hardening**: checkpoint & resume rendering (`--resume` default), strict Blender worker exit-code checking & per-worker logs, accurate macOS/Linux/Windows RAM detection (`scripts/doctor.py`), bounded concurrency, and truthful post-render verification (`scripts/verify.py`).
+- **Production hardening (A0–A2)**: manifest-bound checkpoint & resume (`scripts/run_manifest.py`), atomic frame/blend/MP4 writes, strict full-decode verification (`scripts/verify.py`), unified clean defaults across Antigravity and Codex, bounded concurrency, and comprehensive negative-control tests.
+- **Visible World Rules & Generic Animation Engine (A3)**: declarative `world_rules` state machine (`kit/blox/world_rules.py`, `kit/blox/anim_tracks.py`, `kit/blox/attachments.py`) supporting continuous real-time countdowns, counters, symbols, golden dissolve particles, strict `absence != zero`, bone-evaluated 3D attachments, seeded crowd with badges, and strict schema validation (`scripts/spec_validation.py`).
+- **Character Acting & Cinematic Camera/Lighting (A4–A5)**: contact-aware sitting/emotional poses (`sit_bench`, `sit_scared`, `comfort_sit`, `reach_shoulder`, `look_up`, `walk_isolated`, `hesitate`, `warm_smile_stand`), 5 new emotion faces, `look_at` eye-line solver, `park_bench_wide` & `school_locker_row`, diegetic-rule mobile headroom guard, rainy (`weather: 'rain'`) & `warm_relief`/`golden` moods, and native 9:16 + 16:9 recomposition.
+- **Youthful Voice Studio (A6)**: 40 auditioned offline profiles (`28` unique Apache-2.0 Kokoro-82M English speakers + `12` neural 256-dim speaker-embedding tensor blends) in `kit/audio/voices/catalog.json`, deterministic `scripts/voice_director.py`, CLI + offline HTML audition board (`scripts/voice_preview.py`), speaker-attributed `voice_timing.json`, and speaker-only mouth lip-sync.
+- **Cinematic SFX Studio & 5-Stem Sound Director (A7)**: license-verified, decoded & deduplicated SFX registry (`scripts/sfx_registry.py`, `kit/audio/procedural/generators.py`, `kit/audio/sfx/catalog.json`) supporting external CC0/MIT packs in `${BLOX_RUNTIME_ROOT}/sfx_packs/`, non-phonk cinematic motifs (`mystery_piano`, `rain_melancholy`, `emotional_warm`, `wonder_reveal`), 5 sample-aligned 48 kHz stems (`VOICE_MASTER`, `MUSIC_STEM`, `SFX_STEM`, `AMBIENCE_STEM`, `MIX_MASTER`), and onset-sync verification (`scripts/audio_qa.py`).
+- **Story Director & Visual Critic (A8–A9)**: shared progressive-disclosure directing guides (`references/`), executable story planning suite (`scripts/story_director.py`), and evidence-based objective visual QA & bounded repair planner (`scripts/visual_qa.py`, `scripts/repair_plan.py`).
 
 ## Quick Usage
 

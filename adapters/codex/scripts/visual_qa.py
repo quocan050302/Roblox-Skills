@@ -1,0 +1,1 @@
+../../../scripts/visual_qa.py
