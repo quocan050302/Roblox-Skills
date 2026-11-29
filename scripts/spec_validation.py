@@ -27,13 +27,22 @@ VALID_ANIMS = {
     # A4 emotional & contact acting poses
     'sit_bench', 'sit_scared', 'reach_shoulder', 'comfort_sit', 'look_up',
     'walk_isolated', 'hesitate', 'warm_smile_stand',
+    # R2.A2 snappy motivated storytelling poses
+    'check_overhead', 'point_shock', 'recoil', 'whisper_gossip', 'huddle_rain', 'reach_comfort',
 }
 VALID_EXPRS = {
     'neutral', 'smile', 'grin', 'laugh', 'shock', 'scared', 'sad', 'worried',
     'angry', 'smug', 'think', 'blink',
     # A4 emotional aliases/states
     'curious', 'isolated', 'fear', 'compassion', 'relief',
+    # R2.A2 classic Roblox storytelling faces
+    'suspicion', 'shame', 'empathy', 'joy',
 }
+VALID_HAIRS = {
+    'short', 'curly', 'spiky', 'cap', 'long', 'pigtails', 'bald', 'bun', 'grey_old',
+    'messy', 'beanie', 'cap_backwards', 'side_sweep',
+}
+VALID_MOODS = {'sunny', 'storm', 'night', 'rainy', 'warm_relief', 'golden', 'roblox_day', 'rainy_r2'}
 VALID_CAMS = {
     'ecu', 'cu', 'mcu', 'ms', 'mls', 'ws', 'ews', 'ots', 'low', 'worm',
     'ground', 'high', 'top', 'ins', 'pov', 'two', 'est', 'ws_track', 'react',
@@ -113,10 +122,19 @@ def validate_spec(spec, strict=True):
     if not isinstance(fps, int) or fps <= 0:
         errors.append(f'spec.fps must be positive int, got {fps!r}')
 
+    if spec.get('style') is not None:
+        import style_registry as _sr
+        if str(spec['style']) not in _sr.valid_style_ids():
+            errors.append(f"spec.style: unknown style profile {spec['style']!r}")
+
     cast = spec.get('cast')
     if not isinstance(cast, dict):
         errors.append('spec.cast must be an object mapping actor names to specs')
         cast = {}
+    else:
+        for cname, cspec in cast.items():
+            if isinstance(cspec, dict) and cspec.get('hair') and strict and cspec['hair'] not in VALID_HAIRS:
+                errors.append(f'cast.{cname}: unsupported hair {cspec["hair"]!r}')
     crowd_names = set()
     for c_idx, c_item in enumerate(spec.get('crowd') or []):
         if not isinstance(c_item, dict):
@@ -156,6 +174,9 @@ def validate_spec(spec, strict=True):
         cam = s.get('cam', 'ms')
         if strict and cam not in VALID_CAMS:
             errors.append(f'shots[{si}]: unsupported cam preset {cam!r}')
+        mood = s.get('mood')
+        if strict and mood is not None and mood not in VALID_MOODS:
+            errors.append(f'shots[{si}]: unsupported mood {mood!r}')
 
         seen_actors = set()
         for ai, a in enumerate(s.get('actors') or []):

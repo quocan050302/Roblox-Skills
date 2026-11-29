@@ -1084,15 +1084,33 @@ MOODS = {
         key_col=(0.82, 0.88, 1.0), fill_col=(0.70, 0.79, 0.95), rim_col=(0.74, 0.84, 1.0), winl_col=(0.72, 0.82, 0.98),
         prac_col=(1.0, 0.86, 0.66), prac_int=0.55,
         fog=0.014, wet=1.0, win=0.55, lamp=0.65, neon=0.35, prac=0.5, expo=-0.25),
+    'roblox_day': dict(
+        sky_hor=(0.48, 0.74, 0.96), sky_zen=(0.10, 0.36, 0.78), cloud_col=(0.98, 0.99, 1.0), cloud=0.30, cam_str=1.08,
+        lit_hor=(0.28, 0.32, 0.36), lit_zen=(0.48, 0.62, 0.80), lit_str=0.92,
+        sun=4.8, sun_col=(1.0, 0.96, 0.88), elev=50.0, az=-52.0,
+        ext_key=0.14, ext_fill=0.90, ext_rim=1.15, int_key=0.72, int_fill=0.68, int_rim=0.80, win_light=0.72, int_storm=0.0,
+        storm_col=(0.62, 0.76, 1.0),
+        key_col=(1.0, 0.95, 0.86), fill_col=(0.82, 0.92, 1.0), rim_col=(1.0, 0.95, 0.84), winl_col=(0.88, 0.95, 1.0),
+        prac_col=(1.0, 0.92, 0.78), prac_int=0.35,
+        fog=0.0, wet=0.0, win=0.0, lamp=0.0, neon=0.0, prac=0.25, expo=-0.08),
+    'rainy_r2': dict(
+        sky_hor=(0.16, 0.24, 0.36), sky_zen=(0.06, 0.11, 0.22), cloud_col=(0.18, 0.23, 0.32), cloud=0.82, cam_str=0.90,
+        lit_hor=(0.14, 0.20, 0.30), lit_zen=(0.18, 0.26, 0.40), lit_str=0.82,
+        sun=0.75, sun_col=(0.74, 0.84, 1.0), elev=28.0, az=-48.0,
+        ext_key=0.62, ext_fill=0.42, ext_rim=1.25, int_key=0.22, int_fill=0.22, int_rim=0.55, win_light=0.15, int_storm=0.55,
+        storm_col=(0.56, 0.72, 1.0),
+        key_col=(0.84, 0.90, 1.0), fill_col=(0.66, 0.78, 0.98), rim_col=(0.72, 0.88, 1.0), winl_col=(0.70, 0.82, 1.0),
+        prac_col=(1.0, 0.84, 0.56), prac_int=0.65,
+        fog=0.004, wet=1.0, win=0.60, lamp=0.80, neon=0.40, prac=0.60, expo=-0.22),
     'warm_relief': dict(
-        sky_hor=(0.94, 0.72, 0.50), sky_zen=(0.30, 0.54, 0.86), cloud_col=(1.0, 0.88, 0.72), cloud=0.32, cam_str=1.05,
-        lit_hor=(0.88, 0.68, 0.46), lit_zen=(0.40, 0.62, 0.88), lit_str=1.1,
-        sun=3.6, sun_col=(1.0, 0.85, 0.62), elev=22.0, az=-42.0,
-        ext_key=1.15, ext_fill=0.52, ext_rim=1.35, int_key=0.75, int_fill=0.45, int_rim=0.7, win_light=0.85, int_storm=0.0,
-        storm_col=(1.0, 0.9, 0.75),
-        key_col=(1.0, 0.88, 0.72), fill_col=(0.82, 0.88, 1.0), rim_col=(1.0, 0.84, 0.56), winl_col=(1.0, 0.86, 0.64),
-        prac_col=(1.0, 0.86, 0.62), prac_int=0.4,
-        fog=0.005, wet=0.25, win=0.2, lamp=0.25, neon=0.0, prac=0.2, expo=0.05),
+        sky_hor=(0.88, 0.62, 0.38), sky_zen=(0.18, 0.42, 0.76), cloud_col=(1.0, 0.86, 0.68), cloud=0.28, cam_str=1.02,
+        lit_hor=(0.38, 0.30, 0.22), lit_zen=(0.42, 0.56, 0.78), lit_str=0.86,
+        sun=3.9, sun_col=(1.0, 0.84, 0.58), elev=24.0, az=-44.0,
+        ext_key=0.18, ext_fill=0.55, ext_rim=1.15, int_key=0.72, int_fill=0.48, int_rim=0.75, win_light=0.78, int_storm=0.0,
+        storm_col=(1.0, 0.88, 0.72),
+        key_col=(1.0, 0.88, 0.70), fill_col=(0.80, 0.88, 1.0), rim_col=(1.0, 0.82, 0.50), winl_col=(1.0, 0.86, 0.64),
+        prac_col=(1.0, 0.86, 0.62), prac_int=0.35,
+        fog=0.0, wet=0.15, win=0.15, lamp=0.20, neon=0.0, prac=0.2, expo=-0.16),
 }
 MOODS['golden'] = MOODS['warm_relief']
 _LAST = ('sunny', 1.0)
@@ -1176,7 +1194,7 @@ def dof(cam_obj, focus, fstop=1.8):
     d.aperture_blades = 7
 
 
-def setup_render(scene, width=None, height=None, res_percent=None, samples=None):
+def setup_render(scene, width=None, height=None, res_percent=None, samples=None, style_profile=None):
     items = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
     scene.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in items else 'BLENDER_EEVEE_NEXT'
     r = scene.render
@@ -1225,14 +1243,25 @@ def setup_render(scene, width=None, height=None, res_percent=None, samples=None)
         print('[sets] raytracing options', e)
     vs = scene.view_settings
     vs.view_transform = 'AgX'
+    target_look = (style_profile or {}).get('color_look', 'AgX - Medium High Contrast')
     try:
-        vs.look = 'AgX - Medium High Contrast'
+        vs.look = target_look
     except Exception:
-        vs.look = 'None'
+        try:
+            vs.look = 'AgX - Medium High Contrast'
+        except Exception:
+            vs.look = 'None'
     vs.gamma = 1.0
     scene.display_settings.display_device = 'sRGB'
     _world()
     _drive(scene, 'view_settings.exposure', 'expo', ['expo'])
     _compositor(scene)
+    if style_profile and scene.compositing_node_group:
+        gl = scene.compositing_node_group.nodes.get('bloom')
+        if gl:
+            if 'bloom_strength' in style_profile:
+                gl.inputs['Strength'].default_value = float(style_profile['bloom_strength'])
+            if 'bloom_threshold' in style_profile:
+                gl.inputs['Threshold'].default_value = float(style_profile['bloom_threshold'])
     if scene.camera is not None:
         scene.camera.data.dof.use_dof = True

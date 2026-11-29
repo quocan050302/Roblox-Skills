@@ -74,11 +74,14 @@ def yawdir(yaw):
     return Vector((math.sin(r), -math.cos(r), 0))
 
 
+import style_registry
+STYLE_PROFILE = style_registry.resolve_style_profile(SPEC.get('style'))
+
 # ---------- scene ----------
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 sc = bpy.context.scene
-sets.setup_render(sc, width=RES_W, height=RES_H, res_percent=RES_PCT, samples=SAMPLES)
+sets.setup_render(sc, width=RES_W, height=RES_H, res_percent=RES_PCT, samples=SAMPLES, style_profile=STYLE_PROFILE)
 sc.render.fps = FPS
 sc.frame_start = 0
 sc.frame_end = N - 1
@@ -102,6 +105,7 @@ for nm, spec in SPEC['cast'].items():
     spec['shoes'] = tuple(spec.get('shoes', (0.9, 0.9, 0.9)))
     spec['hair_color'] = tuple(spec.get('hair_color', (0.2, 0.1, 0.05)))
     spec.setdefault('branding', USE_BRANDING)
+    spec.setdefault('style', STYLE_PROFILE['id'])
     CAST[nm] = chars.make_char(nm, spec)
 
 CROWD_ACTORS = []
@@ -128,6 +132,9 @@ for _ci, _cspec in enumerate(SPEC.get('crowd') or []):
             'hair_color': tuple(_slot.get('hair_color', (0.16, 0.11, 0.08))),
             'height': float(_slot.get('height', _rnd.uniform(0.90, 1.05))),
             'branding': False,
+            'style': STYLE_PROFILE['id'],
+            'extras': list(_slot.get('extras', [])),
+            'accent_color': tuple(_slot.get('accent_color', (0.95, 0.95, 0.96))),
         }
         _arm = chars.make_char(_cnm, _cs)
         CAST[_cnm] = _arm
@@ -866,7 +873,7 @@ for f in range(N):
 
     # Scene-wide atmospheric story rain (`weather: 'rain'`, distinct from cartoon cloud!)
     rnd_w = random.Random(91)
-    w_rain = (s.get('weather') == 'rain') or (s.get('mood') == 'rainy' and s.get('weather', 'rain') != 'none')
+    w_rain = (s.get('weather') == 'rain') or (s.get('mood') in ('rainy', 'rainy_r2') and s.get('weather', 'rain') != 'none')
     _o_set = ORIG[s['set']]
     for i, rw in enumerate(WEATHER_RAIN):
         rx = rnd_w.uniform(-11.0, 11.0)

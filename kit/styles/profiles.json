@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "default_legacy": "ROBLOX_BLOX_V1",
+  "default_r2": "ROBLOX_CLASSIC_STORY_R2",
+  "profiles": {
+    "ROBLOX_BLOX_V1": {
+      "id": "ROBLOX_BLOX_V1",
+      "label": "Legacy Blox Studio v1",
+      "description": "Original Beta Version Blox Studio proportions, face scale, and mood palette (preserved for full backward compatibility).",
+      "face_scale": 1.0,
+      "glint_scale": 1.0,
+      "cloth_roughness": 0.50,
+      "skin_roughness": 0.40,
+      "coat_weight": 0.12,
+      "bloom_strength": 0.35,
+      "bloom_threshold": 7.0,
+      "color_look": "AgX - Medium High Contrast",
+      "default_moods": {
+        "day": "sunny",
+        "rain": "rainy",
+        "relief": "warm_relief"
+      }
+    },
+    "ROBLOX_CLASSIC_STORY_R2": {
+      "id": "ROBLOX_CLASSIC_STORY_R2",
+      "label": "Authentic Roblox Classic Storytelling (R2)",
+      "description": "Crisp high-contrast classic blocky R6-inspired silhouettes, enlarged phone-readable iconic faces with bright glints, layered outfits (hoodies, varsity jackets, backpacks, beanies, headphones), vibrant Roblox studio palettes, and controlled non-washed-out lighting.",
+      "face_scale": 1.22,
+      "glint_scale": 1.35,
+      "cloth_roughness": 0.42,
+      "skin_roughness": 0.36,
+      "coat_weight": 0.16,
+      "bloom_strength": 0.24,
+      "bloom_threshold": 6.5,
+      "color_look": "AgX - High Contrast",
+      "mobile_test_res": [270, 480],
+      "target_hook_occupancy": [0.45, 0.75],
+      "default_moods": {
+        "day": "roblox_day",
+        "rain": "rainy_r2",
+        "relief": "warm_relief"
+      }
+    }
+  }
+}

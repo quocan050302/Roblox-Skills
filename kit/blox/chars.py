@@ -18,13 +18,18 @@ ANIMS = ['idle', 'talk', 'walk', 'run', 'point', 'shrug', 'shock', 'scared', 'ch
          'nod', 'headshake', 'flinch', 'slump', 'jump_joy', 'surrender', 'head_tilt', 'what', 'clap', 'lean_in',
          # [A4] contact-aware & emotional acting poses
          'sit_bench', 'sit_scared', 'comfort_sit', 'reach_shoulder', 'look_up',
-         'walk_isolated', 'hesitate', 'warm_smile_stand']
+         'walk_isolated', 'hesitate', 'warm_smile_stand',
+         # [R2.A2] snappy motivated storytelling acting poses
+         'check_overhead', 'point_shock', 'recoil', 'whisper_gossip', 'huddle_rain', 'reach_comfort']
 EXPRS = ['neutral', 'smile', 'grin', 'laugh', 'shock', 'scared', 'sad', 'worried', 'angry',
          'smug', 'think', 'blink',
          # [A4] emotional acting states
-         'curious', 'isolated', 'fear', 'compassion', 'relief']
+         'curious', 'isolated', 'fear', 'compassion', 'relief',
+         # [R2.A2] expressive classic Roblox storytelling faces
+         'suspicion', 'shame', 'empathy', 'joy']
 VISEMES = ['A', 'O', 'E', 'M']
-HAIR_STYLES = ['short', 'curly', 'spiky', 'cap', 'long', 'pigtails', 'bald', 'bun', 'grey_old']
+HAIR_STYLES = ['short', 'curly', 'spiky', 'cap', 'long', 'pigtails', 'bald', 'bun', 'grey_old',
+               'messy', 'beanie', 'cap_backwards', 'side_sweep']
 
 # ---------------------------------------------------------------- rig layout (adult, rest)
 HEAD_C = Vector((0, 0, 4.66))
@@ -330,6 +335,22 @@ def _expr_shapes(e):
         eyes = E(kind='happy', w=0.070, h=0.048)
         br = dict(by=0.315, tilt=-0.015, curve=0.028)
         m = _mouth('arc', w=0.165, cy=-0.255, a=0.068, t=0.022)
+    elif e == 'suspicion':
+        eyes = E(w=0.066, h=0.072, lid=0.45, lslant=0.18, dx=0.022)
+        br = {'L': dict(by=0.25, tilt=0.06, curve=-0.004), 'R': dict(by=0.31, tilt=-0.02, curve=0.016)}
+        m = _mouth('line', w=0.11, cx=0.01, a=-0.015, t=0.022)
+    elif e == 'shame':
+        eyes = E(h=0.066, lid=0.62, lslant=-0.28, dy=-0.028)
+        br = dict(by=0.28, tilt=-0.07, curve=0.008)
+        m = _mouth('arc', w=0.10, cy=-0.295, a=-0.04, t=0.018)
+    elif e == 'empathy':
+        eyes = E(w=0.070, h=0.092, lid=0.90, lslant=-0.10)
+        br = dict(by=0.31, tilt=-0.04, curve=0.026)
+        m = _mouth('arc', w=0.15, cy=-0.262, a=0.055, t=0.021)
+    elif e == 'joy':
+        eyes = E(kind='happy', w=0.078, h=0.056)
+        br = dict(by=0.325, curve=0.032)
+        m = _mouth('D', w=0.18, cy=-0.21, a=0.032, d=0.14)
     else:
         raise ValueError(e)
     if 'L' in br:
@@ -350,8 +371,8 @@ def _vis_mouth(v):
 REGION_ORDER = ['eyes', 'brows', 'mouth', 'glint']
 
 
-def _wrap(p, eps):
-    x, z = p[0] * FACE_SX, p[1] * FACE_SY
+def _wrap(p, eps, face_scale=1.0):
+    x, z = p[0] * FACE_SX * face_scale, p[1] * FACE_SY * face_scale
     zs = HEAD_H / 2 - HEAD_BEV
     r = HEAD_R
     if abs(z) > zs:  # follow the rounded top/bottom (circular bevel profile)
@@ -374,10 +395,10 @@ def _flatten(shapes):
     return out
 
 
-def _face_object(name, mats):
+def _face_object(name, mats, face_scale=1.0):
     base = _expr_shapes('neutral')
     flat = _flatten(base)
-    verts = [_wrap(p, e) for p, e in flat]
+    verts = [_wrap(p, e, face_scale=face_scale) for p, e in flat]
     faces, fmat = [], []
     k = 0
     for ri, reg in enumerate(REGION_ORDER):
@@ -408,7 +429,7 @@ def _face_object(name, mats):
         for reg in regions:
             a, b = ranges[reg]
             for i in range(a, b):
-                sk.data[i].co = _wrap(fl[i][0], fl[i][1])
+                sk.data[i].co = _wrap(fl[i][0], fl[i][1], face_scale=face_scale)
         return sk
 
     for e in EXPRS:
@@ -538,6 +559,52 @@ def _hair(name, style, mat, mat2=None):
         _add_rbox(bm, P(0, 0.42, 0.18), (1.34, 0.5, 0.55), bevel=0.15, seg=3)
         for s in (1, -1):
             _add_rbox(bm, P(s * 0.6, 0.15, 0.22), (0.18, 0.8, 0.45), bevel=0.07, seg=2)
+    elif style == 'messy':
+        # Iconic Roblox fluffy/layered swept teen hair (distinct protagonist silhouette)
+        base()
+        for x, y, z, sx, sy, sz, rx, ry, rz in (
+            (-0.42, -0.52, 0.72, 0.46, 0.44, 0.24, -22, 12, -16),
+            (-0.08, -0.58, 0.74, 0.50, 0.48, 0.25, -26, 6, -8),
+            (0.28, -0.54, 0.70, 0.48, 0.44, 0.24, -24, -10, 12),
+            (0.52, -0.30, 0.62, 0.34, 0.52, 0.24, -10, -18, 16),
+            (-0.52, -0.26, 0.64, 0.34, 0.50, 0.24, -10, 18, -14),
+            (0.0, 0.10, 0.88, 1.18, 1.05, 0.26, 4, 0, 0),
+        ):
+            _add_rbox(bm, P(x, y, z), (sx, sy, sz), bevel=0.08, seg=2,
+                      rot=Euler((math.radians(rx), math.radians(ry), math.radians(rz))))
+    elif style == 'side_sweep':
+        # Clean classic Roblox side-parted swept hair
+        base()
+        _add_rbox(bm, P(0.14, -0.54, 0.68), (1.05, 0.34, 0.24), bevel=0.09, seg=2,
+                  rot=Euler((math.radians(-18), math.radians(-8), math.radians(10))))
+        _add_rbox(bm, P(-0.42, -0.42, 0.74), (0.48, 0.46, 0.22), bevel=0.09, seg=2,
+                  rot=Euler((math.radians(-10), math.radians(10), math.radians(-12))))
+    elif style == 'beanie':
+        # Cozy blocky Roblox knit beanie + fringe tufts peeking out
+        for s in (1, -1):
+            _add_rbox(bm, P(s * 0.58, 0.14, 0.24), (0.18, 0.82, 0.46), bevel=0.07, seg=2)
+        _add_rbox(bm, P(0, 0.42, 0.18), (1.28, 0.46, 0.52), bevel=0.14, seg=2)
+        _add_rbox(bm, P(-0.18, -0.58, 0.46), (0.56, 0.18, 0.18), bevel=0.06, seg=2,
+                  rot=Euler((math.radians(-15), 0, math.radians(-10))))
+        cb = bmesh.new()
+        _add_cyl(cb, P(0, 0.04, 0.66), HEAD_R + 0.08, 0.60, seg=32, bevel=0.22)
+        _add_cyl(cb, P(0, 0.03, 0.42), HEAD_R + 0.11, 0.20, seg=32, bevel=0.06)
+        _add_ico(cb, P(0, 0.08, 0.98), 0.18, sub=2)
+        me = bpy.data.meshes.new(name + '_beanie'); cb.to_mesh(me); cb.free()
+        obs.append(_obj(name + '_beanie', me, mat2 or mat))
+    elif style == 'cap_backwards':
+        # Backwards Roblox baseball cap + front spiky fringe
+        for s in (1, -1):
+            _add_rbox(bm, P(s * 0.58, 0.10, 0.26), (0.18, 0.86, 0.48), bevel=0.07, seg=2)
+        for x, rz in ((-0.32, -14), (0.0, 0), (0.32, 14)):
+            _add_rbox(bm, P(x, -0.58, 0.48), (0.34, 0.26, 0.18), bevel=0.06, seg=2,
+                      rot=Euler((math.radians(-22), 0, math.radians(rz))))
+        cb = bmesh.new()
+        _add_cyl(cb, P(0, 0.02, 0.62), HEAD_R + 0.07, 0.48, seg=32, bevel=0.20)
+        _add_rbox(cb, P(0, 0.84, 0.46), (0.96, 0.58, 0.08), bevel=0.03, seg=2)
+        _add_cyl(cb, P(0, 0.02, 0.86), 0.07, 0.05, seg=12)
+        me = bpy.data.meshes.new(name + '_cap_back'); cb.to_mesh(me); cb.free()
+        obs.append(_obj(name + '_cap_back', me, mat2 or mat))
     else:
         raise ValueError(style)
     if len(bm.verts):
@@ -621,7 +688,11 @@ def make_char(name, spec):
     shoes = spec.get('shoes', (0.12, 0.12, 0.14))
     hcol = spec.get('hair_color', (0.3, 0.18, 0.08))
     extras = spec.get('extras', [])
-    sleeves = spec.get('sleeves', 'long' if 'cardigan' in extras else 'short')
+    sleeves = spec.get('sleeves', 'long' if ({'cardigan', 'hoodie', 'varsity'} & set(extras)) else 'short')
+    style_id = spec.get('style')
+    face_scale = float(spec.get('face_scale', 1.22 if style_id == 'ROBLOX_CLASSIC_STORY_R2' else 1.0))
+    cloth_rough = 0.42 if style_id == 'ROBLOX_CLASSIC_STORY_R2' else 0.50
+    skin_rough = 0.36 if style_id == 'ROBLOX_CLASSIC_STORY_R2' else 0.40
 
     ad = bpy.data.armatures.new(name + '_rig')
     arm = bpy.data.objects.new(name, ad)
@@ -644,11 +715,13 @@ def make_char(name, spec):
     arm.show_in_front = False
     arm.hide_render = True
 
-    M_skin = _cmat(skin, 'skin', rough=0.4)
-    M_shirt = _cmat(shirt, 'cloth', rough=0.5, sheen=0.25)
-    M_pants = _cmat(pants, 'cloth', rough=0.5, sheen=0.25)
-    M_shoes = _cmat(shoes, 'shoe', rough=0.45)
-    M_hair = _cmat(hcol, 'hair', rough=0.5, sheen=0.3)
+    M_skin = _cmat(skin, 'skin', rough=skin_rough)
+    M_shirt = _cmat(shirt, 'cloth', rough=cloth_rough, sheen=0.22)
+    M_sleeve = _cmat(spec.get('sleeve_color', (0.95, 0.94, 0.90) if 'varsity' in extras else shirt),
+                     'sleeve', rough=cloth_rough, sheen=0.22)
+    M_pants = _cmat(pants, 'cloth', rough=cloth_rough + 0.04, sheen=0.20)
+    M_shoes = _cmat(shoes, 'shoe', rough=0.42)
+    M_hair = _cmat(hcol, 'hair', rough=0.46, sheen=0.28)
     parts = []
 
     def add(ob, bone, role):
@@ -660,24 +733,24 @@ def make_char(name, spec):
     add(_rbox(name + '_hips', (0, 0, 2.2), (1.98, 0.98, 0.42), M_pants, bevel=0.1), 'torso', 'torso')
     add(_head_mesh(name + '_head', M_skin), 'head', 'head')
     for s, sd in ((1, 'L'), (-1, 'R')):
-        add(_rbox(name + '_upper_arm.' + sd, (1.5 * s, 0, 3.5), (0.96, 0.96, 1.0), M_shirt, bevel=0.1), 'upper_arm.' + sd, 'arm')
+        add(_rbox(name + '_upper_arm.' + sd, (1.5 * s, 0, 3.5), (0.96, 0.96, 1.0), M_sleeve, bevel=0.1), 'upper_arm.' + sd, 'arm')
         add(_rbox(name + '_lower_arm.' + sd, (1.5 * s, 0, 2.66), (0.94, 0.94, 0.68),
-                  M_shirt if sleeves == 'long' else M_skin, bevel=0.1), 'lower_arm.' + sd, 'arm')
+                  M_sleeve if sleeves == 'long' else M_skin, bevel=0.1), 'lower_arm.' + sd, 'arm')
         add(_rbox(name + '_hand.' + sd, (1.5 * s, 0, 2.15), (0.92, 0.92, 0.3), M_skin, bevel=0.1), 'hand.' + sd, 'arm')
         add(_rbox(name + '_upper_leg.' + sd, (0.5 * s, 0, 1.5), (0.97, 0.97, 1.0), M_pants, bevel=0.1), 'upper_leg.' + sd, 'leg')
         add(_rbox(name + '_lower_leg.' + sd, (0.5 * s, 0, 0.64), (0.96, 0.96, 0.72), M_pants, bevel=0.1), 'lower_leg.' + sd, 'leg')
         add(_rbox(name + '_foot.' + sd, (0.5 * s, -0.06, 0.13), (0.96, 1.1, 0.26), M_shoes, bevel=0.08), 'foot.' + sd, 'leg')
 
     # face
-    M_ink = _mat('rbx_face_ink', (0.015, 0.015, 0.02), rough=0.55)
-    M_mouth = _mat('rbx_face_mouth', (0.06, 0.012, 0.015), rough=0.55)
-    M_glint = _mat('rbx_face_glint', (1, 1, 1), rough=0.4, emit=True)
-    fo = _face_object(name + '_face', [M_ink, M_mouth, M_glint])
+    M_ink = _mat('rbx_face_ink', (0.012, 0.012, 0.018), rough=0.50)
+    M_mouth = _mat('rbx_face_mouth', (0.06, 0.012, 0.015), rough=0.52)
+    M_glint = _mat('rbx_face_glint', (1, 1, 1), rough=0.35, emit=True)
+    fo = _face_object(name + '_face', [M_ink, M_mouth, M_glint], face_scale=face_scale)
     fo['rbx_role'] = 'face'
     _parent(fo, arm, 'head')
     # hair
     for ob in _hair(name + '_hair', spec.get('hair', 'short'), M_hair,
-                    _cmat(spec.get('cap_color', (0.1, 0.3, 0.85)), 'cap', rough=0.5)):
+                    _cmat(spec.get('cap_color', spec.get('accent_color', (0.1, 0.3, 0.85))), 'cap', rough=0.48)):
         ob['rbx_role'] = 'hair'
         _parent(ob, arm, 'head')
     # extras
@@ -685,6 +758,44 @@ def make_char(name, spec):
         g = _glasses(name + '_glasses', _mat('rbx_glasses', (0.05, 0.05, 0.06), rough=0.35))
         g['rbx_role'] = 'acc'; _parent(g, arm, 'head')
     acc = []
+    accent_rgb = spec.get('accent_color', (0.96, 0.96, 0.98))
+    M_acc = _cmat(accent_rgb, 'accent', rough=cloth_rough)
+    if 'hoodie' in extras:
+        # Layered classic Roblox hoodie: hood collar behind neck, front kangaroo pouch, drawstrings, chest stripe
+        M_hood = _cmat(_shade_col(shirt, 0.86), 'hood', rough=cloth_rough)
+        acc.append(_rbox(name + '_hood_back', (0, 0.54, 3.82), (1.36, 0.42, 0.52), M_hood, bevel=0.10))
+        acc.append(_rbox(name + '_hood_collar', (0, 0.0, 3.96), (1.42, 0.96, 0.22), M_hood, bevel=0.08))
+        acc.append(_rbox(name + '_pouch', (0, -0.525, 2.74), (1.32, 0.12, 0.48), M_hood, bevel=0.05))
+        acc.append(_rbox(name + '_hood_stripe', (0, -0.515, 3.38), (2.02, 0.06, 0.24), M_acc, bevel=0.02))
+        for s in (-0.24, 0.24):
+            acc.append(_rbox(name + f'_draw_{s:+.2f}', (s, -0.54, 3.62), (0.07, 0.06, 0.46), M_acc, bevel=0.02))
+    if 'varsity' in extras:
+        # Classic Roblox varsity/letterman jacket with hem trim, snap placket, and chest patch
+        acc.append(_rbox(name + '_v_collar', (0, 0.0, 3.98), (1.32, 0.98, 0.16), M_acc, bevel=0.05))
+        acc.append(_rbox(name + '_v_hem', (0, 0.0, 2.48), (2.04, 1.04, 0.18), M_acc, bevel=0.04))
+        acc.append(_rbox(name + '_v_placket', (0, -0.515, 3.22), (0.16, 0.06, 1.38), M_acc, bevel=0.02))
+        acc.append(_rbox(name + '_v_patch', (-0.48, -0.52, 3.48), (0.42, 0.06, 0.42), M_acc, bevel=0.04))
+    if 'stripe' in extras:
+        acc.append(_rbox(name + '_stripe_main', (0, 0.0, 3.36), (2.03, 1.03, 0.26), M_acc, bevel=0.02))
+        acc.append(_rbox(name + '_stripe_sub', (0, 0.0, 3.04), (2.03, 1.03, 0.10), M_acc, bevel=0.01))
+    if 'scarf' in extras:
+        M_sc = _cmat(spec.get('scarf_color', accent_rgb), 'scarf', rough=0.55)
+        acc.append(_rbox(name + '_scarf_ring', (0, -0.02, 3.98), (1.46, 1.12, 0.30), M_sc, bevel=0.10))
+        acc.append(_rbox(name + '_scarf_tail', (0.34, -0.56, 3.36), (0.36, 0.14, 0.95), M_sc, bevel=0.06))
+    if 'headphones' in extras:
+        M_hp = _cmat(spec.get('headphones_color', (0.12, 0.14, 0.18)), 'hp', rough=0.35)
+        M_hpa = _cmat(spec.get('accent_color', (0.20, 0.78, 0.98)), 'hpa', rough=0.35)
+        acc.append(_rbox(name + '_hp_band', (0, 0.38, 3.96), (1.32, 0.22, 0.18), M_hp, bevel=0.06))
+        for s in (-1, 1):
+            acc.append(_rbox(name + f'_hp_cup_{s}', (s * 0.62, -0.20, 3.88), (0.24, 0.42, 0.42), M_hp, bevel=0.08))
+            acc.append(_rbox(name + f'_hp_trim_{s}', (s * 0.72, -0.20, 3.88), (0.06, 0.30, 0.30), M_hpa, bevel=0.04))
+    if 'backpack' in extras:
+        M_bp = _cmat(spec.get('backpack_color', (0.18, 0.22, 0.30)), 'bp', rough=0.52)
+        M_bpa = _cmat(accent_rgb, 'bpa', rough=0.45)
+        acc.append(_rbox(name + '_bp_main', (0, 0.78, 3.24), (1.44, 0.62, 1.38), M_bp, bevel=0.12))
+        acc.append(_rbox(name + '_bp_pouch', (0, 1.10, 2.94), (1.06, 0.24, 0.62), M_bpa, bevel=0.07))
+        for s in (-0.64, 0.64):
+            acc.append(_rbox(name + f'_bp_strap_{s:+.2f}', (s, -0.51, 3.30), (0.22, 0.08, 1.32), M_bp, bevel=0.03))
     if 'collar' in extras or 'tie' in extras:
         cc = _cmat(_shade_col(shirt, 0.92), 'collar', rough=0.5)
         for s in (1, -1):
@@ -1029,6 +1140,61 @@ def _static(anim, t):
             P.update(_arm_fk(s, fwd=6, out=5 + 1.5 * br, elbow=14))
         P['torso'] = _R(-1 + 0.8 * br, 0, 2 * math.sin(2 * math.pi * t / 6.0))
         P['head'] = _R(-2 + 2.5 * math.sin(2 * math.pi * t / 3.2), 3 * math.sin(2 * math.pi * t / 5.0), 0)
+    elif anim == 'check_overhead':
+        # Snappy anticipation -> raise right arm high to side of empty headspace (never blocking face!)
+        u = min(1.0, max(0.0, t / 0.30))
+        e = u * u * (3 - 2 * u)
+        sw = math.sin(2 * math.pi * 1.8 * max(0.0, t - 0.25)) * 12.0 * e
+        P.update(_arm_fk(-1, fwd=24 * e, out=142 * e, elbow=38 * e + sw, spread=-18 * e))
+        P.update(_arm_fk(1, fwd=12, out=10, elbow=24))
+        P['torso'] = _R(-5 * e, -4 * e, 5 * e)
+        P['head'] = _R(-24 * e, 8 * e, -4 * e + 0.25 * sw)
+    elif anim == 'point_shock':
+        # Anticipation dip -> sharp upward point toward anomaly above another actor's head
+        u = min(1.0, max(0.0, t / 0.22))
+        e = u * u * (3 - 2 * u)
+        P.update(_arm_fk(-1, fwd=112 * e, out=16 * e, elbow=8 * (1 - e)))
+        P.update(_arm_fk(1, fwd=18 * e, out=14 * e, elbow=46 * e))
+        P['torso'] = _R(8 * e, 0, -10 * e)
+        P['head'] = _R(-10 * e, -5 * e, -8 * e)
+        root = Vector((0, -0.14 * e, 0.04 * math.sin(math.pi * u)))
+    elif anim == 'recoil':
+        # Snappy step-back recoil with defensive raised forearms
+        u = min(1.0, max(0.0, t / 0.24))
+        e = u * u * (3 - 2 * u)
+        for s in (1, -1):
+            P.update(_arm_fk(s, fwd=48 * e, out=16 * e, elbow=88 * e, spread=18 * e))
+        P['torso'] = _R(-12 * e, 0, 5 * e)
+        P['head'] = _R(-10 * e, 6 * e, 4 * e)
+        root = Vector((0, 0.24 * e, -0.05 * e))
+    elif anim == 'whisper_gossip':
+        # Leaning sideways whispering with hand near mouth + side glance
+        u = min(1.0, max(0.0, t / 0.30))
+        e = u * u * (3 - 2 * u)
+        P.update(_arm_fk(-1, fwd=88 * e, out=8 * e, elbow=92 * e, spread=-65 * e))
+        P.update(_arm_fk(1, fwd=10, out=6, elbow=18))
+        P['torso'] = _R(8 * e, 8 * e, -12 * e)
+        P['head'] = _R(4 * e, 6 * e, -16 * e + 3 * math.sin(2 * math.pi * 1.4 * t))
+    elif anim == 'huddle_rain':
+        # Seated on bench hunched tight hugging knees with subtle shiver in rain
+        tr = 0.9 * math.sin(2 * math.pi * 8.0 * t)
+        for s in (1, -1):
+            P.update(_leg(s, fwd=90, knee=94, foot=8, out=-2))
+            P.update(_arm_fk(s, fwd=54, out=-8, elbow=82, spread=-44))
+        P['torso'] = _R(16 + tr, 0, tr * 0.4)
+        P['head'] = _R(18, -5, 3 * math.sin(2 * math.pi * t / 3.0))
+        root = Vector((0, -0.16, 1.45 + 0.48 - HIP_Z))
+    elif anim == 'reach_comfort':
+        # Seated beside friend leaning gently toward viewer-right with warm reassuring gesture (no torso clip)
+        u = min(1.0, max(0.0, t / 0.45))
+        e = u * u * (3 - 2 * u)
+        for s in (1, -1):
+            P.update(_leg(s, fwd=90, knee=88, foot=4, out=2))
+        P.update(_arm_fk(-1, fwd=22, out=6, elbow=34))
+        P.update(_arm_fk(1, fwd=36 * e + 16, out=24 * e + 6, elbow=40 * e + 14, spread=-12 * e))
+        P['torso'] = _R(5 * e, 5 * e, 14 * e)
+        P['head'] = _R(2, -5 * e, 16 * e)
+        root = Vector((0, -0.16, 1.45 + 0.49 - HIP_Z))
     else:
         raise ValueError(anim)
     return P, root

@@ -42,7 +42,7 @@ def init_rule_state(entity_cfg):
         'dissolve_t': None,
         'mode': mode,
         'value': val if present else None,
-        'symbol': entity_cfg.get('initial_symbol', ''),
+        'symbol': entity_cfg.get('initial_symbol') if 'initial_symbol' in entity_cfg else entity_cfg.get('symbol', ''),
         'format': entity_cfg.get('format', 'mm:ss' if mode == 'countdown' else 'int'),
         'prefix': str(entity_cfg.get('prefix', '')),
         'suffix': str(entity_cfg.get('suffix', '')),
