@@ -1,0 +1,15 @@
+{
+  "repo": "https://github.com/gokayfem/video-to-blender",
+  "commit_sha": "bfeca3ff77d1468f3f9c6a801342cb6286e3f6b1",
+  "tree_sha": "41d1956fa7a3985a4dda860d4d6f3d96bc965658",
+  "license": "MIT",
+  "vendored_paths": [
+    "skills/procedural-blender-nodes/nodekit",
+    "skills/procedural-blender-nodes/library"
+  ],
+  "excluded_paths": [
+    "prompts/*",
+    "scripts/demo resets"
+  ],
+  "local_patches": []
+}

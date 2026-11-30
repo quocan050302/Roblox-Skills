@@ -567,11 +567,38 @@ def resolve_asset_audio(
         raise FileNotFoundError(f'External SFX asset missing locally: {p} (id={asset.get("id")})')
     # Verify hash integrity (never allow BLOX_SKIP_SFX_HASH bypass in strict_release)
     skip_hash = (not strict_release) and (os.environ.get('BLOX_SKIP_SFX_HASH') == '1')
+    a = None
     if asset.get('sha256') and not skip_hash:
         actual = sha256_file(p)
         if actual != asset['sha256']:
-            raise RuntimeError(f'SFX hash mismatch for {asset["id"]}: expected {asset["sha256"][:12]}, got {actual[:12]}')
-    a, _ = decode_audio_48k(p, strict_xerror=strict_release)
+            is_foleykit = (str(asset.get('pack_id') or '') == 'foleykit_cc0')
+            if is_foleykit:
+                a_cand, sr_cand = decode_audio_48k(p, strict_xerror=strict_release)
+                an = analyze_audio(a_cand, sr=sr_cand)
+                fk_sha = _git_head_if_repo(root / 'foleykit_repo')
+                cat_meta = asset
+                if not cat_meta.get('audio_fp') or not cat_meta.get('revision'):
+                    for _ca in (load_catalog().get('assets') or []):
+                        if _ca.get('id') == asset.get('id'):
+                            cat_meta = _ca
+                            break
+                exp_rev = str(cat_meta.get('revision') or '')
+                rev_ok = bool(fk_sha and exp_rev and fk_sha.startswith(exp_rev[:12]))
+                fp_ok = bool(cat_meta.get('audio_fp') and an.get('audio_fp') == cat_meta.get('audio_fp'))
+                dur_ok = abs(float(an.get('duration_s', -99.0)) - float(cat_meta.get('duration_s') or 0.0)) <= 0.002
+                rms_ok = abs(float(an.get('rms_db', -99.0)) - float(cat_meta.get('rms_db') or 0.0)) <= 0.05
+                pk_ok = abs(float(an.get('peak_db', -99.0)) - float(cat_meta.get('peak_db') or 0.0)) <= 0.05
+                if an.get('valid') and rev_ok and fp_ok and dur_ok and rms_ok and pk_ok:
+                    a = a_cand
+                else:
+                    raise RuntimeError(
+                        f'SFX hash mismatch for {asset["id"]}: expected {asset["sha256"][:12]}, got {actual[:12]} '
+                        f'(foleykit cross-arch check failed: rev={rev_ok}, fp={fp_ok}, dur={dur_ok}, rms={rms_ok}, pk={pk_ok})'
+                    )
+            else:
+                raise RuntimeError(f'SFX hash mismatch for {asset["id"]}: expected {asset["sha256"][:12]}, got {actual[:12]}')
+    if a is None:
+        a, _ = decode_audio_48k(p, strict_xerror=strict_release)
     return a
 
 

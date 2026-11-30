@@ -1,0 +1,19 @@
+{
+  "repo": "https://github.com/alexderbin/sketch3d-blender",
+  "commit_sha": "099dbe58eaf53951011fe8cd0966d2021b12ac66",
+  "tree_sha": "b6bac126dd02303cf6db0f807b790b95e1453eb0",
+  "license": "MIT (code) + CC0 (data/shake.json)",
+  "vendored_paths": [
+    "components/camera/move/frame.py",
+    "components/camera/move/rig.py",
+    "components/camera/data/shake.json"
+  ],
+  "excluded_paths": [
+    "core/ext/*",
+    "core/blender/run.py (mainfile/factory reset)",
+    "cv2/shapely ensemble scripts"
+  ],
+  "local_patches": [
+    "Rewrote internal module import paths to package-relative imports and added pure-NumPy api_math.look_at"
+  ]
+}

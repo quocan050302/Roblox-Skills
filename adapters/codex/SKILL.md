@@ -9,7 +9,7 @@ Thin Codex adapter symlinked directly to the shared Git Single Source of Truth e
 
 ## Reference Guides
 
-Read [Story Director](references/STORY_DIRECTOR.md), [Visible World Rules](references/VISIBLE_WORLD_RULES.md), [Visual Direction](references/VISUAL_DIRECTION.md), [Acting Direction](references/ACTING_DIRECTION.md), [Voice Casting](references/VOICE_CASTING.md), [Music Direction](references/MUSIC_DIRECTION.md), [Sound Direction](references/SOUND_DIRECTION.md), [Quality Gates](references/QUALITY_GATES.md), [Production Workflow](references/production.md), [Shot API](references/API.md), and [Runtime](references/runtime.md).
+Read [Story Director](references/STORY_DIRECTOR.md), [Visible World Rules](references/VISIBLE_WORLD_RULES.md), [World Building Engine](references/WORLD_BUILDING.md), [Visual Direction](references/VISUAL_DIRECTION.md), [Acting Direction](references/ACTING_DIRECTION.md), [Voice Casting](references/VOICE_CASTING.md), [Music Direction](references/MUSIC_DIRECTION.md), [Sound Direction](references/SOUND_DIRECTION.md), [Quality Gates](references/QUALITY_GATES.md), [Production Workflow](references/production.md), [Shot API](references/API.md), and [Runtime](references/runtime.md).
 
 ## Preflight & Engine Identity
 

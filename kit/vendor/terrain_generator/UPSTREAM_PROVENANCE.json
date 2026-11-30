@@ -1,0 +1,14 @@
+{
+  "repo": "https://github.com/Guy-Shalev/terrain-generator",
+  "commit_sha": "24a5b17024f9e93bec22dfb4671231c769b5b37b",
+  "tree_sha": "05ff020179fb1b383014ed8c3a8a9947c82e037d",
+  "license": "MIT",
+  "vendored_paths": [
+    "terrain/{__init__,world,tectonics,elevation,hydrology,climate,rivers,trees,noise,grid,export}.py"
+  ],
+  "excluded_paths": [
+    "terrain/render.py",
+    "main.py (Pygame GUI viewer)"
+  ],
+  "local_patches": []
+}

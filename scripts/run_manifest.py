@@ -87,6 +87,8 @@ def compute_render_key(project_dir, engine_sha256, settings=None, blender_bin=No
     blend_p = proj / 'scene.blend'
     timed_p = proj / 'timed.json'
     words_p = proj / 'words.json'
+    wplan_p = proj / 'WORLD_PLAN.json'
+    wman_p = proj / 'WORLD_ASSET_MANIFEST.json'
     payload = {
         'schema_version': SCHEMA_VERSION,
         'engine_sha256': engine_sha256,
@@ -96,6 +98,10 @@ def compute_render_key(project_dir, engine_sha256, settings=None, blender_bin=No
         'settings': settings or {},
         'blender_version': _blender_version_str(blender_bin),
     }
+    if wplan_p.is_file():
+        payload['world_plan_sha256'] = sha256_file(wplan_p)
+    if wman_p.is_file():
+        payload['world_asset_manifest_sha256'] = sha256_file(wman_p)
     return canonical_json_hash(payload), payload
 
 

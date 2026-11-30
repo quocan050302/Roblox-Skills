@@ -1,0 +1,222 @@
+"""Deterministic Region-Scoped Weather Particles & Material/Light Driver (R3.A6).
+
+Builds region-bounded analytic particle pools (snowflakes restricted to the Winter zone,
+rain in storm zones, luminous fireflies/lantern-embers in Eternal Night) positioned strictly
+from absolute time `t = f / fps` — ZERO frame-order simulation drift across workers!
+"""
+from __future__ import annotations
+
+import math
+import random
+from typing import Any, Dict, List, Optional, Tuple
+
+from .biome import hex_rgba
+from .world_events import evaluate_world_events_at_time
+
+OFF_Z = -1800.0
+
+
+def _particle_mat(name: str, hex_col: str, emit: float = 0.8, alpha: float = 0.88) -> Any:
+    import bpy
+    m = bpy.data.materials.get(name)
+    if m is not None:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get('Principled BSDF')
+    if bsdf:
+        bsdf.inputs['Base Color'].default_value = hex_rgba(hex_col)
+        bsdf.inputs['Roughness'].default_value = 0.35
+        bsdf.inputs['Emission Color'].default_value = hex_rgba(hex_col)
+        bsdf.inputs['Emission Strength'].default_value = emit
+        if alpha < 1.0:
+            bsdf.inputs['Alpha'].default_value = alpha
+            try:
+                m.surface_render_method = 'BLENDED'
+            except Exception:
+                pass
+    return m
+
+
+class WorldWeatherRig:
+    """Manages deterministic region-scoped weather particles & dynamic terrain/water/lantern keyframes."""
+
+    def __init__(
+        self,
+        world_spec: Dict[str, Any],
+        collection: Any,
+        origin: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+        terrain_mat: Any = None,
+        water_info: Optional[Dict[str, Any]] = None,
+        lantern_light_names: Optional[List[str]] = None,
+    ):
+        import bmesh
+        import bpy
+
+        self.spec = world_spec
+        self.origin = origin
+        self.terrain_mat = terrain_mat
+        self.water_info = water_info
+        self.lantern_light_names = list(lantern_light_names or [])
+        self.base_light_energies: Dict[str, float] = {}
+        for lnm in self.lantern_light_names:
+            lo = bpy.data.objects.get(lnm)
+            if lo is not None and lo.type == 'LIGHT':
+                self.base_light_energies[lnm] = float(lo.data.energy)
+
+        self.zones: List[Dict[str, Any]] = []
+        reg_by_id = {str(r['id']): r for r in (world_spec.get('regions') or []) if isinstance(r, dict) and r.get('id')}
+        seed = int(world_spec.get('seed', 42))
+
+        for zi, wz in enumerate((world_spec.get('weather') or {}).get('zones') or []):
+            kind = str(wz.get('kind') or 'none')
+            if kind in ('none', 'wind_gust'):
+                continue
+            reg = reg_by_id.get(str(wz.get('region_id') or '')) or {}
+            xr = wz.get('x_range') or reg.get('x_range') or [-40.0, 40.0]
+            yr = wz.get('y_range') or reg.get('y_range') or [-40.0, 40.0]
+            z_lo = float(wz.get('z_min', 0.5))
+            z_hi = float(wz.get('z_max', 24.0))
+            count = min(90, max(12, int(wz.get('count', 56))))
+
+            if kind == 'snow':
+                mat = _particle_mat('RBX_WeatherSnow', '#f2f8ff', emit=1.1, alpha=0.92)
+                bm = bmesh.new()
+                bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.14)
+            elif kind == 'fireflies':
+                mat = _particle_mat('RBX_WeatherFirefly', '#ffcf5c', emit=6.0, alpha=0.95)
+                bm = bmesh.new()
+                bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.13)
+            else:
+                mat = _particle_mat('RBX_WeatherRain', '#c9e6ff', emit=0.7, alpha=0.65)
+                bm = bmesh.new()
+                from mathutils import Matrix
+                bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((0.04, 0.04, 1.35, 1.0)))
+
+            shared_me = bpy.data.meshes.new(f'WeatherParticleMesh_{zi}_{kind}')
+            bm.to_mesh(shared_me)
+            bm.free()
+            shared_me.materials.append(mat)
+
+            rnd = random.Random(seed * 31 + zi * 17 + 7)
+            objs = []
+            seeds_data = []
+            for pi in range(count):
+                ob = bpy.data.objects.new(f'WeatherP_{zi}_{pi}', shared_me)
+                ob.location = (0.0, 0.0, OFF_Z)
+                collection.objects.link(ob)
+                objs.append(ob)
+                seeds_data.append((
+                    rnd.uniform(float(xr[0]), float(xr[1])),
+                    rnd.uniform(float(yr[0]), float(yr[1])),
+                    rnd.uniform(0.0, 1.0),
+                    rnd.uniform(0.0, 2.0 * math.pi),
+                    rnd.uniform(0.8, 1.35),
+                ))
+            self.zones.append({
+                'kind': kind,
+                'xr': (float(xr[0]), float(xr[1])),
+                'yr': (float(yr[0]), float(yr[1])),
+                'z_lo': z_lo,
+                'z_hi': z_hi,
+                'density': float(wz.get('density', 1.0)),
+                'objs': objs,
+                'seeds': seeds_data,
+            })
+
+    def key_frame(self, f: int, t: float) -> Dict[str, Any]:
+        """Analytically key all weather particles & dynamic biome/water/lantern shader nodes at frame `f`."""
+        import bpy
+
+        ox, oy, oz = self.origin
+        st = evaluate_world_events_at_time(self.spec, t)
+        w_int = float(st['weather_intensity'])
+        wind = float(st['wind_strength'])
+
+        # 1. Key region-scoped weather particles strictly from absolute `t`
+        for z in self.zones:
+            kind = z['kind']
+            span_z = max(1.0, z['z_hi'] - z['z_lo'])
+            active_n = min(len(z['objs']), int(round(len(z['objs']) * min(1.0, z['density'] * w_int))))
+            x0, x1 = z['xr']
+            for idx, (ob, (bx, by, ph, ang, spd)) in enumerate(zip(z['objs'], z['seeds'])):
+                if idx >= active_n:
+                    ob.location = (0.0, 0.0, OFF_Z)
+                elif kind == 'snow':
+                    fall_v = 3.2 * spd
+                    pz = z['z_hi'] - ((t * fall_v + ph * span_z) % span_z)
+                    drift_x = math.sin(t * 1.4 + ang) * (0.9 + wind * 2.2)
+                    drift_y = math.cos(t * 1.1 + ang) * (0.6 + wind * 1.4)
+                    px = max(x0, min(x1, bx + drift_x))
+                    ob.location = (ox + px, oy + by + drift_y, oz + pz)
+                elif kind == 'fireflies':
+                    pz = z['z_lo'] + 1.5 + (ph * 6.5) + 0.9 * math.sin(t * 1.8 * spd + ang)
+                    px = bx + 1.4 * math.cos(t * 0.9 + ang)
+                    py = by + 1.4 * math.sin(t * 1.1 + ang)
+                    ob.location = (ox + px, oy + py, oz + pz)
+                else:
+                    fall_v = 18.0 * spd
+                    pz = z['z_hi'] - ((t * fall_v + ph * span_z) % span_z)
+                    ob.location = (ox + bx - (z['z_hi'] - pz) * (0.08 + wind * 0.12), oy + by, oz + pz)
+                ob.keyframe_insert('location', frame=f)
+
+        # 2. Key dynamic terrain biome snow shift & wetness shaders
+        if self.terrain_mat is not None and getattr(self.terrain_mat, 'node_tree', None):
+            nt = self.terrain_mat.node_tree
+            ns = nt.nodes.get('ctl_snow_shift')
+            if ns is not None:
+                ns.outputs[0].default_value = float(st['snow_cover_shift'])
+                ns.outputs[0].keyframe_insert('default_value', frame=f)
+            nw = nt.nodes.get('ctl_wetness')
+            if nw is not None:
+                nw.outputs[0].default_value = float(st['wetness'])
+                nw.outputs[0].keyframe_insert('default_value', frame=f)
+
+        # 3. Key dynamic lantern glow shader + real lantern light energies
+        lm = bpy.data.materials.get('RBX_WorldLanternEmit')
+        if lm is not None and getattr(lm, 'node_tree', None):
+            nl = lm.node_tree.nodes.get('ctl_lantern_glow')
+            if nl is not None:
+                nl.outputs[0].default_value = float(st['lantern_glow'])
+                nl.outputs[0].keyframe_insert('default_value', frame=f)
+        for lnm, base_e in self.base_light_energies.items():
+            lo = bpy.data.objects.get(lnm)
+            if lo is not None and lo.type == 'LIGHT':
+                lo.data.energy = base_e * float(st['lantern_light_mult'])
+                lo.data.keyframe_insert('energy', frame=f)
+
+        # 3b. Modulate WorldSun & WorldFill subtly from `sky_warmth` so frost/bloom/dawn visibly transform lighting!
+        warmth = float(st.get('sky_warmth', 0.0))
+        layout = str(self.spec.get('layout', 'two_biome_valley'))
+        sun_o = bpy.data.objects.get('WorldSun')
+        if sun_o is not None and sun_o.type == 'LIGHT':
+            if layout == 'eternal_night_city':
+                # Crisp stylized moonlight -> warm golden dawn shift when warmth > 0
+                w01 = max(0.0, min(1.0, warmth))
+                sun_o.data.energy = 1.85 + 2.65 * w01
+                sun_o.data.color = (0.58 + 0.42 * w01, 0.74 + 0.16 * w01, 1.0 - 0.36 * w01)
+            else:
+                # Frost pushes crisp cool blue-white; bloom pushes rich golden sunlight
+                sun_o.data.energy = max(1.6, 3.8 + warmth * 1.1)
+                r_c = max(0.70, min(1.0, 0.95 + warmth * 0.12))
+                g_c = max(0.78, min(1.0, 0.93 + warmth * 0.04))
+                b_c = max(0.68, min(1.0, 0.88 - warmth * 0.20))
+                sun_o.data.color = (r_c, g_c, b_c)
+            sun_o.data.keyframe_insert('energy', frame=f)
+            sun_o.data.keyframe_insert('color', frame=f)
+        fill_o = bpy.data.objects.get('WorldFill')
+        if fill_o is not None and fill_o.type == 'LIGHT':
+            base_f = 6800.0 if layout == 'eternal_night_city' else 3200.0
+            fill_o.data.energy = max(1400.0, base_f + warmth * 1800.0)
+            fill_o.data.keyframe_insert('energy', frame=f)
+
+        # 4. Key analytic river water flow
+        if self.water_info is not None:
+            wm = bpy.data.materials.get(self.water_info['material_name'])
+            if wm is not None and getattr(wm, 'node_tree', None):
+                nf = wm.node_tree.nodes.get('ctl_water_flow')
+                if nf is not None:
+                    nf.outputs[0].default_value = -float(t) * float(self.water_info.get('flow_speed', 1.2))
+                    nf.outputs[0].keyframe_insert('default_value', frame=f)
+
+        return st

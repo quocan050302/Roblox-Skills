@@ -260,12 +260,43 @@ class Runner:
             or sp.get('audio_cues')
         )
 
+    def _needs_world_preflight(self):
+        if not os.path.isfile(self.p('timed.json')):
+            return False
+        return bool(self.spec().get('world'))
+
+    def world_preflight(self):
+        """Internal R3 WORLD_PREFLIGHT stage before compile: validates spec['world'], generates MIT terrain,
+        computes walkable surfaces, and freezes immutable WORLD_PLAN.json & WORLD_ASSET_MANIFEST.json."""
+        import world_preflight as _wp
+        res = _wp.run_world_preflight(Path(self.d), spec=self.spec(), export_terrain_bundle=True)
+        if res.get('enabled'):
+            print(
+                f"   WORLD_PREFLIGHT frozen: world={res['world_id']} layout={res['layout']} "
+                f"plan={res['world_plan_sha256'][:12]} terrain={res['terrain_hash'][:12]} "
+                f"walkables={res['walkable_surfaces_count']}",
+                flush=True,
+            )
+        return res
+
+    def environment_qa(self):
+        """Automated R3 technical world QA critic (never fabricates human creative sign-off)."""
+        cmd = [
+            sys.executable, str(SCRIPTS / 'environment_qa.py'), self.d,
+            '--json-out', self.p('environment_qa.json'),
+            '--sheet-out', self.p('WORLD_QA_SHEET.jpg'),
+        ]
+        sh(cmd, env=self.env)
+
     def compile(self):
         if not self.blender:
             sys.exit('Blender not found: install Blender 5.x or set BLENDER env var')
         # Run shared AUDIO_PREFLIGHT before Blender compilation when project uses modern audio/world-rule/sound-director policy
         if self._needs_audio_preflight():
             self.audio_preflight()
+        # Run internal WORLD_PREFLIGHT before Blender compilation when project uses opt-in R3 world engine
+        if self._needs_world_preflight():
+            self.world_preflight()
         # Stage compile.log atomically and verify fresh scene.blend + clash.txt + clean anims
         log_tmp = self.p(f'.compile.tmp.{os.getpid()}.log')
         sh([self.blender, '-b', '--factory-startup', '--python-exit-code', '1',
@@ -350,6 +381,8 @@ class Runner:
         if self.no_voice:
             cmd.append('--no-voice')
         sh(cmd, env=self.env)
+        if os.path.isfile(self.p('WORLD_BUILD_REPORT.json')):
+            self.environment_qa()
 
 
 def build_parser():

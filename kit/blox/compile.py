@@ -86,7 +86,27 @@ sc.render.fps = FPS
 sc.frame_start = 0
 sc.frame_end = N - 1
 for nm, o in ORIG.items():
+    if SPEC.get('world') and nm == str((SPEC.get('world') or {}).get('set_name') or (_used[0] if _used else '')):
+        sets._world()
+        continue
     sets.build_set(nm, origin=tuple(o), spec=PLACES.get(nm))
+
+# ---------- optional R3 persistent world engine (100% opt-in; zero effect on legacy R2 projects) ----------
+WORLD_RT = None
+WORLD_SET_NAME = None
+WORLD_LIGHT_NAMES = set()
+if SPEC.get('world'):
+    from world import builder as _world_builder
+    WORLD_SET_NAME = str((SPEC.get('world') or {}).get('set_name') or (_used[0] if _used else ''))
+    _w_orig = tuple(ORIG.get(WORLD_SET_NAME, Vector((0, 0, 0))))
+    WORLD_RT = _world_builder.build_world_in_scene(sc, SPEC['world'], origin=_w_orig, cache_dir=EP)
+    WORLD_LIGHT_NAMES = set((WORLD_RT.settlement_report or {}).get('lantern_lights') or []) | {'WorldSun', 'WorldFill'}
+    print(
+        f'world_built: id={WORLD_RT.spec["world_id"]} layout={WORLD_RT.spec["layout"]} '
+        f'verts={len(WORLD_RT.terrain_obj.data.vertices)} walkables={len(WORLD_RT.surfaces)}',
+        flush=True,
+    )
+
 if not USE_BRANDING:
     import props as _props_mod
     for _bo in list(_props_mod.brand_objects()):
@@ -292,7 +312,7 @@ for c in CRUMB:
 cam_data = bpy.data.cameras.new('cam')
 cam_data.sensor_fit = 'VERTICAL'
 cam_data.clip_start = 0.1
-cam_data.clip_end = 900
+cam_data.clip_end = 1500 if WORLD_RT is not None else 900
 CAM = bpy.data.objects.new('cam', cam_data)
 sc.collection.objects.link(CAM)
 sc.camera = CAM
@@ -363,7 +383,11 @@ def actor_pos(s, a, tl):
         d = p1 - p0
         if d.length > 0.05:
             yaw = math.degrees(math.atan2(d.x, -d.y))
+        if WORLD_RT is not None and s['set'] == WORLD_SET_NAME:
+            p.z = WORLD_RT.walkable_z(p.x, p.y)
         return o + p, yaw, d.length / max(s['t1'] - s['t0'], 0.1)
+    if WORLD_RT is not None and s['set'] == WORLD_SET_NAME:
+        p0.z = WORLD_RT.walkable_z(p0.x, p0.y)
     return o + p0, yaw, 0
 
 
@@ -802,6 +826,8 @@ for f in range(N):
                 cyaw = math.degrees(math.atan2(cd.x, -cd.y))
         else:
             cp = cp0
+        if WORLD_RT is not None and cinfo['set'] == WORLD_SET_NAME:
+            cp.z = WORLD_RT.walkable_z(cp.x, cp.y)
         chars.place(carm, f, tuple(o_set + cp), cyaw)
         safe_pose(carm, f, canim, t + cinfo['phase_offset'])
         chars.face(carm, f, cinfo['face'], viseme=None, blink=0.0, look=(0, 0))
@@ -929,12 +955,15 @@ for f in range(N):
                             pass
         anim_lights = {rig.eddy_light for rig in ANIM_RIGS.values() if hasattr(rig, 'eddy_light')}
         for lo in bpy.data.objects:
-            if lo.type == 'LIGHT' and lo is not FLASH and lo not in anim_lights:
+            if lo.type == 'LIGHT' and lo is not FLASH and lo not in anim_lights and lo.name not in WORLD_LIGHT_NAMES:
                 lo.data.keyframe_insert('energy', frame=f)
                 lo.data.keyframe_insert('color', frame=f)
                 lo.keyframe_insert('rotation_euler', frame=f)
     except Exception:
         pass
+
+    if WORLD_RT is not None:
+        WORLD_RT.key_frame(f, t)
 
 # ---------- Pass 2A (read-only evaluation — ZERO keyframe_insert so sc.frame_set is O(1)!) ----------
 RULE_RIGS = [rig for rig in ANIM_RIGS.values() if isinstance(rig, anim_fx.RuleDisplayRig)]
@@ -963,8 +992,19 @@ for f in range(N):
         if wp is not None:
             rig._world_pos = wp
 
-    # Camera solved with exact evaluated head & rule positions
-    eye, tgt, lens, foc, fst = solve_cam(s, tl, heads)
+    # Camera solved with exact evaluated head & rule positions (or opt-in R3 world camera)
+    if WORLD_RT is not None and s['set'] == WORLD_SET_NAME and s.get('world_cam'):
+        _si_cam = shot_index_at_frame(f)
+        _lf_cam = f - CUTF[_si_cam]
+        _sn_cam = max(1, CUTF[_si_cam + 1] - CUTF[_si_cam])
+        _shot_heads = [PASS2_EVAL[_ff][0] for _ff in range(CUTF[_si_cam], min(N, CUTF[_si_cam + 1]))]
+        _aspect = float(sc.render.resolution_x) / float(max(1, sc.render.resolution_y))
+        _e_t, _t_t, lens, _f_t, fst = WORLD_RT.solve_world_cam_frame(
+            _si_cam, s, _lf_cam, _sn_cam, FPS, _shot_heads, aspect=_aspect,
+        )
+        eye, tgt, foc = Vector(_e_t), Vector(_t_t), Vector(_f_t)
+    else:
+        eye, tgt, lens, foc, fst = solve_cam(s, tl, heads)
     CAM.location = eye
     CAM.rotation_euler = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
     CAM.keyframe_insert('location', frame=f)
@@ -997,6 +1037,7 @@ def all_fcurves(ad):
 
 ids = list(bpy.data.objects) + list(bpy.data.lights) + list(bpy.data.cameras) + list(bpy.data.worlds) + list(bpy.data.materials) + list(bpy.data.node_groups)
 ids += [w.node_tree for w in bpy.data.worlds if w.node_tree]
+ids += [m.node_tree for m in bpy.data.materials if getattr(m, 'node_tree', None)]
 for o in ids:
     ad = getattr(o, 'animation_data', None)
     if ad and ad.action:
@@ -1125,6 +1166,14 @@ for _sf in _sample_frames:
             'head_screen': [round(float(_ndc.x), 4), round(float(_ndc.y), 4), round(float(_ndc.z), 3)],
             'in_frame': bool(0.0 <= _ndc.x <= 1.0 and 0.0 <= _ndc.y <= 1.0 and _ndc.z > 0.0),
         }
+        if WORLD_RT is not None and _s['set'] == WORLD_SET_NAME:
+            _ox, _oy, _oz = WORLD_RT.origin
+            _loc = _arm.matrix_world.translation
+            _exp_z = _oz + WORLD_RT.walkable_z(float(_loc.x - _ox), float(_loc.y - _oy))
+            _foot_z = float(_loc.z)
+            _row['actors'][_nm]['foot_world_z'] = round(_foot_z, 4)
+            _row['actors'][_nm]['expected_walkable_z'] = round(float(_exp_z), 4)
+            _row['actors'][_nm]['foot_contact_error_z'] = round(abs(_foot_z - float(_exp_z)), 4)
     for _rnm, _rig in ANIM_RIGS.items():
         if isinstance(_rig, anim_fx.RuleDisplayRig):
             _rl = _rig.root.location
@@ -1165,6 +1214,10 @@ if _wr.get('entities'):
     print(f'world_rules_qa: ok={_wr_qa["ok"]} trace_rows={_wr_qa["trace_rows"]} errors={len(_wr_qa["errors"])}')
     if SPEC.get('strict_countdown_gate') and not _wr_qa['ok']:
         raise RuntimeError('World rules countdown gate failed:\n  ' + '\n  '.join(_wr_qa['errors']))
+
+if WORLD_RT is not None:
+    _wrep = WORLD_RT.export_build_report(EP, dur_s=float(SPEC['dur']), fps=FPS)
+    print(f'world_build_report: {_wrep}', flush=True)
 
 sc.render.filepath = os.path.join(EP, 'frames', '#####')
 sc.render.image_settings.file_format = 'JPEG'

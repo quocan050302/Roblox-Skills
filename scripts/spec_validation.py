@@ -147,6 +147,19 @@ def validate_spec(spec, strict=True):
 
     places = spec.get('places') or {}
     valid_sets = set(places.keys()) | BUILTIN_SETS
+    world_cfg = spec.get('world')
+    if isinstance(world_cfg, dict):
+        if world_cfg.get('set_name'):
+            valid_sets.add(str(world_cfg['set_name']))
+        if world_cfg.get('world_id'):
+            valid_sets.add(str(world_cfg['world_id']))
+        from world.world_schema import validate_world_spec as _validate_world_spec
+        _wok, _werrs, _wwarns, _ = _validate_world_spec(world_cfg)
+        if not _wok:
+            errors.extend([f'world: {e}' for e in _werrs])
+        warnings.extend([f'world: {w}' for w in _wwarns])
+    elif world_cfg is not None:
+        errors.append('spec.world must be an object')
 
     shots = spec.get('shots')
     if not isinstance(shots, list) or not shots:

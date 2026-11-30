@@ -23,6 +23,7 @@ Resolve this skill directory (`<SKILL>`) from the path of this `SKILL.md` (typic
 - [Voice Casting & Auditions](./references/VOICE_CASTING.md) — 40-profile offline Kokoro Voice Studio (`28` pretrained speakers + `12` neural tensor blends), speaker-attributed `voice_timing.json`, CLI auditions.
 - [Sound Direction & SFX](./references/SOUND_DIRECTION.md) — license-verified CC0/MIT SFX registry, procedural DSP bank, non-phonk cinematic motifs, 5 separate stems, cue sheet sync.
 - [Quality Gates](./references/QUALITY_GATES.md) — strict media verification (`verify.py`), audio QA (`audio_qa.py`), visual critic & bounded repair (`visual_qa.py`, `repair_plan.py`).
+- [World Building Engine](./references/WORLD_BUILDING.md) — opt-in R3 persistent multi-biome worlds (`world_director.py`, `world_preflight.py`, `environment_qa.py`), MIT/CC0 vendored terrain, instanced Geometry Nodes scatter, walkable bridges/interiors, regional weather & world cameras.
 - [Production Workflow](./references/WORKFLOW.md) & [Shot API Reference](./references/API.md) — legacy & v2 schema reference, checkpoint/resume, and resource safety.
 
 ## Quick Preflight
