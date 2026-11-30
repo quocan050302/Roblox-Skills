@@ -247,20 +247,32 @@ def select_music_for_story(
     if has_world_rule and dur >= 22.0:
         t_mid = round(dur * 0.52, 2)
         t_end_pay = round(dur * 0.84, 2)
-        # Prefer verified external emotional track for payoff if available, else approved procedural warm payoff
-        scored_pay = []
+        # Prefer verified external suspense & emotional tracks when available (never mix procedural under require_external_music!)
+        scored_susp = []
         for r in records:
             if r['track_id'] == top_hook['track_id']:
+                continue
+            sc, rs = _score_track(r, 'suspense')
+            if sc > -100:
+                tie = int(hashlib.sha256(f'{seed + 3}:{r["track_id"]}'.encode('utf8')).hexdigest()[:8], 16)
+                scored_susp.append((-sc, tie, r, rs))
+        scored_susp.sort(key=lambda x: (x[0], x[1]))
+        susp_tid = scored_susp[0][2]['track_id'] if scored_susp else ('PROC-MYSTERY-RAIN' if not mp['require_external_music'] else top_hook['track_id'])
+        susp_off = float(scored_susp[0][2].get('suggested_src_offset_s') or 0.0) if scored_susp else 0.0
+
+        scored_pay = []
+        for r in records:
+            if r['track_id'] in (top_hook['track_id'], susp_tid):
                 continue
             sc, rs = _score_track(r, 'payoff')
             if sc > -100:
                 tie = int(hashlib.sha256(f'{seed + 7}:{r["track_id"]}'.encode('utf8')).hexdigest()[:8], 16)
                 scored_pay.append((-sc, tie, r, rs))
         scored_pay.sort(key=lambda x: (x[0], x[1]))
-        pay_tid = scored_pay[0][2]['track_id'] if scored_pay else 'PROC-WARM-PAYOFF'
+        pay_tid = scored_pay[0][2]['track_id'] if scored_pay else ('PROC-WARM-PAYOFF' if not mp['require_external_music'] else top_hook['track_id'])
         segs = [
             {'track_id': top_hook['track_id'], 'start_t': 0.0, 'end_t': t_mid, 'src_offset_s': src_off, 'lufs': -18.5, 'fade_in_s': 0.15, 'fade_out_s': 0.7, 'role': 'hook_and_escalation'},
-            {'track_id': 'PROC-MYSTERY-RAIN', 'start_t': t_mid, 'end_t': t_end_pay, 'src_offset_s': 0.0, 'lufs': -21.5, 'fade_in_s': 0.4, 'fade_out_s': 0.25, 'role': 'declared_suspense_bed', 'declared_procedural': True},
+            {'track_id': susp_tid, 'start_t': t_mid, 'end_t': t_end_pay, 'src_offset_s': susp_off, 'lufs': -21.0, 'fade_in_s': 0.4, 'fade_out_s': 0.25, 'role': 'suspense_crisis_bed', 'declared_procedural': (susp_tid.startswith('PROC-'))},
             {'track_id': pay_tid, 'start_t': t_end_pay, 'end_t': dur, 'src_offset_s': 0.0, 'lufs': -19.5, 'fade_in_s': 0.35, 'fade_out_s': 0.3, 'role': 'emotional_payoff', 'declared_procedural': (pay_tid.startswith('PROC-'))},
         ]
     else:
@@ -357,11 +369,18 @@ def build_sound_plan(
         fallback_reason = ''
         asset = None
 
-        # Explicit USER-MEME-* request: strictly enforce rights/promotion gate (never silently swap locked ID!)
+        # Explicit USER-MEME-* request: honor meme_policy=off, exclusions, and strict rights/promotion gate!
         if asset_id and str(asset_id).startswith('USER-MEME-'):
+            if meme_pol['mode'] == 'off':
+                if meme_decisions_out is not None:
+                    meme_decisions_out.append({
+                        'onset_s': onset_s, 'event': event_query, 'requested_id': asset_id,
+                        'actual_id': '', 'status': 'BLOCKED_POLICY_OFF', 'reason': 'meme_policy=off forbids user meme cues', 'score': 0.0,
+                    })
+                raise PermissionError(f'Explicitly requested user meme {asset_id!r} blocked (meme_policy=off)')
             dec = sfx_registry.select_meme_sfx(
                 event_query, mood=meme_pol['genre'], dialogue_regions=dialogue_regs,
-                policy={**meme_pol, 'explicit_sfx_id': asset_id, 'mode': 'auto', 'runtime_root': runtime_root_override},
+                policy={**meme_pol, 'explicit_sfx_id': asset_id, 'runtime_root': runtime_root_override},
                 seed=seed + cid, onset_s=onset_s, exclude_music_like=exclude_music_like,
             )
             if meme_decisions_out is not None:
@@ -711,6 +730,7 @@ def prepare_audio_plan(
             'license': aobj.get('license') or aobj.get('verified_license') or ('MIT-original-procedural' if c['source_kind'] in ('procedural_builtin', 'legacy_builtin') else ''),
             'pack_id': aobj.get('pack_id', ''),
             'rel_path': aobj.get('rel_path') or aobj.get('rel_path_prod') or '',
+            'rel_path_prod': aobj.get('rel_path_prod') or '',
             'promoted_path': aobj.get('promoted_path') or '',
             'generator': aobj.get('generator'),
             'params': aobj.get('params'),
@@ -1013,7 +1033,7 @@ def render_stems(
                 c_copy['asset_obj'] = {
                     'id': pc['asset_id'], 'source_kind': pc['source_kind'], 'sha256': pc.get('sha256', ''),
                     'license': pc.get('license', ''), 'pack_id': pc.get('pack_id', ''),
-                    'rel_path': pc.get('rel_path', ''), 'rel_path_prod': pc.get('rel_path', ''),
+                    'rel_path': pc.get('rel_path', ''), 'rel_path_prod': pc.get('rel_path_prod', ''),
                     'promoted_path': pc.get('promoted_path', ''), 'generator': pc.get('generator'),
                     'params': pc.get('params'), 'rights_status': pc.get('rights_status', ''),
                     'verified_license': pc.get('license', ''), 'decode_ok': True,

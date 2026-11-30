@@ -290,7 +290,7 @@ class TestR2A4R1PipelineIntegration(unittest.TestCase):
         self.assertIsInstance(tl_res, dict)
 
         # Evaluate 5 REAL cached NCS tracks (>=3 distinct phonk tracks) when present in default runtime
-        real_ncs = Path.home() / '.local/share/roblox-animation-runtime/music_packs/ncs'
+        real_ncs = music_registry.runtime_music_root() / 'ncs'
         real_files = sorted(real_ncs.glob('*.mp3'))[:5] if real_ncs.is_dir() else []
         if len(real_files) >= 5:
             for rf in real_files:

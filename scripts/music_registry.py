@@ -18,7 +18,6 @@ Guarantees:
 """
 import argparse
 import csv
-import fcntl
 import hashlib
 import json
 import math
@@ -45,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
+import runtime_paths
 
 CATALOG_PATH = REPO_ROOT / 'kit' / 'audio' / 'music' / 'catalog.json'
 SR = 48000
@@ -90,10 +90,7 @@ TARGET_CATEGORY_QUOTAS = {
 
 
 def runtime_root(override: Optional[Path] = None) -> Path:
-    if override is not None:
-        return Path(override).expanduser().resolve()
-    base = Path(os.environ.get('BLOX_RUNTIME_ROOT') or (Path.home() / '.local' / 'share' / 'roblox-animation-runtime'))
-    return base.expanduser().resolve()
+    return runtime_paths.resolve_runtime_root(override)
 
 
 def runtime_music_root(override: Optional[Path] = None) -> Path:
@@ -113,35 +110,18 @@ def runtime_quarantine_root(override: Optional[Path] = None) -> Path:
 
 
 def _ensure_within(path: Path, root: Path) -> Path:
-    r = Path(root).resolve()
-    p = Path(path).resolve()
-    if p != r and not str(p).startswith(str(r) + os.sep):
-        raise PermissionError(f'Path escape rejected: {p} outside {r}')
-    return p
+    return runtime_paths.ensure_within(path, root)
 
 
 @contextmanager
 def _asset_lock(name: str, rt_override: Optional[Path] = None):
     lp = runtime_root(rt_override) / 'locks' / f'{re.sub(r"[^A-Za-z0-9_.-]+", "_", name)}.lock'
-    lp.parent.mkdir(parents=True, exist_ok=True)
-    fh = open(lp, 'a+', encoding='utf8')
-    try:
-        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+    with runtime_paths.file_lock(lp):
         yield
-    finally:
-        try:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
-        finally:
-            fh.close()
 
 
 def _write_atomic_json(path: Path, payload: Any) -> Path:
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.parent / f'.{p.name}.tmp.{os.getpid()}.{time.time_ns()}'
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding='utf8')
-    os.replace(tmp, p)
-    return p
+    return runtime_paths.write_atomic_json(path, payload)
 
 
 def _sha256(p: Path) -> str:
@@ -1100,6 +1080,11 @@ def audit_music_library(
                 rec['beatmap_ok'] = False
                 rec['status'] = 'ANALYSIS_FAILED'
                 rec['reason'] = f'Beat analysis failed: {exc}'
+        if rec.get('local_path'):
+            try:
+                rec['local_rel_path'] = runtime_paths.to_portable_relpath(Path(rec['local_path']), rt)
+            except Exception:
+                pass
         return rec
 
     workers = max(1, min(int(max_workers), 3))
@@ -1161,11 +1146,27 @@ def audit_music_library(
 
 
 def load_local_music_inventory(runtime_root_override: Optional[Path] = None) -> Optional[Dict[str, Any]]:
-    p = runtime_audio_index_root(runtime_root_override) / 'music_local_inventory.json'
+    rt = runtime_root(runtime_root_override)
+    p = runtime_audio_index_root(rt) / 'music_local_inventory.json'
     if not p.is_file():
         return None
     try:
-        return json.loads(p.read_text(encoding='utf8'))
+        doc = json.loads(p.read_text(encoding='utf8'))
+        for r in doc.get('records') or []:
+            if r.get('local_rel_path'):
+                try:
+                    lp = runtime_paths.from_portable_relpath(str(r['local_rel_path']), rt)
+                    r['local_path'] = str(lp)
+                except Exception:
+                    pass
+            elif r.get('track_id'):
+                try:
+                    lp = local_track_path(r, runtime_root_override=rt)
+                    if lp.is_file():
+                        r['local_path'] = str(lp)
+                except Exception:
+                    pass
+        return doc
     except Exception:
         return None
 
@@ -1328,6 +1329,8 @@ def main(argv: Optional[List[str]] = None):
         sp.add_argument('--allow-network', action='store_true')
         sp.add_argument('--dry-run', action='store_true')
         sp.add_argument('--max-workers', type=int, default=3)
+        if cname == 'audit':
+            sp.add_argument('--preview', action='store_true')
         if cname == 'acquire':
             sp.add_argument('--track-id', required=True)
         elif cname == 'sync':
@@ -1347,6 +1350,8 @@ def main(argv: Optional[List[str]] = None):
     elif args.cmd == 'audit':
         doc = audit_music_library(repair=allow_net, allow_network=allow_net, runtime_root_override=rt,
                                   report_dir=rdir, max_workers=args.max_workers, dry_run=args.dry_run)
+        if getattr(args, 'preview', False):
+            export_music_reports(doc, rdir or (runtime_root(rt) / 'reports' / 'music_preview'))
         print(json.dumps(doc['summary'], indent=2))
     elif args.cmd == 'sync':
         if args.discover and allow_net:

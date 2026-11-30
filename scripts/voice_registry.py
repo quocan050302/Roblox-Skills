@@ -23,6 +23,11 @@ from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = Path(__file__).resolve().parent
+import sys as _sys
+if str(SCRIPTS_DIR) not in _sys.path:
+    _sys.path.insert(0, str(SCRIPTS_DIR))
+import runtime_paths as _rt_paths
 CATALOG_PATH = REPO_ROOT / 'kit' / 'audio' / 'voices' / 'catalog.json'
 SR = 24000
 
@@ -32,18 +37,10 @@ def load_catalog(path: Optional[Path] = None) -> Dict[str, Any]:
     return json.loads(p.read_text(encoding='utf8'))
 
 
-def _find_kokoro_voice_cache_dirs() -> List[Path]:
+def _find_kokoro_voice_cache_dirs(runtime_root_override: Optional[Path] = None) -> List[Path]:
     """Locate local HuggingFace Kokoro-82M snapshot voice directories without triggering network."""
     candidates = []
-    hf_home = os.environ.get('HF_HOME')
-    hf_hub = os.environ.get('HUGGINGFACE_HUB_CACHE')
-    roots = []
-    if hf_hub:
-        roots.append(Path(hf_hub))
-    if hf_home:
-        roots.append(Path(hf_home) / 'hub')
-    roots.append(Path.home() / '.cache' / 'huggingface' / 'hub')
-    roots.append(Path.home() / '.local' / 'share' / 'roblox-animation-runtime' / 'codex-runtime' / 'huggingface' / 'hub')
+    roots = _rt_paths.candidate_hf_hub_dirs(runtime_root_override)
     seen = set()
     for r in roots:
         m = r / 'models--hexgrad--Kokoro-82M' / 'snapshots'

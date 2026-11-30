@@ -26,11 +26,14 @@ PER_PROC_GB, MAX_PROCS = 4.0, 3
 
 
 def blender():
-    cfg = os.path.join(KIT, 'config.json')
-    for p in (os.environ.get('BLENDER'), json.load(open(cfg)).get('blender') if os.path.exists(cfg) else None,
-              shutil.which('blender'), '/Applications/Blender.app/Contents/MacOS/Blender',
-              r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'):
-        if p and os.path.exists(p): return p
+    scripts_dir = os.path.join(os.path.dirname(KIT), 'scripts')
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import runtime_paths
+    from pathlib import Path
+    found = runtime_paths.detect_blender(Path(KIT))
+    if found:
+        return found
     sys.exit('Blender not found: set BLENDER or kit/config.json {"blender": "C:/.../blender.exe"}')
 
 

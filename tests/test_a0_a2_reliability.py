@@ -160,9 +160,15 @@ class A0A2ReliabilityTests(unittest.TestCase):
             res = verify_mod.verify_project(d, expect_w=90, expect_h=160, expect_fps=30, branding_flag=False)
             self.assertEqual(res['status'], 'FAIL')
             self.assertTrue(any('Stale render_manifest' in f for f in res['failures']), res['failures'])
+            if os.name == 'nt':
+                fake_bl = d / 'fake_ok.cmd'
+                fake_bl.write_text('@echo off\r\nexit /b 0\r\n', encoding='utf8')
+                bl_str = str(fake_bl)
+            else:
+                bl_str = '/usr/bin/true'
             r = subprocess.run(
                 [sys.executable, str(KIT / 'blox/render_par.py'), str(d), '1', '--resume'],
-                env={**os.environ, 'BLENDER': '/usr/bin/true'},
+                env={**os.environ, 'BLENDER': bl_str},
                 capture_output=True,
                 text=True,
             )
@@ -234,15 +240,23 @@ class A0A2ReliabilityTests(unittest.TestCase):
             d = Path(td) / 'proj_hang'
             d.mkdir()
             (d / 'timed.json').write_text('{"dur":0.1}', encoding='utf8')
-            hang_sh = d / 'fake_blender_hang.sh'
-            hang_sh.write_text('#!/bin/sh\nif [ "${1:-}" = "--version" ]; then echo "FakeBlender 5.3"; exit 0; fi\nsleep 15\n', encoding='utf8')
-            hang_sh.chmod(hang_sh.stat().st_mode | stat.S_IXUSR)
+            if os.name == 'nt':
+                hang_bin = d / 'fake_blender_hang.cmd'
+                hang_bin.write_text(
+                    '@echo off\r\nif "%~1"=="--version" (echo FakeBlender 5.3 & exit /b 0)\r\n'
+                    f'"{sys.executable}" -c "import time; time.sleep(15)"\r\n',
+                    encoding='utf8',
+                )
+            else:
+                hang_bin = d / 'fake_blender_hang.sh'
+                hang_bin.write_text('#!/bin/sh\nif [ "${1:-}" = "--version" ]; then echo "FakeBlender 5.3"; exit 0; fi\nsleep 15\n', encoding='utf8')
+                hang_bin.chmod(hang_bin.stat().st_mode | stat.S_IXUSR)
             r = subprocess.run(
                 [sys.executable, str(KIT / 'blox/render_par.py'), str(d), '1', '--timeout', '1'],
-                env={**os.environ, 'BLENDER': str(hang_sh)},
+                env={**os.environ, 'BLENDER': str(hang_bin)},
                 capture_output=True,
                 text=True,
-                timeout=10,
+                timeout=15,
             )
             self.assertNotEqual(r.returncode, 0)
             self.assertIn('timed out', r.stderr)
@@ -268,25 +282,49 @@ class A0A2ReliabilityTests(unittest.TestCase):
             self.assertFalse(d_dir['config']['captions'])
             self.assertFalse(d_dir['config']['branding'])
 
-            # If local Codex adapter runtime exists, also verify live Codex run.sh parity!
-            codex_run = Path.home() / '.agents/skills/roblox-animation/scripts/run.sh'
-            anti_py = Path.home() / '.gemini/config/skills/roblox-animation/.venv/bin/python'
-            anti_run = Path.home() / '.gemini/config/skills/roblox-animation/scripts/run.py'
-            if codex_run.is_file() and anti_py.is_file() and anti_run.is_file():
-                r_anti = subprocess.check_output(
-                    [str(anti_py), str(anti_run), td, '--print-effective-config'],
-                    env=env_clean, text=True,
-                )
-                r_codex = subprocess.check_output(
-                    [str(codex_run), td, '--print-effective-config'],
-                    env=env_clean, text=True,
-                )
-                da, dc = json.loads(r_anti), json.loads(r_codex)
-                self.assertEqual(da['engine']['adapter'] if 'adapter' in da['engine'] else da['engine']['agent_adapter'], 'antigravity')
-                self.assertEqual(dc['engine']['agent_adapter'], 'codex')
-                self.assertEqual(da['engine']['engine_sha256'], dc['engine']['engine_sha256'])
-                self.assertEqual(da['engine']['git_commit'], dc['engine']['git_commit'])
-                self.assertEqual(da['config'], dc['config'])
+            # If local Antigravity + Codex adapter runtimes exist, verify live parity natively on Windows & macOS!
+            if os.name == 'nt':
+                anti_py = Path.home() / '.gemini/config/skills/roblox-animation/.venv/Scripts/python.exe'
+                anti_run = Path.home() / '.gemini/config/skills/roblox-animation/scripts/run.py'
+                codex_candidates = [
+                    Path.home() / '.codex/skills/roblox-animation/scripts/run.cmd',
+                    Path.home() / '.agents/skills/roblox-animation/scripts/run.cmd',
+                ]
+                codex_cmd = next((p for p in codex_candidates if p.is_file()), None)
+                if codex_cmd and anti_py.is_file() and anti_run.is_file():
+                    r_anti = subprocess.check_output(
+                        [str(anti_py), str(anti_run), td, '--print-effective-config'],
+                        env=env_clean, text=True,
+                    )
+                    r_codex = subprocess.check_output(
+                        ['cmd', '/c', str(codex_cmd), td, '--print-effective-config'],
+                        env=env_clean, text=True,
+                    )
+                    da, dc = json.loads(r_anti), json.loads(r_codex)
+                    self.assertEqual(da['engine']['agent_adapter'], 'antigravity')
+                    self.assertEqual(dc['engine']['agent_adapter'], 'codex')
+                    self.assertEqual(da['engine']['engine_sha256'], dc['engine']['engine_sha256'])
+                    self.assertEqual(da['engine']['git_commit'], dc['engine']['git_commit'])
+                    self.assertEqual(da['config'], dc['config'])
+            else:
+                codex_run = Path.home() / '.agents/skills/roblox-animation/scripts/run.sh'
+                anti_py = Path.home() / '.gemini/config/skills/roblox-animation/.venv/bin/python'
+                anti_run = Path.home() / '.gemini/config/skills/roblox-animation/scripts/run.py'
+                if codex_run.is_file() and anti_py.is_file() and anti_run.is_file():
+                    r_anti = subprocess.check_output(
+                        [str(anti_py), str(anti_run), td, '--print-effective-config'],
+                        env=env_clean, text=True,
+                    )
+                    r_codex = subprocess.check_output(
+                        [str(codex_run), td, '--print-effective-config'],
+                        env=env_clean, text=True,
+                    )
+                    da, dc = json.loads(r_anti), json.loads(r_codex)
+                    self.assertEqual(da['engine']['adapter'] if 'adapter' in da['engine'] else da['engine']['agent_adapter'], 'antigravity')
+                    self.assertEqual(dc['engine']['agent_adapter'], 'codex')
+                    self.assertEqual(da['engine']['engine_sha256'], dc['engine']['engine_sha256'])
+                    self.assertEqual(da['engine']['git_commit'], dc['engine']['git_commit'])
+                    self.assertEqual(da['config'], dc['config'])
 
 
 if __name__ == '__main__':

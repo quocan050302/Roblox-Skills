@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
+os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
 import re
 import subprocess
 import sys
@@ -34,8 +35,11 @@ for p in (str(HERE), str(REPO_ROOT / 'kit')):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+import runtime_paths
 import voice_registry
 from blox import anim_tracks
+
+os.environ.setdefault('HF_HOME', str(runtime_paths.resolve_hf_home()))
 
 SR = 24000
 NORM_TARGET_DB = -18.0

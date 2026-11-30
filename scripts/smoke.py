@@ -32,14 +32,32 @@ sys.path.insert(0, str(SCRIPTS))
 import engine_info
 
 
+def _make_mock_blender(tmp_dir: Path, exit_code: int = 0) -> str:
+    if os.name == 'nt':
+        p = tmp_dir / f'mock_blender_{exit_code}.cmd'
+        p.write_text(
+            f'@echo off\r\nif "%~1"=="--version" (echo FakeBlender 5.3.0 & exit /b 0)\r\nexit /b {exit_code}\r\n',
+            encoding='utf8',
+        )
+        return str(p)
+    p = tmp_dir / f'mock_blender_{exit_code}.sh'
+    p.write_text(
+        f'#!/bin/sh\nif [ "${{1:-}}" = "--version" ]; then echo "FakeBlender 5.3.0"; exit 0; fi\nexit {exit_code}\n',
+        encoding='utf8',
+    )
+    p.chmod(0o755)
+    return str(p)
+
+
 class UnifiedSmokeTests(unittest.TestCase):
     def test_workers_failure_is_failure(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
             (d / 'timed.json').write_text('{"dur":0.1}', encoding='utf8')
+            fake_bl = _make_mock_blender(d, exit_code=1)
             r = subprocess.run(
                 [sys.executable, str(KIT / 'blox/render_par.py'), td, '1'],
-                env={**os.environ, 'BLENDER': '/usr/bin/false'},
+                env={**os.environ, 'BLENDER': fake_bl},
                 capture_output=True,
                 text=True,
             )
@@ -50,9 +68,10 @@ class UnifiedSmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
             (d / 'timed.json').write_text('{"dur":0.1}', encoding='utf8')
+            fake_bl = _make_mock_blender(d, exit_code=0)
             r = subprocess.run(
                 [sys.executable, str(KIT / 'blox/render_par.py'), td, '1'],
-                env={**os.environ, 'BLENDER': '/usr/bin/true'},
+                env={**os.environ, 'BLENDER': fake_bl},
                 capture_output=True,
                 text=True,
             )

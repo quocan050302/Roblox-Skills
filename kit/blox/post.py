@@ -22,6 +22,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 import engine_info
 import run_manifest
+import runtime_paths
 ASSETS = os.path.join(os.path.dirname(HERE), 'assets')
 BRAND = os.path.join(ASSETS, 'brand')
 FONT = os.path.join(BRAND, 'fonts', 'LilitaOne-Regular.ttf')
@@ -937,7 +938,8 @@ def encode(d, wav, out, use_branding=None):
     if os.path.exists(tmp_out):
         os.remove(tmp_out)
     cmd = [FFMPEG, '-v', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(comp_dir, '%05d.jpg'), '-i', wav] + v + \
-          ['-pix_fmt', 'yuv420p', '-r', str(FPS), '-frames:v', str(total_frames),
+          ['-vf', 'scale=in_range=full:out_range=tv,format=yuv420p',
+           '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', str(FPS), '-frames:v', str(total_frames),
            '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', str(SR),
            '-af', 'apad', '-t', f'{duration:.6f}'] + meta + \
           ['-movflags', '+faststart+use_metadata_tags', tmp_out]
@@ -947,7 +949,7 @@ def encode(d, wav, out, use_branding=None):
         dec_n, method, st = run_manifest.probe_decoded_frame_count(tmp_out, ffmpeg_bin=FFMPEG)
         if dec_n != total_frames:
             raise RuntimeError(f'Decoded frame count {dec_n} ({method}) != expected {total_frames}')
-        os.replace(tmp_out, out)
+        runtime_paths.atomic_replace(Path(tmp_out), Path(out))
     except Exception:
         if os.path.exists(tmp_out):
             try:

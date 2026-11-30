@@ -40,11 +40,13 @@ for p in (str(HERE), str(REPO_ROOT / 'kit')):
         sys.path.insert(0, p)
 
 from audio.procedural import generators as proc_gen
+import runtime_paths
 
 SR = 48000
 FFMPEG = os.environ.get('FFMPEG') or shutil.which('ffmpeg') or 'ffmpeg'
 DEFAULT_CATALOG_PATH = REPO_ROOT / 'kit' / 'audio' / 'sfx' / 'catalog.json'
-RUNTIME_SFX_ROOT = Path(os.environ.get('BLOX_RUNTIME_ROOT', str(Path.home() / '.local' / 'share' / 'roblox-animation-runtime'))) / 'sfx_packs'
+DEFAULT_PACKS_MANIFEST_PATH = REPO_ROOT / 'kit' / 'audio' / 'manifests' / 'sfx_packs_manifest.json'
+RUNTIME_SFX_ROOT = runtime_paths.resolve_runtime_root() / 'sfx_packs'
 
 ALLOWED_LICENSES = {
     'CC0-1.0',
@@ -98,23 +100,40 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def safe_extract_zip(zip_path: Path, dest_dir: Path) -> List[Path]:
-    """Extract zip safely, rejecting path traversal, absolute paths, and symlink members."""
+def safe_extract_zip(
+    zip_path: Path,
+    dest_dir: Path,
+    max_members: int = 5000,
+    max_expanded_bytes: int = 512 * 1024 * 1024,
+) -> List[Path]:
+    """Extract zip safely, rejecting traversal, absolute/reserved names, symlinks, bombs, and case collisions."""
     dest = dest_dir.resolve()
     dest.mkdir(parents=True, exist_ok=True)
     extracted = []
+    seen_casefold = set()
+    total_bytes = 0
     with zipfile.ZipFile(zip_path, 'r') as zf:
-        for info in zf.infolist():
+        infos = zf.infolist()
+        if len(infos) > max_members:
+            raise ValueError(f'Zip member cap exceeded: {len(infos)} > {max_members}')
+        for info in infos:
             name = info.filename
-            if name.startswith('/') or '..' in Path(name).parts:
-                raise ValueError(f'Unsafe zip path rejected: {name}')
-            # Reject Unix symlinks (mode 0120000)
+            if info.flag_bits & 0x1:
+                raise ValueError(f'Encrypted zip entry rejected: {name}')
+            runtime_paths.validate_relative_segment(name, reject_reserved_windows=True)
             mode = (info.external_attr >> 16) & 0o170000
             if mode == 0o120000:
                 raise ValueError(f'Symlink entry in zip rejected: {name}')
-            target = (dest / name).resolve()
-            if not str(target).startswith(str(dest) + os.sep) and target != dest:
-                raise ValueError(f'Zip path escape rejected: {name}')
+            if mode in (0o020000, 0o060000, 0o010000):
+                raise ValueError(f'Device/FIFO entry in zip rejected: {name}')
+            cf = name.replace('\\', '/').rstrip('/').casefold()
+            if cf in seen_casefold:
+                raise ValueError(f'Duplicate/casefold-colliding zip entry rejected: {name}')
+            seen_casefold.add(cf)
+            total_bytes += int(info.file_size)
+            if total_bytes > max_expanded_bytes:
+                raise ValueError(f'Zip expanded byte cap exceeded: {total_bytes} > {max_expanded_bytes}')
+            target = runtime_paths.ensure_within(dest / name, dest, reject_reserved_windows=True)
             if info.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
             else:
@@ -519,7 +538,12 @@ def resolve_asset_audio(
         if not ok_r or not asset.get('promoted_to_production'):
             raise PermissionError(f'Unverified/unpromoted user meme rejected ({st_r}): {"; ".join(reasons)}')
         root = Path(packs_root).resolve() if packs_root else runtime_sfx_root()
-        p_raw = Path(asset['promoted_path']) if asset.get('promoted_path') else (root / asset.get('rel_path_prod', ''))
+        if asset.get('rel_path_prod'):
+            p_raw = root / str(asset['rel_path_prod'])
+        elif asset.get('promoted_path') and Path(str(asset['promoted_path'])).is_file():
+            p_raw = Path(str(asset['promoted_path']))
+        else:
+            p_raw = root / str(asset.get('rel_path') or '')
         p = _mp.ensure_within(p_raw, root)
         if not p.is_file():
             raise FileNotFoundError(f'Promoted meme asset missing: {p}')
@@ -596,6 +620,8 @@ def audit_sfx_library(
     cat = load_catalog(catalog_path)
     assets = list(cat.get('assets') or [])
 
+    foleykit_repo_sha = _git_head_if_repo(sfx_root / 'foleykit_repo')
+
     def _audit_one(a: Dict[str, Any]) -> Dict[str, Any]:
         aid = str(a.get('id', ''))
         sk = str(a.get('source_kind', ''))
@@ -615,6 +641,7 @@ def audit_sfx_library(
             'expected_sha256': a.get('sha256', ''),
             'local_path': None,
             'sha256': '',
+            'hash_match_mode': '',
             'duration_s': a.get('duration_s'),
             'onset_s': a.get('onset_s'),
             'rms_db': a.get('rms_db'),
@@ -641,6 +668,7 @@ def audit_sfx_library(
                 sha = hashlib.sha256(pcm.tobytes()).hexdigest()
                 base_rec.update({
                     'sha256': sha,
+                    'hash_match_mode': 'PROCEDURAL_SYNTH',
                     'duration_s': an['duration_s'],
                     'onset_s': an['onset_s'],
                     'rms_db': an['rms_db'],
@@ -669,11 +697,16 @@ def audit_sfx_library(
             return base_rec
 
         base_rec['local_path'] = str(lp)
+        base_rec['local_rel_path'] = runtime_paths.to_portable_relpath(lp, rt)
         actual_sha = sha256_file(lp)
         base_rec['sha256'] = actual_sha
-        if a.get('sha256') and actual_sha != a['sha256']:
+        expected_sha = str(a.get('sha256') or '')
+        sha_exact = (not expected_sha) or (actual_sha == expected_sha)
+        is_cross_arch_synth_pack = (str(a.get('pack_id') or '') == 'foleykit_cc0')
+        if not sha_exact and not is_cross_arch_synth_pack:
             base_rec['status'] = 'CORRUPT'
-            base_rec['reason'] = f'SHA256 mismatch: expected {a["sha256"][:12]}, got {actual_sha[:12]}'
+            base_rec['hash_match_mode'] = 'MISMATCH'
+            base_rec['reason'] = f'SHA256 mismatch: expected {expected_sha[:12]}, got {actual_sha[:12]}'
             return base_rec
 
         try:
@@ -681,9 +714,36 @@ def audit_sfx_library(
             an = analyze_audio(arr, sr=sr)
             if not an.get('valid'):
                 base_rec['status'] = 'CORRUPT'
+                base_rec['hash_match_mode'] = 'INVALID_AUDIO'
                 base_rec['reason'] = f'Audio invalid: {an.get("reason")}'
                 return base_rec
+            if sha_exact:
+                hmode = 'EXACT_SHA256'
+            else:
+                # Locally synthesized procedural external pack (foleykit_cc0): allow documented cross-arch
+                # IEEE-754 float rounding ONLY when pinned git revision, exact spectral fingerprint,
+                # duration (<=2ms), RMS (<=0.05dB), and peak (<=0.05dB) ALL match.
+                exp_rev = str(a.get('revision') or '')
+                rev_ok = bool(foleykit_repo_sha and exp_rev and foleykit_repo_sha.startswith(exp_rev[:12]))
+                fp_ok = bool(a.get('audio_fp') and an['audio_fp'] == a.get('audio_fp'))
+                dur_ok = abs(float(an['duration_s']) - float(a.get('duration_s') or 0.0)) <= 0.002
+                rms_ok = abs(float(an['rms_db']) - float(a.get('rms_db') or 0.0)) <= 0.05
+                pk_ok = abs(float(an['peak_db']) - float(a.get('peak_db') or 0.0)) <= 0.05
+                if not (rev_ok and fp_ok and dur_ok and rms_ok and pk_ok):
+                    base_rec['status'] = 'CORRUPT'
+                    base_rec['hash_match_mode'] = 'MISMATCH'
+                    base_rec['reason'] = (
+                        f'SHA256 mismatch: expected {expected_sha[:12]}, got {actual_sha[:12]} '
+                        f'(cross-arch check failed: rev={rev_ok}, fp={fp_ok}, dur={dur_ok}, rms={rms_ok}, pk={pk_ok})'
+                    )
+                    return base_rec
+                hmode = 'CROSS_ARCH_FLOAT_TOLERANCE'
+                base_rec['reason'] = (
+                    f'Cross-arch procedural float tolerance verified (pinned git {exp_rev[:12]}, '
+                    f'exact audio_fp={an["audio_fp"]}, raw sha {actual_sha[:12]} vs baseline {expected_sha[:12]})'
+                )
             base_rec.update({
+                'hash_match_mode': hmode,
                 'duration_s': an['duration_s'],
                 'onset_s': an['onset_s'],
                 'rms_db': an['rms_db'],
@@ -695,6 +755,7 @@ def audit_sfx_library(
             return base_rec
         except Exception as exc:
             base_rec['status'] = 'CORRUPT'
+            base_rec['hash_match_mode'] = 'DECODE_ERROR'
             base_rec['reason'] = str(exc)[:220]
             return base_rec
 
@@ -773,6 +834,8 @@ def audit_sfx_library(
         'missing_count': status_counts.get('MISSING', 0),
         'corrupt_count': status_counts.get('CORRUPT', 0),
         'rights_blocked_count': status_counts.get('RIGHTS_BLOCKED', 0),
+        'exact_sha256_count': sum(1 for r in records if r.get('hash_match_mode') == 'EXACT_SHA256'),
+        'cross_arch_float_tolerance_count': sum(1 for r in records if r.get('hash_match_mode') == 'CROSS_ARCH_FLOAT_TOLERANCE'),
         'upstream_pack_audit': upstream_audit,
     }
     doc = {'summary': summary, 'records': records}
@@ -800,9 +863,161 @@ def load_local_sfx_inventory(runtime_root_override: Optional[Path] = None) -> Op
     if not p.is_file():
         return None
     try:
-        return json.loads(p.read_text(encoding='utf8'))
+        doc = json.loads(p.read_text(encoding='utf8'))
+        sfx_root = rt / 'sfx_packs'
+        for r in doc.get('records') or []:
+            if r.get('source_kind') == 'external_cc0_pack' and r.get('rel_path'):
+                try:
+                    lp = runtime_paths.ensure_within(sfx_root / str(r['rel_path']), sfx_root)
+                    r['local_path'] = str(lp)
+                except Exception:
+                    pass
+        return doc
     except Exception:
         return None
+
+
+def sync_official_sfx_packs(
+    runtime_root_override: Optional[Path] = None,
+    manifest_path: Optional[Path] = None,
+    allow_network: bool = True,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Acquire pinned official CC0/MIT SFX source packs from `sfx_packs_manifest.json` into shared runtime.
+
+    Clones/checks out exact pinned Git commits outside public Git (`<runtime_root>/sfx_packs/`),
+    preserving upstream LICENSE files and exact catalog `rel_path` layout. Never overwrites valid local checkouts.
+    """
+    rt = runtime_root(runtime_root_override)
+    sfx_root = rt / 'sfx_packs'
+    sfx_root.mkdir(parents=True, exist_ok=True)
+    mpath = Path(manifest_path) if manifest_path else DEFAULT_PACKS_MANIFEST_PATH
+    mf = json.loads(mpath.read_text(encoding='utf8'))
+    results: List[Dict[str, Any]] = []
+
+    cat_expected_by_pack: Dict[str, List[str]] = {}
+    if DEFAULT_CATALOG_PATH.is_file():
+        try:
+            _cat_doc = json.loads(DEFAULT_CATALOG_PATH.read_text(encoding='utf8'))
+            for _a in _cat_doc.get('assets') or []:
+                if _a.get('source_kind') == 'external_cc0_pack' and _a.get('rel_path'):
+                    cat_expected_by_pack.setdefault(str(_a.get('pack_id') or ''), []).append(str(_a['rel_path']))
+        except Exception:
+            pass
+
+    for pack in mf.get('packs') or []:
+        pid = str(pack.get('pack_id') or '')
+        src_url = str(pack.get('source_url') or '')
+        rev = str(pack.get('revision') or '')
+        lic = str(pack.get('license') or '')
+        if not src_url.startswith('https://github.com/'):
+            results.append({'pack_id': pid, 'status': 'BUILTIN_SKIPPED', 'license': lic})
+            continue
+        if lic not in ALLOWED_LICENSES:
+            results.append({'pack_id': pid, 'status': 'RIGHTS_BLOCKED', 'license': lic})
+            continue
+
+        target_dir = runtime_paths.ensure_within(sfx_root / pid, sfx_root)
+        # Check if expected files from catalog are already present
+        expected_rels = cat_expected_by_pack.get(pid) or []
+        expected_min = len(expected_rels) if expected_rels else int(pack.get('valid_count') or 1)
+        if expected_rels:
+            present_expected = sum(1 for rel in expected_rels if (sfx_root / rel).is_file())
+            already_warm = (present_expected >= expected_min)
+        else:
+            existing_wavs = list(target_dir.rglob('*.wav')) if target_dir.is_dir() else []
+            present_expected = len(existing_wavs)
+            already_warm = (present_expected >= expected_min)
+        if already_warm:
+            results.append({
+                'pack_id': pid, 'status': 'WARM_CACHE_REUSED', 'path': str(target_dir),
+                'wav_count': present_expected, 'revision': rev, 'license': lic,
+            })
+            continue
+        if not allow_network:
+            results.append({
+                'pack_id': pid, 'status': 'OFFLINE_MISSING', 'path': str(target_dir),
+                'wav_count': present_expected, 'expected': expected_min,
+            })
+            continue
+        if dry_run:
+            results.append({
+                'pack_id': pid, 'status': 'DRY_RUN_WOULD_SYNC', 'source_url': src_url,
+                'revision': rev, 'target': str(target_dir),
+            })
+            continue
+
+        lock_p = rt / 'locks' / f'sfx_pack_{pid}.lock'
+        with runtime_paths.file_lock(lock_p):
+            repo_dir = runtime_paths.ensure_within(
+                sfx_root / ('foleykit_repo' if pid == 'foleykit_cc0' else pid), sfx_root
+            )
+            if not (repo_dir / '.git').exists():
+                if repo_dir.exists():
+                    shutil.rmtree(repo_dir)
+                subprocess.run(['git', 'clone', '--no-checkout', src_url, str(repo_dir)], check=True, capture_output=True, text=True, timeout=300)
+            subprocess.run(['git', '-C', str(repo_dir), 'fetch', '--depth', '1', 'origin', rev], check=False, capture_output=True, text=True, timeout=180)
+            r_co = subprocess.run(['git', '-C', str(repo_dir), 'checkout', '--force', rev], capture_output=True, text=True, timeout=180)
+            if r_co.returncode != 0:
+                subprocess.run(['git', '-C', str(repo_dir), 'fetch', 'origin'], check=True, capture_output=True, text=True, timeout=300)
+                subprocess.run(['git', '-C', str(repo_dir), 'checkout', '--force', rev], check=True, capture_output=True, text=True, timeout=180)
+
+            # Pack-specific materialization matching kit/audio/sfx/catalog.json rel_paths
+            if pid == 'foleykit_cc0':
+                # Match upstream scripts/build_release.py exactly: render(name, loop=entry.loopable)
+                # saved to <target_dir>/<entry.pack>/<entry.name>.wav (no _0 suffix).
+                if target_dir.exists():
+                    shutil.rmtree(target_dir)
+                target_dir.mkdir(parents=True, exist_ok=True)
+                src_pkg = repo_dir / 'src'
+                if src_pkg.is_dir():
+                    env_fk = os.environ.copy()
+                    env_fk['PYTHONPATH'] = str(src_pkg) + (os.pathsep + env_fk['PYTHONPATH'] if env_fk.get('PYTHONPATH') else '')
+                    render_code = (
+                        "import sys\n"
+                        "from pathlib import Path\n"
+                        "from foleykit import CATALOGUE, names, render, save\n"
+                        "out = Path(sys.argv[1])\n"
+                        "for n in names():\n"
+                        "    e = CATALOGUE[n]\n"
+                        "    save(render(n), out / e.pack / f'{e.name}.wav')\n"
+                    )
+                    r_fk = subprocess.run(
+                        [sys.executable, '-c', render_code, str(target_dir)],
+                        cwd=str(repo_dir), env=env_fk, check=False, capture_output=True, text=True, timeout=600,
+                    )
+                    if r_fk.returncode != 0:
+                        raise RuntimeError(f'foleykit render failed: {r_fk.stderr[-400:]}')
+                for lf in repo_dir.iterdir():
+                    if lf.is_file() and 'licen' in lf.name.lower():
+                        shutil.copy2(lf, target_dir / lf.name)
+            elif pid == 'pepperonas_sfx':
+                # pepperonas/sound-effects may have prebuilt output/ or require pure-python synthesis script
+                out_d = repo_dir / 'output'
+                if not out_d.is_dir() or len(list(out_d.rglob('*.wav'))) < expected_min:
+                    # Check if repo contains generator script
+                    for gen_name in ('generate_all.py', 'generate.py', 'main.py'):
+                        gp = repo_dir / gen_name
+                        if gp.is_file():
+                            subprocess.run([sys.executable, str(gp)], cwd=str(repo_dir), check=False, capture_output=True, text=True, timeout=300)
+                            break
+
+            if expected_rels:
+                wavs_now = sum(1 for rel in expected_rels if (sfx_root / rel).is_file())
+            else:
+                wavs_now = len(list(target_dir.rglob('*.wav'))) if target_dir.is_dir() else 0
+            results.append({
+                'pack_id': pid,
+                'status': 'SYNCED' if wavs_now >= expected_min else 'PARTIAL_NEEDS_BUILD',
+                'path': str(target_dir),
+                'repo_path': str(repo_dir),
+                'git_head': _git_head_if_repo(repo_dir),
+                'wav_count': wavs_now,
+                'expected': expected_min,
+                'license': lic,
+            })
+
+    return {'runtime_sfx_root': str(sfx_root), 'packs': results}
 
 
 def find_sfx(
@@ -944,7 +1159,7 @@ def select_meme_sfx(event: str, mood: str = '', dialogue_regions: Optional[List[
 
 def main(argv: Optional[List[str]] = None):
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    subcommands = {'import-user-pack', 'audit-user-pack', 'preview-user-pack', 'promote-user-meme', 'audit'}
+    subcommands = {'import-user-pack', 'audit-user-pack', 'preview-user-pack', 'promote-user-meme', 'audit', 'sync'}
     if raw_argv and raw_argv[0] in subcommands:
         sub = raw_argv[0]
         ap = argparse.ArgumentParser(prog=f'sfx_registry.py {sub}')
@@ -957,6 +1172,9 @@ def main(argv: Optional[List[str]] = None):
             ap.add_argument('--catalog', default=str(DEFAULT_CATALOG_PATH))
             ap.add_argument('--max-workers', type=int, default=4)
             ap.add_argument('--preview', action='store_true')
+        elif sub == 'sync':
+            ap.add_argument('--offline', action='store_true')
+            ap.add_argument('--dry-run', action='store_true')
         elif sub == 'promote-user-meme':
             ap.add_argument('--asset-id', required=True)
             ap.add_argument('--license', required=True)
@@ -980,11 +1198,15 @@ def main(argv: Optional[List[str]] = None):
         elif sub == 'promote-user-meme':
             rec = promote_meme_asset(args.asset_id, {'license': args.license, 'evidence_source': args.evidence_source}, runtime_root_override=rt)
             print(json.dumps({'id': rec['id'], 'status': rec['status'], 'promoted_path': rec['promoted_path']}, indent=2))
+        elif sub == 'sync':
+            res = sync_official_sfx_packs(runtime_root_override=rt, allow_network=not args.offline, dry_run=args.dry_run)
+            print(json.dumps(res, indent=2))
         elif sub == 'audit':
             doc = audit_sfx_library(runtime_root_override=rt, catalog_path=Path(args.catalog), report_dir=rdir, max_workers=args.max_workers)
-            if args.preview and rdir:
+            if args.preview:
                 import audio_preview, sfx_meme_pack as _mp
-                audio_preview.generate_sfx_preview_html(doc, rdir / 'SFX_PREVIEW.html', meme_inventory=_mp.load_user_meme_inventory(rt))
+                pdir = rdir or (runtime_root(rt) / 'reports' / 'sfx_preview')
+                audio_preview.generate_sfx_preview_html(doc, pdir / 'SFX_PREVIEW.html', meme_inventory=_mp.load_user_meme_inventory(rt))
             print(json.dumps(doc['summary'], indent=2))
         return
 

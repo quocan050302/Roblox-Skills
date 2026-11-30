@@ -69,6 +69,9 @@ def resolve_event_time(anchor, timeline):
         s = anchor.strip()
         if s.startswith('abs:'):
             return float(s[4:])
+        if s.startswith('frame:'):
+            fps = float(timeline.get('fps', 30) or 30)
+            return float(s[6:]) / fps
         for prefix, field in (('shot_end:', 't1'), ('shot_start:', 't0'), ('shot:', 't0')):
             if s.startswith(prefix):
                 rest = s[len(prefix):]

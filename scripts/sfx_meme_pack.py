@@ -15,7 +15,6 @@ Design Guarantees:
     unless explicitly promoted via `promote_meme_asset` with verifiable rights evidence.
 """
 import csv
-import fcntl
 import hashlib
 import io
 import json
@@ -23,6 +22,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import zipfile
@@ -31,6 +31,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+import runtime_paths
 
 SR = 48000
 EXPECTED_REFERENCE_ZIP_SHA256 = '6bc7537a2b2ca03eab97b52044f7b94c514299f04eb983b3a5c8a98fc1bb2e4d'
@@ -131,35 +136,18 @@ PROMOTABLE_LICENSES = {
 
 
 def runtime_root(override: Optional[Path] = None) -> Path:
-    if override is not None:
-        return Path(override).expanduser().resolve()
-    env_rt = os.environ.get('BLOX_RUNTIME_ROOT')
-    if env_rt and env_rt.strip():
-        return Path(env_rt).expanduser().resolve()
-    return (Path.home() / '.local' / 'share' / 'roblox-animation-runtime').resolve()
+    return runtime_paths.resolve_runtime_root(override)
 
 
 def ensure_within(path: Path, root: Path) -> Path:
-    """Resolve both path and root (including symlinks) and enforce strict containment."""
-    r = Path(root).resolve()
-    p = Path(path).resolve()
-    if p != r and not str(p).startswith(str(r) + os.sep):
-        raise PermissionError(f'Path escape rejected: {p} is outside root {r}')
-    return p
+    """Resolve both path and root (including symlinks/junctions) and enforce strict containment."""
+    return runtime_paths.ensure_within(path, root)
 
 
 @contextmanager
 def runtime_lock(lock_path: Path):
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = open(lock_path, 'a+', encoding='utf8')
-    try:
-        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+    with runtime_paths.file_lock(lock_path):
         yield
-    finally:
-        try:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
-        finally:
-            fh.close()
 
 
 def _sha256_file(path: Path) -> str:
@@ -171,12 +159,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def _write_atomic_json(path: Path, obj: Any) -> Path:
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.parent / f'.{p.name}.tmp.{os.getpid()}.{time.time_ns()}'
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding='utf8')
-    os.replace(tmp, p)
-    return p
+    return runtime_paths.write_atomic_json(path, obj)
 
 
 def inspect_zip_safety(
@@ -205,21 +188,25 @@ def inspect_zip_safety(
             name = info.filename
             if info.flag_bits & 0x1:
                 errors.append(f'Encrypted zip entry rejected: {name}')
-            if name.startswith('/') or name.startswith('\\') or re.match(r'^[A-Za-z]:', name):
-                errors.append(f'Absolute zip path rejected: {name}')
-            if '..' in Path(name).parts:
-                errors.append(f'Path traversal rejected: {name}')
+            try:
+                runtime_paths.validate_relative_segment(name, reject_reserved_windows=True)
+            except ValueError as ve:
+                errors.append(str(ve))
             mode = (info.external_attr >> 16) & 0o170000
             if mode == 0o120000:
                 errors.append(f'Symlink entry rejected: {name}')
             if mode in (0o020000, 0o060000, 0o010000):
                 errors.append(f'Device/FIFO entry rejected: {name}')
-            norm_lower = name.rstrip('/').lower()
+            norm_lower = name.replace('\\', '/').rstrip('/').casefold()
             if norm_lower in seen_lower:
                 errors.append(f'Duplicate/case-collision entry rejected: {name}')
             seen_lower.add(norm_lower)
             total_uncomp += int(info.file_size)
             if not info.is_dir():
+                if info.compress_size > 0 and info.file_size > 2 * 1024 * 1024:
+                    ratio = float(info.file_size) / float(info.compress_size)
+                    if ratio > 150.0:
+                        errors.append(f'Suspicious zip compression ratio ({ratio:.1f}x) rejected: {name}')
                 ext = Path(name).suffix.lower()
                 if ext in disallowed_nested_or_exec:
                     errors.append(f'Disallowed executable/nested-archive entry rejected: {name}')
@@ -390,34 +377,35 @@ def import_user_meme_pack(
         if marker.is_file() and (dest_root / 'roblox_viral_meme_sounds' / 'SOURCES.csv').is_file():
             reused_extraction = True
         else:
-            stage = Path(tempfile.mkdtemp(prefix=f'.stage_{pack_name}_', dir=str(dest_root.parent)))
+            stage = Path(tempfile.mkdtemp(prefix='.stg_', dir=str(dest_root.parent)))
             try:
                 with zipfile.ZipFile(zp, 'r') as zf:
                     for info in zf.infolist():
                         target = ensure_within(stage / info.filename, stage)
+                        t_io = runtime_paths.win_long_path(target)
                         if info.is_dir():
-                            target.mkdir(parents=True, exist_ok=True)
+                            t_io.mkdir(parents=True, exist_ok=True)
                         else:
-                            target.parent.mkdir(parents=True, exist_ok=True)
-                            with zf.open(info, 'r') as src, target.open('wb') as dst:
+                            runtime_paths.win_long_path(target.parent).mkdir(parents=True, exist_ok=True)
+                            with zf.open(info, 'r') as src, t_io.open('wb') as dst:
                                 shutil.copyfileobj(src, dst)
-                (stage / '.import_complete').write_text(
+                runtime_paths.win_long_path(stage / '.import_complete').write_text(
                     json.dumps({'zip_sha256': zip_sha, 'imported_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, indent=2),
                     encoding='utf8',
                 )
                 if dest_root.exists():
-                    shutil.rmtree(dest_root)
-                os.replace(stage, dest_root)
+                    shutil.rmtree(runtime_paths.win_long_path(dest_root))
+                runtime_paths.atomic_replace(stage, dest_root)
             except Exception:
-                shutil.rmtree(stage, ignore_errors=True)
+                shutil.rmtree(runtime_paths.win_long_path(stage), ignore_errors=True)
                 raise
 
         # Locate inner root (roblox_viral_meme_sounds/ or root)
         inner_root = dest_root / 'roblox_viral_meme_sounds'
-        if not inner_root.is_dir():
+        if not runtime_paths.win_long_path(inner_root).is_dir():
             inner_root = dest_root
-        csv_path = inner_root / 'SOURCES.csv'
-        readme_path = inner_root / 'README.txt'
+        csv_path = runtime_paths.win_long_path(inner_root / 'SOURCES.csv')
+        readme_path = runtime_paths.win_long_path(inner_root / 'README.txt')
         if not csv_path.is_file():
             raise ValueError(f'Missing SOURCES.csv in meme pack archive: {zp}')
 
@@ -564,6 +552,7 @@ def import_user_meme_pack(
                 'hash_mismatch': not hash_ok,
                 'size_bytes': size_bytes,
                 'local_path': str(fpath),
+                'local_rel_path': runtime_paths.to_portable_relpath(fpath, rt) if fpath.is_file() else '',
                 'promoted_path': promoted_path,
                 'decode_ok': decode_ok,
                 'decode_error': dec.get('reason', ''),
@@ -711,13 +700,72 @@ def export_meme_pack_reports(inv_doc: Dict[str, Any], report_dir: Path) -> Dict[
     }
 
 
+_TRIVIAL_EVIDENCE_STRINGS = {
+    '', 'ok', 'yes', 'true', 'local', 'none', 'n/a', 'na', 'unknown', 'unverified',
+    'meme', 'myinstants', 'downloaded', 'found online', 'trust me', 'free', 'fair use',
+}
+
+
+def _validate_rights_evidence_credible(evidence: Dict[str, Any], asset_id: str) -> None:
+    if not isinstance(evidence, dict):
+        raise PermissionError(f'Cannot promote {asset_id}: rights_evidence dict is required')
+    lic = str(evidence.get('license') or '').strip()
+    if lic not in PROMOTABLE_LICENSES:
+        raise PermissionError(f'Cannot promote {asset_id}: license {lic!r} is not in promotable allowlist {sorted(PROMOTABLE_LICENSES)}')
+    ev_src = str(evidence.get('evidence_source') or '').strip()
+    if len(ev_src) < 12 or ev_src.lower() in _TRIVIAL_EVIDENCE_STRINGS or len(set(ev_src.lower())) < 5:
+        raise PermissionError(
+            f'Cannot promote {asset_id}: rights_evidence.evidence_source must provide credible asset-specific proof '
+            f'(non-trivial documentation/URL/receipt/origin >= 12 chars, got {ev_src!r})'
+        )
+    allowed_ctx = evidence.get('allowed_contexts')
+    if allowed_ctx is not None:
+        if not isinstance(allowed_ctx, list) or not allowed_ctx:
+            raise PermissionError(f'Cannot promote {asset_id}: allowed_contexts must be a non-empty list')
+
+
+def _resolve_meme_record_paths(rec: Dict[str, Any], rt: Path) -> Tuple[Path, Optional[Path]]:
+    """Re-derive portable paths against current runtime_root (never blindly trust foreign-host paths)."""
+    lp_rel = rec.get('local_rel_path')
+    if lp_rel:
+        lp = runtime_paths.from_portable_relpath(str(lp_rel), rt)
+    else:
+        p_raw = Path(str(rec.get('local_path') or ''))
+        if p_raw.is_file():
+            lp = ensure_within(p_raw, rt / 'user_imports')
+        else:
+            pack_name = str(rec.get('pack_name') or 'roblox_viral_meme_sounds')
+            zsha = str(rec.get('zip_sha256') or '')
+            rel = str(rec.get('rel_path') or '')
+            cand1 = rt / 'user_imports' / pack_name / zsha / 'roblox_viral_meme_sounds' / rel
+            cand2 = rt / 'user_imports' / pack_name / zsha / rel
+            lp = ensure_within(cand1 if cand1.is_file() else cand2, rt / 'user_imports')
+    pp: Optional[Path] = None
+    if rec.get('rel_path_prod'):
+        pp = ensure_within(rt / 'sfx_packs' / str(rec['rel_path_prod']), rt / 'sfx_packs')
+    elif rec.get('promoted_path'):
+        cand_p = Path(str(rec['promoted_path']))
+        if cand_p.is_file():
+            pp = ensure_within(cand_p, rt / 'sfx_packs')
+    return lp, pp
+
+
 def load_user_meme_inventory(runtime_root_override: Optional[Path] = None) -> Optional[Dict[str, Any]]:
     rt = runtime_root(runtime_root_override)
     p = rt / 'audio_index' / 'user_meme_inventory.json'
     if not p.is_file():
         return None
     try:
-        return json.loads(p.read_text(encoding='utf8'))
+        inv = json.loads(p.read_text(encoding='utf8'))
+        for r in inv.get('records') or []:
+            try:
+                lp, pp = _resolve_meme_record_paths(r, rt)
+                r['local_path'] = str(lp)
+                if pp is not None:
+                    r['promoted_path'] = str(pp)
+            except Exception:
+                pass
+        return inv
     except Exception:
         return None
 
@@ -737,14 +785,22 @@ def audit_user_meme_pack(
     rejected = []
     for r in inv.get('records') or []:
         rec = dict(r)
-        lp = Path(rec['local_path'])
+        lp, pp = _resolve_meme_record_paths(rec, rt)
         ensure_within(lp, rt / 'user_imports')
+        rec['local_path'] = str(lp)
+        if lp.is_file():
+            rec['local_rel_path'] = runtime_paths.to_portable_relpath(lp, rt)
         actual_sha = _sha256_file(lp) if lp.is_file() else ''
         rec['hash_match'] = bool(actual_sha and actual_sha == rec.get('expected_sha256'))
         rec['hash_mismatch'] = not rec['hash_match']
         dec = strict_probe_and_decode(lp) if lp.is_file() else {'decode_ok': False, 'reason': 'missing_file'}
         rec['decode_ok'] = bool(dec.get('decode_ok'))
         rec['decode_error'] = dec.get('reason', '')
+        # Also verify promoted target integrity if marked promoted
+        if rec.get('promoted_to_production'):
+            if pp is None or not pp.is_file() or _sha256_file(pp) != actual_sha:
+                rec['promoted_to_production'] = False
+                rec['rights_reason'] = 'Promoted target missing or tampered hash mismatch'
         ok_r, st_r, reasons_r = verify_meme_rights(rec)
         rec['status'] = st_r
         if not ok_r:
@@ -777,25 +833,23 @@ def promote_meme_asset(
 ) -> Dict[str, Any]:
     """Promote ONE verified, rights-cleared user meme asset to shared production `sfx_packs/user_roblox_viral_memes/`.
 
-    Fail-closed: rejects missing/unverified/NC licenses, corrupt decode, or hash mismatch.
+    Fail-closed: rejects missing/unverified/NC licenses, trivial/non-credible evidence, corrupt decode, or hash mismatch.
     Never modifies the original archive or original private intake copy.
     """
     rt = runtime_root(runtime_root_override)
     index_p = rt / 'audio_index' / 'user_meme_inventory.json'
     if not index_p.is_file():
         raise FileNotFoundError(f'No user meme inventory found at {index_p}')
-    lic = str((rights_evidence or {}).get('license') or '').strip()
-    if lic not in PROMOTABLE_LICENSES:
-        raise PermissionError(f'Cannot promote {asset_id}: license {lic!r} is not in promotable allowlist {sorted(PROMOTABLE_LICENSES)}')
-    if not (rights_evidence or {}).get('evidence_source'):
-        raise PermissionError(f'Cannot promote {asset_id}: rights_evidence.evidence_source is required')
+    _validate_rights_evidence_credible(rights_evidence, asset_id)
+    lic = str(rights_evidence['license']).strip()
 
     with runtime_lock(rt / 'locks' / 'user_meme_promote.lock'):
         inv = json.loads(index_p.read_text(encoding='utf8'))
         target = next((r for r in inv.get('records', []) if r['id'] == asset_id), None)
         if target is None:
             raise KeyError(f'Unknown user meme asset_id: {asset_id}')
-        lp = ensure_within(Path(target['local_path']), rt / 'user_imports')
+        lp, _ = _resolve_meme_record_paths(target, rt)
+        ensure_within(lp, rt / 'user_imports')
         actual_sha = _sha256_file(lp)
         if actual_sha != target.get('sha256'):
             raise RuntimeError(f'Hash mismatch on {asset_id}: expected {target.get("sha256")}, got {actual_sha}')
@@ -814,7 +868,7 @@ def promote_meme_asset(
             except OSError:
                 tmp = prod_file.with_suffix('.tmp')
                 shutil.copy2(lp, tmp)
-                os.replace(tmp, prod_file)
+                runtime_paths.atomic_replace(tmp, prod_file)
 
         target['rights_status'] = 'RIGHTS_CLEARED'
         target['verified_license'] = lic
@@ -824,9 +878,12 @@ def promote_meme_asset(
             'evidence_source': str(rights_evidence['evidence_source']),
             'allowed_contexts': list(rights_evidence.get('allowed_contexts') or ['monetized_ugc']),
             'attribution': str(rights_evidence.get('attribution') or ''),
+            'authorized_by': str(rights_evidence.get('authorized_by') or 'explicit_local_operator'),
+            'source_sha256': actual_sha,
             'verified_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         }
         target['promoted_to_production'] = True
+        target['local_rel_path'] = runtime_paths.to_portable_relpath(lp, rt)
         target['promoted_path'] = str(prod_file)
         target['rel_path_prod'] = f'user_roblox_viral_memes/{prod_file.name}'
         target['allowed_usage'] = 'production_monetized_ugc'
@@ -869,8 +926,10 @@ def select_meme_sfx(
     inv = inventory if inventory is not None else load_user_meme_inventory(pol.get('runtime_root'))
     records = (inv or {}).get('records') or []
 
-    # Explicit user-locked meme ID: fail closed if missing/blocked — never silently substitute!
+    # Explicit user-locked meme ID: fail closed if missing/excluded/blocked — never silently substitute!
     if explicit_id and str(explicit_id).startswith('USER-MEME-'):
+        if explicit_id in excluded:
+            return {'selected': None, 'requested_id': explicit_id, 'status': 'BLOCKED_EXCLUDED', 'reason': f'Explicit meme {explicit_id} is in excluded_sfx_ids'}
         rec = next((r for r in records if r['id'] == explicit_id), None)
         if rec is None:
             return {'selected': None, 'requested_id': explicit_id, 'status': 'BLOCKED_MISSING', 'reason': f'Explicit meme {explicit_id} not in inventory'}

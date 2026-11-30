@@ -29,8 +29,10 @@ if str(SCRIPTS) not in sys.path:
 import doctor
 import engine_info
 import run_manifest
+import runtime_paths
 
 os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
+os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
 FPS = 30
 
 
@@ -70,12 +72,12 @@ def placeholder_words(spec):
 
 
 class Runner:
-    def __init__(self, proj_dir, args):
+    def __init__(self, proj_dir, args, require_blender=True):
         self.d = os.path.abspath(proj_dir)
         self.name = os.path.basename(self.d.rstrip('/\\'))
         self.args = args
         self.blender = doctor.detect_blender()
-        if not self.blender:
+        if require_blender and not self.blender:
             sys.exit('Blender not found: install Blender 5.x or set BLENDER env var')
         total_gb, avail_gb = doctor.memory_info_gb()
         auto_procs = doctor.recommended_procs(avail_gb, total_gb)
@@ -119,12 +121,14 @@ class Runner:
         self.music_id = getattr(args, 'music_id', None)
         self.no_music = bool(getattr(args, 'no_music', False))
         self.meme_policy_cli = getattr(args, 'meme_policy', None)
-        self.runtime_root = getattr(args, 'runtime_root', None) or os.environ.get('BLOX_RUNTIME_ROOT')
+        self.runtime_root = str(runtime_paths.resolve_runtime_root(getattr(args, 'runtime_root', None)))
         self.env = os.environ.copy()
-        if self.runtime_root:
-            self.env['BLOX_RUNTIME_ROOT'] = str(self.runtime_root)
-        self.env['BLENDER'] = self.blender
+        self.env['BLOX_RUNTIME_ROOT'] = self.runtime_root
+        self.env.setdefault('HF_HOME', str(runtime_paths.resolve_hf_home(self.runtime_root)))
+        if self.blender:
+            self.env['BLENDER'] = self.blender
         self.env['HF_HUB_DISABLE_XET'] = '1'
+        self.env['HF_HUB_DISABLE_SYMLINKS_WARNING'] = '1'
         self.env['BLOX_ASPECT'] = args.aspect
         self.env['BLOX_RES_PERCENT'] = str(self.res_percent)
         self.env['BLOX_SAMPLES'] = str(self.samples)
@@ -247,10 +251,19 @@ class Runner:
         if not os.path.isfile(self.p('timed.json')):
             return False
         sp = self.spec()
-        return bool(sp.get('music_policy') or sp.get('music_tracks') or sp.get('meme_policy') or sp.get('world_rules'))
+        return bool(
+            sp.get('music_policy')
+            or sp.get('music_tracks')
+            or sp.get('meme_policy')
+            or sp.get('world_rules')
+            or sp.get('use_sound_director')
+            or sp.get('audio_cues')
+        )
 
     def compile(self):
-        # Run shared AUDIO_PREFLIGHT before Blender compilation when project uses music/world-rule/meme audio policy
+        if not self.blender:
+            sys.exit('Blender not found: install Blender 5.x or set BLENDER env var')
+        # Run shared AUDIO_PREFLIGHT before Blender compilation when project uses modern audio/world-rule/sound-director policy
         if self._needs_audio_preflight():
             self.audio_preflight()
         # Stage compile.log atomically and verify fresh scene.blend + clash.txt + clean anims
@@ -258,7 +271,7 @@ class Runner:
         sh([self.blender, '-b', '--factory-startup', '--python-exit-code', '1',
             '-P', str(BLOX / 'compile.py'), '--', self.d],
            log=log_tmp, env=self.env)
-        os.replace(log_tmp, self.p('compile.log'))
+        runtime_paths.atomic_replace(Path(log_tmp), Path(self.p('compile.log')))
         if not os.path.isfile(self.p('scene.blend')) or not os.path.isfile(self.p('clash.txt')):
             sys.exit('Compile did not produce scene.blend and clash.txt')
         n = len([x for x in open(self.p('clash.txt'), encoding='utf8').read().splitlines() if x.strip()])
@@ -303,6 +316,25 @@ class Runner:
             print('  ', lines[-1], flush=True)
 
     def post(self):
+        # Reject missing or stale frozen AUDIO_PLAN.json on modern audio-preflight projects rather than silently regenerating a different timeline
+        if self._needs_audio_preflight():
+            plan_p = Path(self.p('AUDIO_PLAN.json'))
+            if not plan_p.is_file():
+                sys.exit('Missing frozen AUDIO_PLAN.json for modern audio project; run audio_preflight/compile before post')
+            try:
+                plan = json.loads(plan_p.read_text(encoding='utf8'))
+                sp = self.spec()
+                if abs(float(plan.get('dur', -1.0)) - float(sp.get('dur', 0.0))) > 0.05:
+                    sys.exit(f'Stale AUDIO_PLAN.json duration ({plan.get("dur")}s) != timed.json ({sp.get("dur")}s); re-run audio_preflight')
+                plan_body = {k: v for k, v in plan.items() if k != 'plan_sha256'}
+                import hashlib as _hl
+                calc_sha = _hl.sha256(json.dumps(plan_body, sort_keys=True).encode('utf8')).hexdigest()
+                if plan.get('plan_sha256') and calc_sha != plan['plan_sha256']:
+                    sys.exit('Tampered/corrupt AUDIO_PLAN.json (plan_sha256 mismatch); re-run audio_preflight')
+            except SystemExit:
+                raise
+            except Exception as exc:
+                sys.exit(f'Invalid AUDIO_PLAN.json: {exc}')
         sh([sys.executable, str(BLOX / 'post.py'), self.d], log=self.p('post.log'), env=self.env)
         print('   ->', self.p('out', self.name + '.mp4'), flush=True)
 
@@ -378,8 +410,9 @@ def main(argv=None, invoked_file=None):
     if args.audio_preflight and 'audio_preflight' not in stages and 'compile' not in stages:
         stages = ['audio_preflight'] + stages
 
-    eng = engine_info.collect_engine_info(invoked_file=invoked_file or __file__)
-    runner = Runner(args.project_dir, args)
+    eng = engine_info.collect_engine_info(invoked_file=invoked_file or __file__, runtime_root_override=args.runtime_root)
+    needs_bl = (not args.print_effective_config) and any(st in ('compile', 'stills', 'render') for st in stages)
+    runner = Runner(args.project_dir, args, require_blender=needs_bl)
     if args.print_effective_config:
         print(json.dumps({'engine': eng, 'config': runner.effective_config(), 'stages': stages}, indent=2))
         return

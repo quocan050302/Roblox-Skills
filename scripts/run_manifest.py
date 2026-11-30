@@ -11,8 +11,14 @@ import time
 import uuid
 from pathlib import Path
 from PIL import Image
+import sys as _sys
 
-SCHEMA_VERSION = '1.0'
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in _sys.path:
+    _sys.path.insert(0, str(_SCRIPTS_DIR))
+import runtime_paths
+
+SCHEMA_VERSION = '1.1'
 MANIFEST_FILENAME = 'render_manifest.json'
 AUDIO_MANIFEST_FILENAME = 'audio_manifest.json'
 
@@ -35,22 +41,7 @@ def canonical_json_hash(obj) -> str:
 
 
 def write_atomic_json(path, payload) -> None:
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.parent / f'.{p.name}.tmp.{os.getpid()}.{uuid.uuid4().hex[:8]}'
-    data = json.dumps(payload, indent=2, sort_keys=True).encode('utf8')
-    try:
-        with open(tmp, 'wb') as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, p)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+    runtime_paths.write_atomic_json(Path(path), payload, indent=2, sort_keys=True)
 
 
 def validate_jpeg_file(path, expected_dims=None):

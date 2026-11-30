@@ -26,31 +26,33 @@ Thin Antigravity adapter symlinked directly to the shared Git Single Source of T
 
 ## Preflight & Production Commands
 
+Resolve `<PY>` as `"<SKILL>/.venv/Scripts/python.exe"` on Windows or `"<SKILL>/.venv/bin/python"` on macOS/Linux. Shared runtime resolves automatically via `scripts/runtime_paths.py` (`%LOCALAPPDATA%/roblox-animation-runtime` on Windows, `~/.local/share/roblox-animation-runtime` on macOS, or `BLOX_RUNTIME_ROOT`).
+
 ```bash
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/doctor.py"
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/engine_info.py"
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/smoke.py"
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/voice_preview.py" --list --locale en-US
+"<PY>" "<SKILL>/scripts/doctor.py"
+"<PY>" "<SKILL>/scripts/engine_info.py"
+"<PY>" "<SKILL>/scripts/smoke.py"
+"<PY>" "<SKILL>/scripts/voice_preview.py" --list --locale en-US
 
 # Stage 1: preview stills & metrics (auto-runs AUDIO_PREFLIGHT & freezes AUDIO_PLAN.json before compile)
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
+"<PY>" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
   --aspect 9:16 shots voice compile stills
 
 # Optional audio controls: --require-external-music, --allow-music-download, --offline, --music-id <ID>, --no-music, --meme-policy auto|off
-# Audio library audit / offline audition pages (shared runtime at ${BLOX_RUNTIME_ROOT:-~/.local/share/roblox-animation-runtime}):
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/music_registry.py" audit --preview
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/sfx_registry.py" audit --preview
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/sfx_registry.py" import-user-pack --zip "<pack.zip>"
+# Audio library sync/audit / offline audition pages:
+"<PY>" "<SKILL>/scripts/music_registry.py" audit --preview
+"<PY>" "<SKILL>/scripts/sfx_registry.py" audit --preview
+"<PY>" "<SKILL>/scripts/sfx_registry.py" import-user-pack --zip "<pack.zip>"
 
 # Stage 2: full render, stems & encode (clean defaults: captions=OFF, branding=OFF, resume=ON)
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
+"<PY>" "<SKILL>/scripts/run.py" "<abs-project-dir>" \
   --aspect 9:16 render post
 
 # Stage 3: strict media, audio & visual QA
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/verify.py" "<abs-project-dir>" \
+"<PY>" "<SKILL>/scripts/verify.py" "<abs-project-dir>" \
   --width 1080 --height 1920 --fps 30 --contact-sheet "<abs-project-dir>/CONTACT_SHEET.jpg"
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/audio_qa.py" "<abs-project-dir>"
-"<SKILL>/.venv/bin/python" "<SKILL>/scripts/visual_qa.py" "<abs-project-dir>"
+"<PY>" "<SKILL>/scripts/audio_qa.py" "<abs-project-dir>"
+"<PY>" "<SKILL>/scripts/visual_qa.py" "<abs-project-dir>"
 ```
 
 - Default output: `1080×1920` (9:16), `30 fps`, H.264/yuv420p, AAC 48 kHz stereo, `-14.0 ± 1.5 LUFS`, `<= -1.0 dBTP`, captions OFF, branding OFF.

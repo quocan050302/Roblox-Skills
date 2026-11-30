@@ -34,6 +34,45 @@ python3 ./scripts/engine_info.py
 
 ## Installation
 
+### Native Windows (Antigravity + Codex — Shared Engine & Runtime)
+
+No WSL, Administrator elevation, or Developer Mode is required (uses native NTFS Directory Junctions and isolated `uv`/venv Python environments under `%LOCALAPPDATA%\roblox-animation-runtime`).
+
+```powershell
+# 1. Clone or pull the unified repository
+git clone https://github.com/quocan050302/Roblox-Skills.git D:\Project_github\Roblox-Skills
+cd D:\Project_github\Roblox-Skills
+git checkout feat/r1-a1-a2-unified-engine
+
+# 2. Preview bootstrap plan without mutations
+.\scripts\bootstrap_windows.ps1 -Command plan -Agent both
+
+# 3. Provision isolated Python 3.12 runtimes and install both Antigravity & Codex global skills
+.\scripts\bootstrap_windows.ps1 -Command install -Agent both
+
+# 4. Sync verified official NCS music (50 tracks + beatmaps) and CC0/MIT SFX packs (1,471 assets)
+.\scripts\bootstrap_windows.ps1 -Command install -Agent both -WithAudioSync
+
+# 5. (Optional, one-time per machine) Import user-supplied private meme ZIP (stays strictly outside Git)
+.\scripts\bootstrap_windows.ps1 -Command install -Agent both -MemeZip "C:\path\to\roblox_viral_meme_sounds.zip"
+
+# 6. Verify environment, both adapters, and offline audio audit
+& "$env:USERPROFILE\.gemini\config\skills\roblox-animation\.venv\Scripts\python.exe" `
+  "$env:USERPROFILE\.gemini\config\skills\roblox-animation\scripts\doctor.py"
+& "$env:USERPROFILE\.codex\skills\roblox-animation\scripts\run.cmd" --help
+.\scripts\bootstrap_windows.ps1 -Command audit -Agent both
+
+# 7. Export / compare portable cross-host runtime manifest (Windows <-> macOS)
+python scripts\bootstrap_runtime.py export-manifest --manifest C:\path\to\portable_runtime_manifest.json
+python scripts\bootstrap_runtime.py import-manifest --manifest C:\path\to\mac_runtime_manifest.json
+
+# 8. Repair / refresh after git pull, or uninstall owned skill entrypoints only
+.\scripts\bootstrap_windows.ps1 -Command repair -Agent both
+python scripts\install_skill.py uninstall --agent both
+```
+
+### macOS / Linux (Antigravity + Codex)
+
 Install directly into Antigravity's official global skill directory (`~/.gemini/config/skills/roblox-animation`):
 
 ```bash
@@ -41,6 +80,7 @@ git clone https://github.com/quocan050302/Roblox-Skills.git ~/.gemini/config/ski
 cd ~/.gemini/config/skills/roblox-animation
 chmod +x install.sh scripts/*.py
 ./install.sh
+./scripts/link_agents.sh link
 ```
 
 Or install from a release ZIP archive:
@@ -51,6 +91,8 @@ cd ~/.gemini/config/skills/roblox-animation
 chmod +x install.sh scripts/*.py
 ./install.sh
 ```
+
+> **Private Media Note:** Git tracks only code, schemas, and lightweight public catalogs — never raw MP3/WAV/MP4/ZIP packs or Kokoro model weights. Supply private ZIPs once per new machine; the shared runtime (`%LOCALAPPDATA%\roblox-animation-runtime` on Windows, `~/.local/share/roblox-animation-runtime` on macOS) is reused across both Antigravity and Codex on subsequent runs.
 
 Prerequisites:
 - **Blender 5.2 / 5.3+** on `PATH` (or `BLENDER=/path/to/blender`)

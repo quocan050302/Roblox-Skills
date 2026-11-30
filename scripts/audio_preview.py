@@ -35,7 +35,7 @@ def _safe_file_url(path_str: Optional[str], base_dir: Optional[Path] = None) -> 
                 return '/'.join(quote(part) for part in Path(rel).parts)
         except Exception:
             pass
-    return 'file://' + quote(str(p.resolve()))
+    return p.resolve().as_uri()
 
 
 def _safe_json_for_script(obj: Any) -> str:

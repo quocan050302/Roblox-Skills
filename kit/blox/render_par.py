@@ -28,6 +28,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 import engine_info
 import run_manifest
+import runtime_paths
 
 WORKER = os.path.join(HERE, 'render_worker.py')
 
@@ -51,27 +52,7 @@ def _valid_frame(out_dir, f, expected_dims=None):
 
 
 def _terminate_procs(procs):
-    for p in procs:
-        if p.poll() is None:
-            try:
-                if hasattr(os, 'killpg'):
-                    os.killpg(os.getpgid(p.pid), signal.SIGTERM)
-                else:
-                    p.terminate()
-            except OSError:
-                pass
-    deadline = time.time() + 3.0
-    for p in procs:
-        while p.poll() is None and time.time() < deadline:
-            time.sleep(0.05)
-        if p.poll() is None:
-            try:
-                if hasattr(os, 'killpg'):
-                    os.killpg(os.getpgid(p.pid), signal.SIGKILL)
-                else:
-                    p.kill()
-            except OSError:
-                pass
+    runtime_paths.terminate_process_tree(procs, grace_s=3.0)
 
 
 def _run_batch(BL, blend, out_dir, todo, K, ep, batch_idx=0, resume=False, timeout_s=900):
@@ -106,7 +87,7 @@ def _run_batch(BL, blend, out_dir, todo, K, ep, batch_idx=0, resume=False, timeo
         lf = open(lp, 'w', encoding='utf8')
         logs.append((lp, lf))
         procs.append(subprocess.Popen(
-            c, stdin=subprocess.DEVNULL, stdout=lf, stderr=subprocess.STDOUT, start_new_session=True,
+            c, stdin=subprocess.DEVNULL, stdout=lf, stderr=subprocess.STDOUT, **runtime_paths.popen_isolated_kwargs(),
         ))
 
     rc_errors = []
@@ -162,7 +143,7 @@ def _run_batch(BL, blend, out_dir, todo, K, ep, batch_idx=0, resume=False, timeo
 
 
 def main():
-    BL = os.environ.get('BLENDER') or 'blender'
+    BL = os.environ.get('BLENDER') or runtime_paths.detect_blender(REPO_ROOT / 'kit') or 'blender'
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     ep = os.path.abspath(sys.argv[1])
@@ -176,7 +157,11 @@ def main():
     timeout_s = float(sys.argv[sys.argv.index('--timeout') + 1]) if '--timeout' in sys.argv else float(timeout_env)
 
     blend = os.path.join(ep, 'scene.blend')
-    mock_bl = os.path.basename(BL) in ('true', 'false', 'sleep') or BL.endswith('.sh') or BL.endswith('.py')
+    bl_low = os.path.basename(BL).lower()
+    mock_bl = (
+        bl_low in ('true', 'false', 'sleep')
+        or bl_low.endswith(('.sh', '.py', '.cmd', '.bat'))
+    )
     if not os.path.exists(blend) and not mock_bl:
         sys.exit(f'scene.blend not found in {ep}')
 
