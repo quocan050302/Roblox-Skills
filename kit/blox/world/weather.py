@@ -1,8 +1,9 @@
-"""Deterministic Region-Scoped Weather Particles & Material/Light Driver (R3.A6).
+"""Deterministic Region-Scoped Weather Particles & Material/Light Driver (R3.A6 / R3.R1.A4).
 
-Builds region-bounded analytic particle pools (snowflakes restricted to the Winter zone,
-rain in storm zones, luminous fireflies/lantern-embers in Eternal Night) positioned strictly
-from absolute time `t = f / fps` — ZERO frame-order simulation drift across workers!
+Builds region-bounded analytic particle pools (`snow`, `rain`, `fireflies`, `bubbles`) positioned
+strictly from absolute time `t = f / fps` — ZERO frame-order simulation drift across workers!
+Drives terrain snow/wetness/caustics, Sketch3D winter roof snow (`ctl_roof_snow`), lanterns,
+and sun/fill lighting cleanly, with optional `disable_event_ids` for matched-camera causal event QA.
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ def _particle_mat(name: str, hex_col: str, emit: float = 0.8, alpha: float = 0.8
     bsdf = m.node_tree.nodes.get('Principled BSDF')
     if bsdf:
         bsdf.inputs['Base Color'].default_value = hex_rgba(hex_col)
-        bsdf.inputs['Roughness'].default_value = 0.35
+        bsdf.inputs['Roughness'].default_value = 0.28
         bsdf.inputs['Emission Color'].default_value = hex_rgba(hex_col)
         bsdf.inputs['Emission Strength'].default_value = emit
         if alpha < 1.0:
@@ -39,7 +40,7 @@ def _particle_mat(name: str, hex_col: str, emit: float = 0.8, alpha: float = 0.8
 
 
 class WorldWeatherRig:
-    """Manages deterministic region-scoped weather particles & dynamic terrain/water/lantern keyframes."""
+    """Manages deterministic region-scoped weather particles & dynamic terrain/roof/water/lantern keyframes."""
 
     def __init__(
         self,
@@ -64,6 +65,9 @@ class WorldWeatherRig:
             if lo is not None and lo.type == 'LIGHT':
                 self.base_light_energies[lnm] = float(lo.data.energy)
 
+        sun_o = bpy.data.objects.get('WorldSun')
+        self.base_sun_rot = tuple(sun_o.rotation_euler) if sun_o is not None else (0.72, 0.14, 0.65)
+
         self.zones: List[Dict[str, Any]] = []
         reg_by_id = {str(r['id']): r for r in (world_spec.get('regions') or []) if isinstance(r, dict) and r.get('id')}
         seed = int(world_spec.get('seed', 42))
@@ -87,6 +91,10 @@ class WorldWeatherRig:
                 mat = _particle_mat('RBX_WeatherFirefly', '#ffcf5c', emit=6.0, alpha=0.95)
                 bm = bmesh.new()
                 bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.13)
+            elif kind == 'bubbles':
+                mat = _particle_mat('RBX_WeatherBubble', '#bdf8ff', emit=2.6, alpha=0.72)
+                bm = bmesh.new()
+                bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.18)
             else:
                 mat = _particle_mat('RBX_WeatherRain', '#c9e6ff', emit=0.7, alpha=0.65)
                 bm = bmesh.new()
@@ -124,16 +132,30 @@ class WorldWeatherRig:
                 'seeds': seeds_data,
             })
 
+    def apply_state_now(self, t: float, *, disable_event_ids: Optional[List[str]] = None) -> Dict[str, Any]:
+        """Apply exact environmental state immediately without inserting keyframes (for causal event probes)."""
+        return self._apply_state(t=t, frame=None, disable_event_ids=disable_event_ids)
+
     def key_frame(self, f: int, t: float) -> Dict[str, Any]:
-        """Analytically key all weather particles & dynamic biome/water/lantern shader nodes at frame `f`."""
+        """Analytically key all weather particles & dynamic terrain/roof/water/lantern shader nodes at frame `f`."""
+        return self._apply_state(t=t, frame=f, disable_event_ids=None)
+
+    def _apply_state(
+        self,
+        *,
+        t: float,
+        frame: Optional[int],
+        disable_event_ids: Optional[List[str]],
+    ) -> Dict[str, Any]:
         import bpy
 
         ox, oy, oz = self.origin
-        st = evaluate_world_events_at_time(self.spec, t)
+        st = evaluate_world_events_at_time(self.spec, t, disable_event_ids=disable_event_ids)
         w_int = float(st['weather_intensity'])
         wind = float(st['wind_strength'])
+        layout = str(self.spec.get('layout', 'two_biome_valley'))
 
-        # 1. Key region-scoped weather particles strictly from absolute `t`
+        # 1. Position region-scoped weather particles strictly from absolute `t`
         for z in self.zones:
             kind = z['kind']
             span_z = max(1.0, z['z_hi'] - z['z_lo'])
@@ -149,6 +171,12 @@ class WorldWeatherRig:
                     drift_y = math.cos(t * 1.1 + ang) * (0.6 + wind * 1.4)
                     px = max(x0, min(x1, bx + drift_x))
                     ob.location = (ox + px, oy + by + drift_y, oz + pz)
+                elif kind == 'bubbles':
+                    rise_v = 2.6 * spd
+                    pz = z['z_lo'] + ((t * rise_v + ph * span_z) % span_z)
+                    px = max(x0, min(x1, bx + 0.65 * math.sin(t * 2.1 + ang)))
+                    py = by + 0.65 * math.cos(t * 1.8 + ang)
+                    ob.location = (ox + px, oy + py, oz + pz)
                 elif kind == 'fireflies':
                     pz = z['z_lo'] + 1.5 + (ph * 6.5) + 0.9 * math.sin(t * 1.8 * spd + ang)
                     px = bx + 1.4 * math.cos(t * 0.9 + ang)
@@ -158,65 +186,112 @@ class WorldWeatherRig:
                     fall_v = 18.0 * spd
                     pz = z['z_hi'] - ((t * fall_v + ph * span_z) % span_z)
                     ob.location = (ox + bx - (z['z_hi'] - pz) * (0.08 + wind * 0.12), oy + by, oz + pz)
-                ob.keyframe_insert('location', frame=f)
+                if frame is not None:
+                    ob.keyframe_insert('location', frame=frame)
 
-        # 2. Key dynamic terrain biome snow shift & wetness shaders
+        # 2. Terrain snow shift, wetness, & caustic strength
         if self.terrain_mat is not None and getattr(self.terrain_mat, 'node_tree', None):
             nt = self.terrain_mat.node_tree
-            ns = nt.nodes.get('ctl_snow_shift')
-            if ns is not None:
-                ns.outputs[0].default_value = float(st['snow_cover_shift'])
-                ns.outputs[0].keyframe_insert('default_value', frame=f)
-            nw = nt.nodes.get('ctl_wetness')
-            if nw is not None:
-                nw.outputs[0].default_value = float(st['wetness'])
-                nw.outputs[0].keyframe_insert('default_value', frame=f)
+            for nname, val in (
+                ('ctl_snow_shift', float(st['snow_cover_shift'])),
+                ('ctl_wetness', float(st['wetness'])),
+                ('ctl_caustic_strength', float(st['caustic_strength'])),
+            ):
+                nd = nt.nodes.get(nname)
+                if nd is not None:
+                    nd.outputs[0].default_value = val
+                    if frame is not None:
+                        nd.outputs[0].keyframe_insert('default_value', frame=frame)
 
-        # 3. Key dynamic lantern glow shader + real lantern light energies
+        # 2b. Architectural winter roof snow (`ctl_roof_snow`) on any modular Sketch3D roof material
+        roof_snow = float(st.get('roof_snow_cover', 0.0))
+        for mat in bpy.data.materials:
+            if mat.name.startswith('RBX_Arch_') and getattr(mat, 'node_tree', None):
+                nd_rs = mat.node_tree.nodes.get('ctl_roof_snow')
+                if nd_rs is not None:
+                    nd_rs.outputs[0].default_value = roof_snow
+                    if frame is not None:
+                        nd_rs.outputs[0].keyframe_insert('default_value', frame=frame)
+
+        # 3. Lantern glow shader + real lantern light energies
         lm = bpy.data.materials.get('RBX_WorldLanternEmit')
         if lm is not None and getattr(lm, 'node_tree', None):
             nl = lm.node_tree.nodes.get('ctl_lantern_glow')
             if nl is not None:
                 nl.outputs[0].default_value = float(st['lantern_glow'])
-                nl.outputs[0].keyframe_insert('default_value', frame=f)
+                if frame is not None:
+                    nl.outputs[0].keyframe_insert('default_value', frame=frame)
         for lnm, base_e in self.base_light_energies.items():
             lo = bpy.data.objects.get(lnm)
             if lo is not None and lo.type == 'LIGHT':
                 lo.data.energy = base_e * float(st['lantern_light_mult'])
-                lo.data.keyframe_insert('energy', frame=f)
+                if frame is not None:
+                    lo.data.keyframe_insert('energy', frame=frame)
 
-        # 3b. Modulate WorldSun & WorldFill subtly from `sky_warmth` so frost/bloom/dawn visibly transform lighting!
+        # 3b. WorldSun & WorldFill modulation from `sky_warmth`, `caustic_strength`, & `sun_azimuth_shift`
         warmth = float(st.get('sky_warmth', 0.0))
-        layout = str(self.spec.get('layout', 'two_biome_valley'))
+        az_shift = float(st.get('sun_azimuth_shift', 0.0))
         sun_o = bpy.data.objects.get('WorldSun')
         if sun_o is not None and sun_o.type == 'LIGHT':
             if layout == 'eternal_night_city':
-                # Crisp stylized moonlight -> warm golden dawn shift when warmth > 0
                 w01 = max(0.0, min(1.0, warmth))
-                sun_o.data.energy = 1.85 + 2.65 * w01
+                sun_o.data.energy = 1.85 + 2.85 * w01
                 sun_o.data.color = (0.58 + 0.42 * w01, 0.74 + 0.16 * w01, 1.0 - 0.36 * w01)
+            elif layout == 'underwater_habitat':
+                c_boost = max(0.0, float(st.get('caustic_strength', 0.55)))
+                sun_o.data.energy = 2.4 + 2.2 * c_boost
+                sun_o.data.color = (0.42 + 0.30 * min(1.0, c_boost * 0.6), 0.90, 1.0)
+            elif layout == 'urban_street_block':
+                # Early cool blue dawn -> bright golden morning sun sweep on `sunlight_shift`
+                w01 = max(0.0, min(1.0, warmth))
+                sun_o.data.energy = 1.65 + 4.8 * w01
+                sun_o.data.color = (0.68 + 0.32 * w01, 0.80 + 0.08 * w01, 1.0 - 0.50 * w01)
             else:
-                # Frost pushes crisp cool blue-white; bloom pushes rich golden sunlight
-                sun_o.data.energy = max(1.6, 3.8 + warmth * 1.1)
-                r_c = max(0.70, min(1.0, 0.95 + warmth * 0.12))
-                g_c = max(0.78, min(1.0, 0.93 + warmth * 0.04))
-                b_c = max(0.68, min(1.0, 0.88 - warmth * 0.20))
+                sun_o.data.energy = max(1.6, 3.8 + warmth * 2.15)
+                r_c = max(0.68, min(1.0, 0.94 + warmth * 0.16))
+                g_c = max(0.76, min(1.0, 0.92 + warmth * 0.02))
+                b_c = max(0.52, min(1.0, 0.88 - warmth * 0.34))
                 sun_o.data.color = (r_c, g_c, b_c)
-            sun_o.data.keyframe_insert('energy', frame=f)
-            sun_o.data.keyframe_insert('color', frame=f)
+            sun_o.rotation_euler = (
+                self.base_sun_rot[0] - 0.28 * az_shift,
+                self.base_sun_rot[1],
+                self.base_sun_rot[2] + az_shift,
+            )
+            if frame is not None:
+                sun_o.data.keyframe_insert('energy', frame=frame)
+                sun_o.data.keyframe_insert('color', frame=frame)
+                sun_o.keyframe_insert('rotation_euler', frame=frame)
+
         fill_o = bpy.data.objects.get('WorldFill')
         if fill_o is not None and fill_o.type == 'LIGHT':
-            base_f = 6800.0 if layout == 'eternal_night_city' else 3200.0
-            fill_o.data.energy = max(1400.0, base_f + warmth * 1800.0)
-            fill_o.data.keyframe_insert('energy', frame=f)
+            base_f = 6800.0 if layout == 'eternal_night_city' else (5200.0 if layout == 'underwater_habitat' else 3200.0)
+            fill_o.data.energy = max(1400.0, base_f + warmth * 3400.0 + float(st.get('caustic_strength', 0.0)) * 2200.0)
+            if layout == 'urban_street_block':
+                fill_o.data.color = (
+                    min(1.0, 0.78 + warmth * 0.22),
+                    min(1.0, 0.88 + warmth * 0.04),
+                    max(0.55, 1.0 - warmth * 0.36),
+                )
+            elif layout == 'eternal_night_city':
+                w01 = max(0.0, min(1.0, warmth))
+                fill_o.data.color = (0.48 + 0.50 * w01, 0.64 + 0.24 * w01, 0.96 - 0.36 * w01)
+            if frame is not None:
+                fill_o.data.keyframe_insert('energy', frame=frame)
+                fill_o.data.keyframe_insert('color', frame=frame)
 
-        # 4. Key analytic river water flow
+        # 4. Analytic river/underwater flow & caustic shader
         if self.water_info is not None:
             wm = bpy.data.materials.get(self.water_info['material_name'])
             if wm is not None and getattr(wm, 'node_tree', None):
                 nf = wm.node_tree.nodes.get('ctl_water_flow')
                 if nf is not None:
                     nf.outputs[0].default_value = -float(t) * float(self.water_info.get('flow_speed', 1.2))
-                    nf.outputs[0].keyframe_insert('default_value', frame=f)
+                    if frame is not None:
+                        nf.outputs[0].keyframe_insert('default_value', frame=frame)
+                nc = wm.node_tree.nodes.get('ctl_caustic_strength')
+                if nc is not None:
+                    nc.outputs[0].default_value = float(st.get('caustic_strength', 0.55))
+                    if frame is not None:
+                        nc.outputs[0].keyframe_insert('default_value', frame=frame)
 
         return st

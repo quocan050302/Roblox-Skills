@@ -1,0 +1,71 @@
+{
+  "upstream_repo": "https://github.com/alexderbin/sketch3d-blender",
+  "commit_sha": "099dbe58eaf53951011fe8cd0966d2021b12ac66",
+  "tree_sha": "b6bac126dd02303cf6db0f807b790b95e1453eb0",
+  "license": "MIT",
+  "excluded_subtrees": [
+    "core/ext/terrain_materials (BSD-3-Clause Infinigen + Apache-2.0 gin-config)",
+    "core/ext/bl_helpers, core/ext/warm_host",
+    "components/plants/bl_plant,bl_tree,leaf_optics,bl_boulder (GPL m_tree/prosail/antlandscape)",
+    "components/site/bl_terrain (GPL antlandscape + read_factory_settings)",
+    "All standalone CLI main()/demo() factory-reset entrypoints"
+  ],
+  "files": [
+    {
+      "dst": "kit/vendor/sketch3d_arch/arch_core.py",
+      "src": "components/buildings/base/bl_arch.py",
+      "src_sha256": "818232ed5145345c8e48a42d1efdfd23cd7692534454b33422c5b9ba82232d23",
+      "dst_sha256": "75c04a2553851dad44922cfa916cb49046441849c35aa5bad173f67fc4029520",
+      "license": "MIT",
+      "modification": "Inlined 11-entry MIT ROLES dict from core/contract/contract.py; zero external deps or factory resets."
+    },
+    {
+      "dst": "kit/vendor/sketch3d_arch/arch_elems.py",
+      "src": "components/buildings/base/arch_elems.py",
+      "src_sha256": "6e183dd81c51907d6cf9d69ea482447f38df56fb65ceebe06a190d8abc1dabad",
+      "dst_sha256": "841660530626579f3b98248948de6b8bda1b71b5dbdaa20189309ee0965901d1",
+      "license": "MIT",
+      "modification": "Verbatim MIT pure-NumPy copy."
+    },
+    {
+      "dst": "kit/vendor/sketch3d_arch/house_geom.py",
+      "src": "components/buildings/houses/house_plan.py",
+      "src_sha256": "042b1febae200397dd86390a899c7d617b118328751b089ffe6fe36e30bc6507",
+      "dst_sha256": "d99a9e28f6d09de1a0879646a1bdbe2ed77432179f2296857bb1d5a69275ddcd",
+      "license": "MIT",
+      "modification": "Extracted pure-NumPy geometry/Roof/_openings section (L369-736); omitted shapely/yaml planner."
+    },
+    {
+      "dst": "kit/vendor/sketch3d_arch/house_build.py",
+      "src": "components/buildings/houses/bl_house.py",
+      "src_sha256": "9cb9920cb0b7bcbaf3db599f934b4ff50bbd9a60c14974387ca6fbbe3b1e499a",
+      "dst_sha256": "0b87e987478c65eef2cc31a469942ad7562c4dd1a4d16cb7c284dea3d932bf74",
+      "license": "MIT",
+      "modification": "Wired to local arch_core/house_geom; inlined 6-string LABELS tuple; stripped CLI main() factory reset."
+    },
+    {
+      "dst": "kit/vendor/sketch3d_arch/bridges_stairs.py",
+      "src": "components/buildings/ensembles/bl_ensemble.py",
+      "src_sha256": "7e98b4ce1e01e017bb144f97e433ff877a769d398d6f5bfe992d53395c91588d",
+      "dst_sha256": "e22a26b1860fc2b77f210c92c07858b215b0c531b2e086080a90539060fe0b26",
+      "license": "MIT",
+      "modification": "Extracted _dense/water_bridges/stairs/city_wall (bl_ensemble.py) + box_uv/bridge_mesh (bl_relief.py)."
+    },
+    {
+      "dst": "kit/vendor/sketch3d_arch/water_optics.py",
+      "src": "components/water/optics.py",
+      "src_sha256": "baf47df98ac7a843e504898d453e4b3354eca56bdcfe21ce756d97e1c424956f",
+      "dst_sha256": "1ab6df18b71d20487f384a6eab3d195cb496c9e674c90b5b1a2c7bbee7106182",
+      "license": "MIT",
+      "modification": "Verbatim MIT pure-NumPy CIE 1931 water optics copy."
+    },
+    {
+      "dst": "kit/vendor/sketch3d_arch/houses_presets.json",
+      "src": "components/buildings/houses/houses.yaml",
+      "src_sha256": "c3ebf54ef549c44e3481e17ca33e6407e65807ddf0a63b7310da57eb89b983c5",
+      "dst_sha256": "f92de32688ee29fd721736204e473b20a2bb3336171724c4a5d2fac1cbd50ac0",
+      "license": "MIT",
+      "modification": "Converted MIT houses.yaml presets verbatim to JSON for zero-PyYAML native Blender loading."
+    }
+  ]
+}

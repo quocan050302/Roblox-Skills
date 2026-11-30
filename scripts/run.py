@@ -280,12 +280,15 @@ class Runner:
         return res
 
     def environment_qa(self):
-        """Automated R3 technical world QA critic (never fabricates human creative sign-off)."""
+        """Automated R3.R1 strict technical & visual truth world QA critic (never fabricates human creative sign-off)."""
         cmd = [
             sys.executable, str(SCRIPTS / 'environment_qa.py'), self.d,
             '--json-out', self.p('environment_qa.json'),
             '--sheet-out', self.p('WORLD_QA_SHEET.jpg'),
         ]
+        qa_mode = getattr(self.args, 'qa_mode', None)
+        if qa_mode:
+            cmd += ['--mode', qa_mode]
         sh(cmd, env=self.env)
 
     def compile(self):
@@ -415,6 +418,7 @@ def build_parser():
     ap.add_argument('--meme-policy', default=None, choices=['auto', 'off'], help='Promoted user meme SFX selection policy')
     ap.add_argument('--audio-audit', action='store_true', help='Print shared runtime music/SFX/meme inventory audit and exit')
     ap.add_argument('--runtime-root', default=None, help='Override shared BLOX_RUNTIME_ROOT directory')
+    ap.add_argument('--qa-mode', choices=['preview', 'draft', 'release'], default=None, help='Strictness mode for environment_qa')
     ap.add_argument('--print-effective-config', action='store_true', help='Print resolved runner/engine JSON and exit')
     return ap
 

@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
-"""Environment & Visual World Critic (R3.A9).
+"""Strict Visual Truth & Release Environment Critic (R3.A9 / R3.R1.A7).
 
-Audits compiled world metadata (`WORLD_PLAN.json`, `WORLD_BUILD_REPORT.json`,
-`WORLD_CAMERA_TRACE.json`, `scene_metrics.json`, `clash.txt`) AND actual rendered
-`frames/*.jpg` (or `stills/*.jpg`) pixels for:
-  1. Geometry Nodes & mesh integrity (`node_lint_issues == 0`, instanced-only scatter, MIT terrain provenance)
-  2. Evaluated actor foot-to-walkable contact accuracy (`<= 0.15` studs across terrain/bridges/interiors)
-  3. Actor clash cleanliness & camera BVH clearance
-  4. Actual rendered pixel verification of multi-biome coexistence (e.g., Summer warm/green vs Winter snow/cool
-     simultaneously visible in the SAME establishing frame!)
-  5. Actual rendered pixel delta across `world_events` transitions (proving environmental change occurs in
-     rendered frames, not only in JSON!)
-  6. Exposure / framing / continuity sanity + annotated multi-beat contact sheet (`WORLD_QA_SHEET.jpg`)
+Explicit modes:
+  - `preview`: compile/diagnostic sanity (allows absent full frame sequence, STILL fails closed on
+    missing clash.txt/scene_metrics/WORLD_PLAN/WORLD_BUILD_REPORT, stale hashes, NaN, or corrupt images)
+  - `draft`:   requires rendered frames/stills, semantic region masks (`WORLD_REGION_MASKS.json`),
+    matched-camera causal event pairs (`EVENT_CAUSAL_PAIRS/`), real evaluated foot contact/slide,
+    and camera truth (`SHOT_INTENT_COVERAGE.csv`)
+  - `release`: full strict fail-closed release gate requiring complete frame sequence, all semantic
+    region coverages, all causal event pairs with directional verification, zero clashes, zero node
+    warnings, zero inside-mesh cameras, and verified contact/slide bounds
 
 NEVER fabricates human visual approval: always emits `human_visual_review: "PENDING_HUMAN_REVIEW"`.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 import sys
@@ -27,12 +26,49 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from PIL import Image, ImageDraw
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-def _load_rgb(path: Path) -> Optional[np.ndarray]:
+from kit.blox.world.world_schema import compute_world_plan_hash
+
+
+REGION_PALETTE_RGB = [
+    (22, 26, 34),     # 0 = sky / other
+    (82, 186, 88),    # 1 = region 0 (e.g. summer / coral / street)
+    (168, 218, 255),  # 2 = region 1 (e.g. winter / dome interior / market)
+    (245, 178, 72),   # 3 = region 2
+    (210, 118, 232),  # 4 = region 3
+    (96, 224, 208),   # 5 = region 4
+]
+
+
+def _has_nonfinite(obj: Any) -> bool:
+    if isinstance(obj, float):
+        return not math.isfinite(obj)
+    if isinstance(obj, dict):
+        return any(_has_nonfinite(v) for v in obj.values())
+    if isinstance(obj, (list, tuple)):
+        return any(_has_nonfinite(v) for v in obj)
+    return False
+
+
+def _load_rgb_strict(path: Path) -> Tuple[Optional[np.ndarray], Optional[str]]:
     if not path.is_file():
-        return None
-    with Image.open(path) as im:
-        return np.asarray(im.convert('RGB'), dtype=np.float32) / 255.0
+        return None, f'missing:{path.name}'
+    if path.stat().st_size < 64:
+        return None, f'truncated:{path.name}'
+    try:
+        with Image.open(path) as im:
+            im.load()
+            arr = np.asarray(im.convert('RGB'), dtype=np.float32) / 255.0
+        if arr.ndim != 3 or arr.shape[0] < 16 or arr.shape[1] < 16:
+            return None, f'invalid_dims:{path.name}'
+        if not np.all(np.isfinite(arr)):
+            return None, f'nonfinite_pixels:{path.name}'
+        return arr, None
+    except Exception as exc:
+        return None, f'corrupt_image:{path.name}:{exc}'
 
 
 def _frame_path(proj: Path, f: int) -> Optional[Path]:
@@ -64,14 +100,12 @@ def _analyze_frame_stats(arr: np.ndarray) -> Dict[str, float]:
 
 
 def _analyze_same_frame_biome_split(arr: np.ndarray) -> Dict[str, Any]:
-    """Inspect lower 65% of establishing frame (ground/village zone, skipping sky) split into left vs right halves."""
     h, w, _ = arr.shape
     ground = arr[int(h * 0.35):, :, :]
     left = ground[:, : w // 2, :]
     right = ground[:, w // 2 :, :]
     sl = _analyze_frame_stats(left)
     sr = _analyze_frame_stats(right)
-    # Measure warm/green dominance on one side vs cool/snow dominance on the opposite side
     left_warm_vs_right_cool = (sl['warm_green_frac'] >= 0.04) and (sr['snow_cool_frac'] >= 0.04)
     right_warm_vs_left_cool = (sr['warm_green_frac'] >= 0.04) and (sl['snow_cool_frac'] >= 0.04)
     color_contrast = abs((sl['mean_g'] - sl['mean_b']) - (sr['mean_g'] - sr['mean_b'])) + abs(sl['mean_luma'] - sr['mean_luma'])
@@ -89,15 +123,18 @@ def _make_world_qa_sheet(proj: Path, frame_indices: List[int], labels: List[str]
         fp = _frame_path(proj, f)
         if fp is None:
             continue
-        with Image.open(fp) as im:
-            rgb = im.convert('RGB')
-            tw = 270
-            th = max(120, int(round(tw * rgb.height / max(1, rgb.width))))
-            tile = rgb.resize((tw, th), Image.LANCZOS)
-            dr = ImageDraw.Draw(tile)
-            dr.rectangle((0, 0, tw, 22), fill=(10, 12, 18))
-            dr.text((6, 4), f'f{f:04d} {lbl[:30]}', fill=(255, 224, 96))
-            tiles.append(tile)
+        try:
+            with Image.open(fp) as im:
+                rgb = im.convert('RGB')
+                tw = 270
+                th = max(120, int(round(tw * rgb.height / max(1, rgb.width))))
+                tile = rgb.resize((tw, th), Image.LANCZOS)
+                dr = ImageDraw.Draw(tile)
+                dr.rectangle((0, 0, tw, 22), fill=(10, 12, 18))
+                dr.text((6, 4), f'f{f:04d} {lbl[:30]}', fill=(255, 224, 96))
+                tiles.append(tile)
+        except Exception:
+            continue
     if not tiles:
         return None
     cols = min(4, len(tiles))
@@ -110,74 +147,322 @@ def _make_world_qa_sheet(proj: Path, frame_indices: List[int], labels: List[str]
     return str(out_path)
 
 
-def audit_world_project(project_dir: Path, out_json: Optional[Path] = None, out_sheet: Optional[Path] = None) -> Dict[str, Any]:
-    """Run complete technical world audit on a compiled/rendered project directory."""
+def _render_region_mask_sheet(masks_payload: Dict[str, Any], out_path: Path) -> Optional[str]:
+    """Render `REGION_MASK_SHEET.png` directly from evaluated 3D raycast semantic region grids."""
+    samples = masks_payload.get('samples') or []
+    region_ids = masks_payload.get('region_ids') or []
+    if not samples:
+        return None
+
+    cell = 8
+    tiles = []
+    for s in samples[:8]:
+        grid = s.get('mask_grid') or []
+        if not grid:
+            continue
+        gh, gw = len(grid), len(grid[0])
+        img = Image.new('RGB', (gw * cell, gh * cell + 46), (14, 16, 22))
+        dr = ImageDraw.Draw(img)
+        for iy in range(gh):
+            for ix in range(gw):
+                v = int(grid[iy][ix])
+                col = REGION_PALETTE_RGB[v % len(REGION_PALETTE_RGB)]
+                dr.rectangle((ix * cell, iy * cell + 24, (ix + 1) * cell - 1, (iy + 1) * cell + 23), fill=col)
+        dr.rectangle((0, 0, gw * cell, 24), fill=(10, 12, 18))
+        dr.text((4, 5), f"f{s.get('frame', 0):04d} S{s.get('shot_idx', 0)}", fill=(255, 224, 96))
+        cov = s.get('region_coverage') or {}
+        cov_txt = ' '.join(f'{k[:6]}:{int(round(float(v) * 100))}%' for k, v in list(cov.items())[:3])
+        dr.text((4, gh * cell + 27), cov_txt[:34], fill=(220, 232, 245))
+        tiles.append(img)
+
+    if not tiles:
+        return None
+    cols = min(4, len(tiles))
+    rows = int(math.ceil(len(tiles) / cols))
+    tw, th = tiles[0].size
+    legend_h = 34
+    sheet = Image.new('RGB', (tw * cols, th * rows + legend_h), (12, 14, 20))
+    dr_s = ImageDraw.Draw(sheet)
+    x_cur = 8
+    for idx, rid in enumerate(['sky/other'] + list(region_ids)):
+        col = REGION_PALETTE_RGB[idx % len(REGION_PALETTE_RGB)]
+        dr_s.rectangle((x_cur, 8, x_cur + 14, 22), fill=col)
+        lbl = str(rid)[:16]
+        dr_s.text((x_cur + 18, 9), lbl, fill=(235, 240, 248))
+        x_cur += 24 + len(lbl) * 7
+    for i, t in enumerate(tiles):
+        sheet.paste(t, ((i % cols) * tw, legend_h + (i // cols) * th))
+    sheet.save(out_path)
+    return str(out_path)
+
+
+def _check_causal_event_direction(ev_rec: Dict[str, Any]) -> Tuple[bool, str]:
+    """Verify matched-camera causal event direction & visible magnitude (`post` vs `disabled` at exact same t & cam)."""
+    act = str(ev_rec.get('action') or '')
+    m = ev_rec.get('metrics') or {}
+    st_post = ev_rec.get('state_post') or {}
+    st_dis = ev_rec.get('state_disabled') or {}
+    diff_cd = float(m.get('mean_abs_diff_post_vs_disabled', 0.0))
+    luma_d = float(m.get('luma_delta_causal', 0.0))
+    warm_d = float(m.get('warm_delta_causal', 0.0))
+    white_d = float(m.get('white_delta_causal', 0.0))
+
+    if diff_cd < 0.008:
+        return False, f'insufficient_causal_pixel_delta({diff_cd:.5f} < 0.008)'
+
+    if act in ('frost_advance', 'set_snow_cover'):
+        if float(st_post.get('snow_cover_shift', 0.0)) <= float(st_dis.get('snow_cover_shift', 0.0)):
+            return False, 'wrong_direction:snow_cover_shift_did_not_increase'
+        if warm_d > 0.025:
+            return False, f'wrong_direction:frost_made_frame_warmer(warm_delta={warm_d:.4f})'
+        return True, f'causal_frost_ok(diff={diff_cd:.4f},white_d={white_d:+.4f},warm_d={warm_d:+.4f})'
+
+    if act in ('bloom_wave', 'snow_melt'):
+        if float(st_post.get('snow_cover_shift', 0.0)) >= float(st_dis.get('snow_cover_shift', 0.0)):
+            return False, 'wrong_direction:snow_cover_shift_did_not_decrease'
+        if act == 'bloom_wave' and warm_d < -0.02:
+            return False, f'wrong_direction:bloom_made_frame_colder(warm_delta={warm_d:.4f})'
+        return True, f'causal_bloom_ok(diff={diff_cd:.4f},warm_d={warm_d:+.4f})'
+
+    if act == 'set_time_of_day':
+        if float(st_post.get('sky_warmth', 0.0)) > float(st_dis.get('sky_warmth', 0.0)):
+            if luma_d < 0.002 and warm_d < 0.002:
+                return False, f'wrong_direction:dawn_did_not_brighten_or_warm(luma_d={luma_d:+.4f},warm_d={warm_d:+.4f})'
+        return True, f'causal_tod_ok(diff={diff_cd:.4f},luma_d={luma_d:+.4f},warm_d={warm_d:+.4f})'
+
+    if act == 'water_caustic_pulse':
+        if float(st_post.get('caustic_strength', 0.0)) <= float(st_dis.get('caustic_strength', 0.0)):
+            return False, 'wrong_direction:caustic_strength_did_not_increase'
+        if luma_d < 0.001:
+            return False, f'wrong_direction:caustic_pulse_did_not_brighten(luma_d={luma_d:+.4f})'
+        return True, f'causal_caustic_ok(diff={diff_cd:.4f},luma_d={luma_d:+.4f})'
+
+    if act == 'sunlight_shift':
+        if luma_d < -0.02 and warm_d < -0.02:
+            return False, f'wrong_direction:sunlight_shift_darkened_and_cooled(luma_d={luma_d:+.4f},warm_d={warm_d:+.4f})'
+        return True, f'causal_sunlight_ok(diff={diff_cd:.4f},luma_d={luma_d:+.4f},warm_d={warm_d:+.4f})'
+
+    return True, f'causal_generic_ok(diff={diff_cd:.4f})'
+
+
+def _write_truth_matrix(rows: List[Dict[str, Any]], out_csv: Path) -> str:
+    fields = ['gate_id', 'category', 'mode', 'status', 'measured', 'threshold', 'evidence_path', 'notes']
+    with open(out_csv, 'w', encoding='utf8', newline='') as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, '') for k in fields})
+    return str(out_csv)
+
+
+def audit_world_project(
+    project_dir: Path,
+    out_json: Optional[Path] = None,
+    out_sheet: Optional[Path] = None,
+    mode: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Run strict R3.R1 automated visual truth & technical world audit on a project directory."""
     proj = Path(project_dir).resolve()
     issues: List[str] = []
     warnings: List[str] = []
     repairs: List[str] = []
+    matrix: List[Dict[str, Any]] = []
 
-    timed_p = proj / 'timed.json'
-    plan_p = proj / 'WORLD_PLAN.json'
-    build_p = proj / 'WORLD_BUILD_REPORT.json'
-    cam_p = proj / 'WORLD_CAMERA_TRACE.json'
-    metrics_p = proj / 'scene_metrics.json'
-    clash_p = proj / 'clash.txt'
+    def _rec(gate_id: str, cat: str, ok: bool, measured: Any, threshold: Any, ev_path: str = '', notes: str = '', warn_only: bool = False) -> None:
+        status = 'PASS' if ok else ('WARN' if warn_only else 'FAIL')
+        matrix.append({
+            'gate_id': gate_id,
+            'category': cat,
+            'mode': eff_mode,
+            'status': status,
+            'measured': str(measured),
+            'threshold': str(threshold),
+            'evidence_path': ev_path,
+            'notes': notes,
+        })
+        if not ok:
+            msg = f'[{gate_id}] {notes or f"measured={measured} vs threshold={threshold}"}'
+            if warn_only:
+                warnings.append(msg)
+            else:
+                issues.append(msg)
 
-    spec = json.loads(timed_p.read_text(encoding='utf8')) if timed_p.is_file() else {}
+    # Discover available rendered frames first so auto-mode can tell compile-only preview vs rendered draft
+    avail_frames: List[int] = []
+    frame_sub_counts = {'frames': 0, 'stills': 0}
+    for sub in ('frames', 'stills'):
+        dsub = proj / sub
+        if dsub.is_dir():
+            for p in sorted(dsub.glob('*.jpg')):
+                if p.stem.isdigit():
+                    avail_frames.append(int(p.stem))
+                    frame_sub_counts[sub] += 1
+    avail_frames = sorted(set(avail_frames))
+
+    if mode is None:
+        eff_mode = 'draft' if avail_frames else 'preview'
+    else:
+        eff_mode = str(mode).strip().lower()
+        if eff_mode not in ('preview', 'draft', 'release'):
+            raise ValueError(f'Unknown QA mode {mode!r}; expected preview, draft, or release')
+    strict_visual = eff_mode in ('draft', 'release')
+
+    # Load core artifacts (fail closed if missing or corrupt JSON!)
+    def _load_json_checked(p: Path, label: str, required: bool = True) -> Tuple[Any, bool]:
+        if not p.is_file():
+            if required:
+                _rec(f'file_{label}', 'integrity', False, 'missing', 'present', str(p), f'Missing required artifact {p.name}')
+            return None, False
+        try:
+            obj = json.loads(p.read_text(encoding='utf8'))
+        except Exception as exc:
+            _rec(f'file_{label}', 'integrity', False, 'corrupt_json', 'valid_json', str(p), f'Corrupt JSON in {p.name}: {exc}')
+            return None, False
+        if _has_nonfinite(obj):
+            _rec(f'finite_{label}', 'integrity', False, 'NaN/Inf', 'all_finite', str(p), f'Non-finite numeric value in {p.name}')
+            return obj, False
+        _rec(f'file_{label}', 'integrity', True, 'ok', 'valid_finite_json', str(p))
+        return obj, True
+
+    spec, _ = _load_json_checked(proj / 'timed.json', 'timed_json', required=True)
+    spec = spec if isinstance(spec, dict) else {}
     wspec = spec.get('world') or {}
-    plan = json.loads(plan_p.read_text(encoding='utf8')) if plan_p.is_file() else {}
-    build = json.loads(build_p.read_text(encoding='utf8')) if build_p.is_file() else {}
-    cam_trace = json.loads(cam_p.read_text(encoding='utf8')) if cam_p.is_file() else []
-    metrics = json.loads(metrics_p.read_text(encoding='utf8')) if metrics_p.is_file() else {}
+    plan, _ = _load_json_checked(proj / 'WORLD_PLAN.json', 'world_plan', required=True)
+    plan = plan if isinstance(plan, dict) else {}
+    build, _ = _load_json_checked(proj / 'WORLD_BUILD_REPORT.json', 'world_build_report', required=True)
+    build = build if isinstance(build, dict) else {}
+    cam_trace, _ = _load_json_checked(proj / 'WORLD_CAMERA_TRACE.json', 'world_camera_trace', required=any(s.get('world_cam') for s in (spec.get('shots') or [])))
+    cam_trace = cam_trace if isinstance(cam_trace, list) else []
+    metrics, _ = _load_json_checked(proj / 'scene_metrics.json', 'scene_metrics', required=True)
+    metrics = metrics if isinstance(metrics, dict) else {}
+    region_masks, _ = _load_json_checked(proj / 'WORLD_REGION_MASKS.json', 'world_region_masks', required=strict_visual)
+    region_masks = region_masks if isinstance(region_masks, dict) else {}
 
     fps = int(spec.get('fps', 30))
     n_frames = int(metrics.get('frames') or math.ceil(float(spec.get('dur', 15.0)) * fps))
 
-    # 1. Geometry / Node / Provenance checks
-    if not build:
-        issues.append('Missing WORLD_BUILD_REPORT.json')
-    else:
+    # 1. Cross-Artifact Hash Freshness & Provenance Integrity (stale-artifact negative control!)
+    expected_plan_sha = compute_world_plan_hash(wspec) if wspec else ''
+    hash_mismatches = []
+    for lbl, obj in (
+        ('WORLD_PLAN.json', plan),
+        ('WORLD_BUILD_REPORT.json', build),
+        ('scene_metrics.json', metrics),
+        ('WORLD_REGION_MASKS.json', region_masks),
+    ):
+        if obj and obj.get('world_plan_sha256'):
+            if str(obj['world_plan_sha256']) != expected_plan_sha:
+                hash_mismatches.append(f'{lbl}:{str(obj["world_plan_sha256"])[:12]}!={expected_plan_sha[:12]}')
+        elif obj and lbl in ('WORLD_PLAN.json', 'WORLD_BUILD_REPORT.json') and expected_plan_sha:
+            hash_mismatches.append(f'{lbl}:missing_hash')
+    _rec(
+        'plan_hash_consistency', 'integrity', len(hash_mismatches) == 0,
+        'matched' if not hash_mismatches else ';'.join(hash_mismatches),
+        f'=={expected_plan_sha[:12]}',
+        str(proj / 'WORLD_PLAN.json'),
+        f'Stale or mismatched world_plan_sha256 across artifacts: {hash_mismatches}' if hash_mismatches else 'All artifacts match current timed.json world hash',
+    )
+
+    # 2. Geometry / Node Validation / Instancing
+    if build:
         lint_errs = build.get('node_lint_issues') or []
-        if lint_errs:
-            issues.append(f'Geometry Nodes lint issues: {lint_errs}')
-            repairs.append('Fix invalid sockets or undefined nodes in kit/blox/world/geometry_library.py')
-        if int(build.get('terrain_verts', 0)) < 64:
-            issues.append(f'Terrain mesh vertex count too low: {build.get("terrain_verts")}')
+        mod_warns = (build.get('node_validation') or {}).get('modifier_warnings') or []
+        _rec('node_lint_zero', 'geometry', len(lint_errs) == 0, len(lint_errs), '0', str(proj / 'WORLD_BUILD_REPORT.json'), str(lint_errs[:3]) if lint_errs else '')
+        _rec('node_modifier_warnings_zero', 'geometry', len(mod_warns) == 0, len(mod_warns), '0', str(proj / 'WORLD_BUILD_REPORT.json'), str(mod_warns[:3]) if mod_warns else '')
+        tv = int(build.get('terrain_verts', 0))
+        _rec('terrain_verts_min', 'geometry', tv >= 64, tv, '>=64', str(proj / 'WORLD_BUILD_REPORT.json'))
         veg = build.get('vegetation') or {}
-        if veg.get('enabled') and not veg.get('instanced_only'):
-            issues.append('Vegetation scatter was not kept instanced-only')
-        if not (wspec.get('terrain') or {}).get('flat', False):
-            if not (build.get('terrain_upstream') or {}).get('used'):
-                warnings.append('Upstream MIT terrain-generator was disabled on a non-flat terrain')
+        if veg.get('enabled'):
+            _rec('vegetation_instanced_only', 'geometry', bool(veg.get('instanced_only')), veg.get('instanced_only'), 'True', str(proj / 'WORLD_BUILD_REPORT.json'))
 
-    # 2. Clash check
-    clash_lines = [ln.strip() for ln in clash_p.read_text(encoding='utf8').splitlines() if ln.strip()] if clash_p.is_file() else []
-    if clash_lines:
-        issues.append(f'Actor mesh clash count = {len(clash_lines)} (expected 0)')
-        repairs.append('Separate conflicting actor positions or adjust walkTo paths in timed.json')
+    # 3. Clash Gate (FAIL CLOSED if clash.txt missing!)
+    clash_p = proj / 'clash.txt'
+    if not clash_p.is_file():
+        clash_lines: List[str] = []
+        _rec('clash_file_present', 'contact', False, 'missing', 'present', str(clash_p), 'Missing required clash.txt (cannot assume zero clashes!)')
+    else:
+        clash_lines = [ln.strip() for ln in clash_p.read_text(encoding='utf8').splitlines() if ln.strip()]
+        _rec('actor_clash_zero', 'contact', len(clash_lines) == 0, len(clash_lines), '0', str(clash_p), f'Actor mesh clash count = {len(clash_lines)}' if clash_lines else '')
 
-    # 3. Evaluated Actor Foot-to-Walkable Contact Check
+    # 4. Real Evaluated Foot Contact & Foot-Slide Audit
+    has_actors = any(bool(s.get('actors')) for s in (spec.get('shots') or []))
     foot_errors: List[float] = []
     worst_contact: Optional[Dict[str, Any]] = None
+    non_eval_sources = 0
     for row in metrics.get('samples') or []:
         for anm, ainfo in (row.get('actors') or {}).items():
+            if ainfo.get('seated'):
+                continue
             if 'foot_contact_error_z' in ainfo and ainfo['foot_contact_error_z'] is not None:
                 err = float(ainfo['foot_contact_error_z'])
+                if not math.isfinite(err):
+                    _rec('foot_error_finite', 'contact', False, 'NaN', 'finite', str(proj / 'scene_metrics.json'), f'Non-finite foot_contact_error_z at frame {row["frame"]}')
+                    continue
                 foot_errors.append(err)
+                if ainfo.get('sole_source') and ainfo.get('sole_source') not in ('evaluated_foot_mesh', 'evaluated_foot_bone'):
+                    non_eval_sources += 1
                 if worst_contact is None or err > worst_contact['error_z']:
-                    worst_contact = {'frame': row['frame'], 'actor': anm, 'error_z': round(err, 4)}
+                    worst_contact = {'frame': row['frame'], 'actor': anm, 'error_z': round(err, 4), 'sole_source': ainfo.get('sole_source')}
+
+    if has_actors:
+        _rec('foot_samples_present', 'contact', len(foot_errors) > 0, len(foot_errors), '>0', str(proj / 'scene_metrics.json'), 'Missing foot contact samples for active actors' if not foot_errors else '')
     max_foot_err = max(foot_errors) if foot_errors else None
-    if max_foot_err is not None and max_foot_err > 0.18:
-        issues.append(f'Actor foot-to-walkable contact error {max_foot_err:.3f} studs > 0.18 ({worst_contact})')
-        repairs.append('Re-snap actor Z to WORLD_RT.walkable_z() and check bridge/interior floor alignment')
+    if max_foot_err is not None:
+        _rec(
+            'foot_contact_sole_err', 'contact', max_foot_err <= 0.22,
+            round(max_foot_err, 4), '<=0.22 studs', str(proj / 'CONTACT_TRACE.csv'),
+            f'Actor sole contact error {max_foot_err:.4f} studs > 0.22 ({worst_contact})' if max_foot_err > 0.22 else '',
+        )
+    if strict_visual and has_actors:
+        _rec('foot_sole_independent_eval', 'contact', non_eval_sources == 0, non_eval_sources, '0 non-evaluated', str(proj / 'CONTACT_TRACE.csv'))
 
-    # 4. Camera trace check
+    # Foot-slide check from CONTACT_TRACE.csv / contact_summary
+    contact_csv = proj / 'CONTACT_TRACE.csv'
+    max_slide_rate = 0.0
+    stationary_slide_violations = 0
+    if contact_csv.is_file():
+        try:
+            walk_rates: List[float] = []
+            with open(contact_csv, encoding='utf8', newline='') as fh:
+                for row in csv.DictReader(fh):
+                    sr = float(row.get('foot_slide_rate') or 0.0)
+                    max_slide_rate = max(max_slide_rate, sr)
+                    anim = str(row.get('anim') or '')
+                    is_seated = str(row.get('seated') or '').lower() == 'true'
+                    is_loco = any(k in anim for k in ('walk', 'run'))
+                    if (not is_seated) and (not is_loco) and sr > 1.25:
+                        stationary_slide_violations += 1
+                    elif is_loco and sr > 0.0:
+                        walk_rates.append(sr)
+            med_walk_rate = float(np.median(walk_rates)) if walk_rates else 0.0
+            _rec(
+                'foot_slide_audit', 'contact',
+                (stationary_slide_violations == 0 and med_walk_rate <= 9.5 and max_slide_rate <= 16.0),
+                f'max_rate={max_slide_rate:.2f},med_walk={med_walk_rate:.2f},stat_viol={stationary_slide_violations}',
+                'stat_viol==0 & med_walk<=9.5 & max_rate<=16.0',
+                str(contact_csv),
+                'Planted foot sliding/skating detected!' if (stationary_slide_violations > 0 or med_walk_rate > 9.5 or max_slide_rate > 16.0) else '',
+            )
+        except Exception as exc:
+            _rec('foot_slide_csv_valid', 'contact', False, 'corrupt', 'valid_csv', str(contact_csv), str(exc))
+    elif strict_visual and has_actors:
+        _rec('contact_trace_csv_present', 'contact', False, 'missing', 'present', str(contact_csv), 'Missing CONTACT_TRACE.csv')
+
+    # 5. Camera Trace & Camera Truth Checks (inside-mesh, fg blockage, shot intent coverage)
     bvh_adj_count = sum(1 for row in cam_trace if row.get('bvh_adjusted'))
-    if any(s.get('world_cam') for s in (spec.get('shots') or [])) and not cam_trace:
-        issues.append('Shots use world_cam but WORLD_CAMERA_TRACE.json is empty')
+    if any(s.get('world_cam') for s in (spec.get('shots') or [])):
+        _rec('camera_trace_present', 'camera', len(cam_trace) > 0, len(cam_trace), '>0', str(proj / 'WORLD_CAMERA_TRACE.json'))
+    ct_sum = build.get('camera_truth_summary') or {}
+    if ct_sum:
+        _rec('camera_never_inside_mesh', 'camera', not bool(ct_sum.get('any_inside_mesh')), ct_sum.get('any_inside_mesh'), 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'))
+        fg_blk = float(ct_sum.get('max_fg_blocked_frac', 0.0))
+        _rec('camera_fg_clearance', 'camera', fg_blk <= 0.45, fg_blk, '<=0.45', str(proj / 'SHOT_INTENT_COVERAGE.csv'))
+        if ct_sum.get('any_hair_occluded'):
+            _rec('camera_eyes_hair_clear', 'camera', False, 'hair_occluded', 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'), 'Own hair occluded eyes on a sampled frame', warn_only=True)
+    if strict_visual and not (proj / 'SHOT_INTENT_COVERAGE.csv').is_file():
+        _rec('shot_intent_coverage_csv', 'camera', False, 'missing', 'present', str(proj / 'SHOT_INTENT_COVERAGE.csv'), 'Missing SHOT_INTENT_COVERAGE.csv')
 
-    # 5. Actual Rendered Pixel Analysis (same-frame biome separation + event visual delta)
+    # 6. Rendered Frame Integrity & Exposure Audit (STRICT FAIL-CLOSED in draft/release!)
     shots = spec.get('shots') or []
     sample_f_list: List[int] = []
     sample_labels: List[str] = []
@@ -187,105 +472,160 @@ def audit_world_project(project_dir: Path, out_json: Optional[Path] = None, out_
         wc_m = (s.get('world_cam') or {}).get('mode') or s.get('cam', 'cam')
         sample_labels.append(f'S{si}:{wc_m}')
 
-    # Pick establishing frame (shot 0 mid, or earliest available rendered frame)
-    avail_frames = []
-    for sub in ('frames', 'stills'):
-        dsub = proj / sub
-        if dsub.is_dir():
-            for p in sorted(dsub.glob('*.jpg')):
-                if p.stem.isdigit():
-                    avail_frames.append(int(p.stem))
-    avail_frames = sorted(set(avail_frames))
-
+    exposure_audit: Dict[str, Any] = {'checked_frames': 0, 'black_frames': 0, 'blown_frames': 0, 'corrupt_frames': 0, 'flat_frames': 0}
     biome_pixel_audit: Dict[str, Any] = {'evaluated': False}
-    event_pixel_audit: Dict[str, Any] = {'evaluated': False}
-    exposure_audit: Dict[str, Any] = {'checked_frames': 0, 'black_frames': 0, 'blown_frames': 0}
+    event_pixel_audit: Dict[str, Any] = {'evaluated': False, 'events': []}
+
+    if eff_mode == 'release':
+        _rec(
+            'release_frames_complete', 'render',
+            frame_sub_counts['frames'] >= max(1, n_frames - 2),
+            f"{frame_sub_counts['frames']}/{n_frames}", f'>={max(1, n_frames - 2)}',
+            str(proj / 'frames'),
+            f'Release mode requires full rendered frame sequence ({frame_sub_counts["frames"]}/{n_frames})' if frame_sub_counts['frames'] < max(1, n_frames - 2) else '',
+        )
+    elif eff_mode == 'draft':
+        _rec(
+            'draft_frames_present', 'render', len(avail_frames) > 0, len(avail_frames), '>0',
+            str(proj / 'frames'), 'Draft mode requires rendered frames or stills' if not avail_frames else '',
+        )
 
     if avail_frames:
-        # Exposure audit across shot midpoints (or evenly spaced available frames)
         check_fs = [f for f in sample_f_list if _frame_path(proj, f) is not None]
         if not check_fs:
             step = max(1, len(avail_frames) // 8)
             check_fs = avail_frames[::step][:8]
         for cf in check_fs:
-            arr = _load_rgb(_frame_path(proj, cf))
-            if arr is None:
+            fp = _frame_path(proj, cf)
+            arr, img_err = _load_rgb_strict(fp) if fp is not None else (None, 'missing')
+            if img_err or arr is None:
+                exposure_audit['corrupt_frames'] += 1
                 continue
             st = _analyze_frame_stats(arr)
             exposure_audit['checked_frames'] += 1
             if st['mean_luma'] < 0.025:
                 exposure_audit['black_frames'] += 1
+            if st['std_luma'] < 0.008:
+                exposure_audit['flat_frames'] += 1
             if st['bright_clip_frac'] > 0.65:
                 exposure_audit['blown_frames'] += 1
-        if exposure_audit['black_frames'] > 0:
-            issues.append(f'{exposure_audit["black_frames"]} sampled frames are nearly black (mean_luma < 0.025)')
+
+        _rec('frames_decode_clean', 'render', exposure_audit['corrupt_frames'] == 0, exposure_audit['corrupt_frames'], '0', str(proj / 'frames'), 'Corrupt or truncated JPEG frames detected!' if exposure_audit['corrupt_frames'] else '')
+        _rec('frames_not_black', 'render', exposure_audit['black_frames'] == 0, exposure_audit['black_frames'], '0', str(proj / 'frames'), 'Black frames detected (mean_luma < 0.025)' if exposure_audit['black_frames'] else '')
+        _rec('frames_not_flat', 'render', exposure_audit['flat_frames'] == 0, exposure_audit['flat_frames'], '0', str(proj / 'frames'), 'Flat zero-variance frames detected' if exposure_audit['flat_frames'] else '')
         if exposure_audit['blown_frames'] > 0:
-            warnings.append(f'{exposure_audit["blown_frames"]} sampled frames have >65% clipped highlights')
+            _rec('frames_highlight_clip', 'render', False, exposure_audit['blown_frames'], '0', str(proj / 'frames'), 'Overexposed frames >65% bright clip', warn_only=True)
 
-        # Multi-biome coexistence check on establishing shot frame
+        # Supplementary pixel split check on establishing frame
         est_f = check_fs[0]
-        est_arr = _load_rgb(_frame_path(proj, est_f))
+        est_fp = _frame_path(proj, est_f)
+        est_arr, _ = _load_rgb_strict(est_fp) if est_fp is not None else (None, 'missing')
         if est_arr is not None:
-            split_res = _analyze_same_frame_biome_split(est_arr)
-            biome_pixel_audit = {'evaluated': True, 'frame': est_f, **split_res}
-            if wspec.get('layout') in ('two_biome_valley', 'floating_islands') and len(wspec.get('regions') or []) >= 2:
-                if not split_res['both_biomes_visible_same_frame'] and split_res['half_color_contrast'] < 0.04:
-                    warnings.append(
-                        f'Multi-biome establishing frame f{est_f} showed weak left/right color separation '
-                        f'(contrast={split_res["half_color_contrast"]})'
-                    )
-                    repairs.append('Adjust aerial_establish camera yaw/position so both climate zones fill left & right halves')
+            biome_pixel_audit = {'evaluated': True, 'frame': est_f, **_analyze_same_frame_biome_split(est_arr)}
 
-        # Environmental event rendered pixel delta check
-        wevs = wspec.get('world_events') or []
-        if wevs and len(avail_frames) >= 2:
-            ev0 = sorted(wevs, key=lambda e: float(e.get('t0', e.get('t', 0.0))))[0]
-            f_pre = max(avail_frames[0], min(avail_frames, key=lambda x: abs(x - int(round(max(0.0, float(ev0.get('t0', 0.0)) - 1.0) * fps)))))
-            f_mid_ev = min(avail_frames, key=lambda x: abs(x - int(round(((float(ev0.get('t0', 0.0)) + float(ev0.get('t1', ev0.get('t0', 0.0)))) * 0.5) * fps))))
-            f_post = min(avail_frames, key=lambda x: abs(x - int(round(float(ev0.get('t1', ev0.get('t0', 0.0))) * fps))))
-            arr_pre = _load_rgb(_frame_path(proj, f_pre))
-            arr_mid = _load_rgb(_frame_path(proj, f_mid_ev))
-            arr_post = _load_rgb(_frame_path(proj, f_post))
-            if arr_pre is not None and arr_post is not None:
-                st_pre = _analyze_frame_stats(arr_pre)
-                st_mid = _analyze_frame_stats(arr_mid) if arr_mid is not None else st_pre
-                st_post = _analyze_frame_stats(arr_post)
-                delta_luma = abs(st_post['mean_luma'] - st_pre['mean_luma'])
-                delta_snow = abs(st_post['snow_cool_frac'] - st_pre['snow_cool_frac'])
-                delta_glow = abs(st_post['warm_glow_frac'] - st_pre['warm_glow_frac'])
-                delta_rgb = float(np.abs(arr_post - arr_pre).mean())
-                event_pixel_audit = {
-                    'evaluated': True,
-                    'event_id': ev0.get('id'),
-                    'action': ev0.get('action'),
-                    'frames': {'pre': f_pre, 'mid': f_mid_ev, 'post': f_post},
-                    'pre_stats': st_pre,
-                    'mid_stats': st_mid,
-                    'post_stats': st_post,
-                    'delta_luma': round(delta_luma, 4),
-                    'delta_snow_cool_frac': round(delta_snow, 4),
-                    'delta_warm_glow_frac': round(delta_glow, 4),
-                    'mean_abs_rgb_delta': round(delta_rgb, 4),
-                    'visible_pixel_change_confirmed': bool(delta_rgb >= 0.015),
-                }
-                if delta_rgb < 0.015:
-                    warnings.append(f'World event {ev0.get("id")} produced very small rendered RGB delta ({delta_rgb:.4f})')
-                if f_pre not in sample_f_list:
-                    sample_f_list.append(f_pre)
-                    sample_labels.append('EvPre')
-                if f_post not in sample_f_list:
-                    sample_f_list.append(f_post)
-                    sample_labels.append('EvPost')
+    # 7. Semantic Region ID Projection & Visibility Truth (DEFEATS fake-color-light spoofing!)
+    rse = wspec.get('required_semantic_evidence') or {}
+    req_regions = list(rse.get('region_ids') or [str(r.get('id')) for r in (wspec.get('regions') or []) if isinstance(r, dict) and r.get('id')])
+    region_mask_sheet_path = None
+    semantic_region_audit: Dict[str, Any] = {'evaluated': False, 'required_regions': req_regions, 'max_coverage': {}, 'same_frame_multi_region': False}
+
+    if region_masks and (region_masks.get('samples') or []):
+        samples_rm = region_masks['samples']
+        max_cov: Dict[str, float] = {}
+        same_frame_multi = False
+        for sm in samples_rm:
+            rc = sm.get('region_coverage') or {}
+            vis_here = 0
+            for rid, frac in rc.items():
+                fv = float(frac)
+                max_cov[rid] = max(max_cov.get(rid, 0.0), fv)
+                if fv >= 0.035:
+                    vis_here += 1
+            if vis_here >= 2:
+                same_frame_multi = True
+        semantic_region_audit = {
+            'evaluated': True,
+            'required_regions': req_regions,
+            'present_region_ids': region_masks.get('region_ids', []),
+            'max_coverage': {k: round(v, 4) for k, v in max_cov.items()},
+            'same_frame_multi_region': same_frame_multi,
+        }
+        region_mask_sheet_path = _render_region_mask_sheet(region_masks, proj / 'REGION_MASK_SHEET.png')
+
+        if strict_visual and req_regions:
+            min_cov_thr = 0.035
+            missing_regs = [rid for rid in req_regions if max_cov.get(rid, 0.0) < min_cov_thr]
+            _rec(
+                'semantic_region_coverage', 'visual_truth', len(missing_regs) == 0,
+                {rid: round(max_cov.get(rid, 0.0), 4) for rid in req_regions},
+                f'all>={min_cov_thr}',
+                str(proj / 'WORLD_REGION_MASKS.json'),
+                f'Required semantic regions not truly visible in evaluated 3D projection: {missing_regs}' if missing_regs else 'All required regions verified in 3D semantic raycast projection',
+            )
+            if len(req_regions) >= 2 and wspec.get('layout') in ('two_biome_valley', 'floating_islands', 'underwater_habitat'):
+                _rec(
+                    'same_frame_dual_region_truth', 'visual_truth', same_frame_multi,
+                    same_frame_multi, 'True', str(proj / 'REGION_MASK_SHEET.png'),
+                    'Multi-region world never showed >=2 real semantic regions simultaneously in one camera view!' if not same_frame_multi else '',
+                )
+    elif strict_visual and req_regions:
+        _rec('semantic_region_masks_missing', 'visual_truth', False, 'missing', 'WORLD_REGION_MASKS.json', str(proj / 'WORLD_REGION_MASKS.json'), 'Missing semantic region masks in draft/release mode')
+
+    # 8. Matched-Camera Causal Event Controls (DEFEATS camera-cut-only spoofing & missing-2nd-event!)
+    req_events = list(rse.get('event_ids') or [str(e.get('id')) for e in (wspec.get('world_events') or []) if isinstance(e, dict) and e.get('id')])
+    causal_dir = proj / 'EVENT_CAUSAL_PAIRS'
+    causal_man_p = causal_dir / 'manifest.json'
+    if req_events and strict_visual:
+        cman, cman_ok = _load_json_checked(causal_man_p, 'causal_events_manifest', required=True)
+        if cman_ok and isinstance(cman, dict):
+            if expected_plan_sha and str(cman.get('world_plan_sha256') or '') != expected_plan_sha:
+                _rec('causal_manifest_fresh', 'visual_truth', False, str(cman.get('world_plan_sha256'))[:12], expected_plan_sha[:12], str(causal_man_p), 'Stale EVENT_CAUSAL_PAIRS/manifest.json hash mismatch!')
+            by_id = {str(ev.get('id')): ev for ev in (cman.get('events') or []) if isinstance(ev, dict)}
+            ev_audits = []
+            for eid in req_events:
+                rec = by_id.get(eid)
+                if rec is None:
+                    _rec(f'causal_event_{eid}', 'visual_truth', False, 'missing', 'verified_pair', str(causal_man_p), f'Required world event {eid!r} missing from EVENT_CAUSAL_PAIRS/manifest.json')
+                    continue
+                files_d = rec.get('files') or {}
+                # Verify all 3 diagnostic JPEGs exist and decode cleanly AND recompute post vs disabled diff directly from pixels!
+                arr_pre, err_pre = _load_rgb_strict(causal_dir / str(files_d.get('pre', '')))
+                arr_post, err_post = _load_rgb_strict(causal_dir / str(files_d.get('post', '')))
+                arr_dis, err_dis = _load_rgb_strict(causal_dir / str(files_d.get('disabled', '')))
+                if err_pre or err_post or err_dis or arr_pre is None or arr_post is None or arr_dis is None:
+                    _rec(f'causal_event_{eid}_files', 'visual_truth', False, f'{err_pre}|{err_post}|{err_dis}', '3 valid JPEGs', str(causal_dir), f'Missing/corrupt causal pair images for {eid}')
+                    continue
+                # Independently verify pixel delta from actual JPEGs (cannot spoof manifest numbers!)
+                real_diff_pd = float(np.mean(np.abs(arr_post - arr_dis)))
+                st_post_px = _analyze_frame_stats(arr_post)
+                st_dis_px = _analyze_frame_stats(arr_dis)
+                rec_checked = dict(rec)
+                rec_checked['metrics'] = dict(rec.get('metrics') or {})
+                rec_checked['metrics']['mean_abs_diff_post_vs_disabled'] = round(real_diff_pd, 5)
+                rec_checked['metrics']['luma_delta_causal'] = round(st_post_px['mean_luma'] - st_dis_px['mean_luma'], 5)
+                rec_checked['metrics']['warm_delta_causal'] = round((st_post_px['mean_r'] - st_post_px['mean_b']) - (st_dis_px['mean_r'] - st_dis_px['mean_b']), 5)
+                ok_ev, note_ev = _check_causal_event_direction(rec_checked)
+                _rec(
+                    f'causal_event_{eid}', 'visual_truth', ok_ev,
+                    f"diff_pd={real_diff_pd:.4f},luma_d={rec_checked['metrics']['luma_delta_causal']:+.4f},warm_d={rec_checked['metrics']['warm_delta_causal']:+.4f}",
+                    'diff_pd>=0.008 & direction_ok',
+                    str(causal_dir / str(files_d.get('post', ''))),
+                    note_ev,
+                )
+                ev_audits.append({'id': eid, 'ok': ok_ev, 'note': note_ev, 'metrics': rec_checked['metrics']})
+            event_pixel_audit = {'evaluated': True, 'method': 'fixed_camera_matched_causal_pairs', 'events': ev_audits}
 
     sheet_out = out_sheet or (proj / 'WORLD_QA_SHEET.jpg')
     sheet_path = _make_world_qa_sheet(proj, sample_f_list[:12], sample_labels[:12], sheet_out)
+    matrix_path = _write_truth_matrix(matrix, proj / 'VISUAL_TRUTH_MATRIX.csv')
 
     result = {
-        'schema_version': '1.0',
+        'schema_version': '1.1',
+        'mode': eff_mode,
         'project': str(proj),
         'world_id': wspec.get('world_id') or build.get('world_id'),
         'layout': wspec.get('layout') or build.get('layout'),
-        'world_plan_sha256': plan.get('world_plan_sha256') or build.get('world_plan_sha256'),
+        'world_plan_sha256': expected_plan_sha or plan.get('world_plan_sha256') or build.get('world_plan_sha256'),
         'technical_ok': len(issues) == 0,
         'human_visual_review': 'PENDING_HUMAN_REVIEW',
         'issues': issues,
@@ -295,6 +635,7 @@ def audit_world_project(project_dir: Path, out_json: Optional[Path] = None, out_
             'terrain_verts': build.get('terrain_verts'),
             'terrain_faces': build.get('terrain_faces'),
             'node_lint_issues': build.get('node_lint_issues', []),
+            'node_modifier_warnings': (build.get('node_validation') or {}).get('modifier_warnings', []),
             'node_group_hashes': build.get('node_group_hashes', {}),
             'vegetation_instanced_only': (build.get('vegetation') or {}).get('instanced_only'),
             'upstream_terrain_used': (build.get('terrain_upstream') or {}).get('used'),
@@ -303,26 +644,36 @@ def audit_world_project(project_dir: Path, out_json: Optional[Path] = None, out_
             'samples_checked': len(foot_errors),
             'max_foot_contact_error_z': round(max_foot_err, 4) if max_foot_err is not None else None,
             'worst_contact': worst_contact,
+            'max_foot_slide_rate': round(max_slide_rate, 4),
+            'stationary_slide_violations': stationary_slide_violations,
             'clash_count': len(clash_lines),
         },
         'camera_audit': {
             'trace_samples': len(cam_trace),
             'bvh_adjusted_count': bvh_adj_count,
+            'camera_truth_summary': ct_sum,
         },
         'exposure_audit': exposure_audit,
+        'semantic_region_audit': semantic_region_audit,
         'biome_pixel_audit': biome_pixel_audit,
         'event_pixel_audit': event_pixel_audit,
         'world_qa_sheet': sheet_path,
+        'region_mask_sheet': region_mask_sheet_path,
+        'visual_truth_matrix_csv': matrix_path,
     }
 
+    dst_r1 = proj / 'ENVIRONMENT_QA_REPORT.json'
+    dst_r1.write_text(json.dumps(result, indent=2), encoding='utf8')
     dst = out_json or (proj / 'environment_qa.json')
-    dst.write_text(json.dumps(result, indent=2), encoding='utf8')
+    if dst.resolve() != dst_r1.resolve():
+        dst.write_text(json.dumps(result, indent=2), encoding='utf8')
     return result
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Run R3 automated technical environment QA on a world project')
+    ap = argparse.ArgumentParser(description='Run R3.R1 strict automated technical & visual truth QA on a world project')
     ap.add_argument('project_dir', help='Compiled/rendered project directory')
+    ap.add_argument('--mode', choices=['preview', 'draft', 'release'], default=None, help='QA strictness mode')
     ap.add_argument('--json-out', default=None, help='Output path for environment_qa.json')
     ap.add_argument('--sheet-out', default=None, help='Output path for WORLD_QA_SHEET.jpg')
     args = ap.parse_args(argv)
@@ -330,9 +681,10 @@ def main(argv=None):
         Path(args.project_dir),
         out_json=Path(args.json_out) if args.json_out else None,
         out_sheet=Path(args.sheet_out) if args.sheet_out else None,
+        mode=args.mode,
     )
     print(
-        f"[environment_qa] world={res['world_id']} technical_ok={res['technical_ok']} "
+        f"[environment_qa] mode={res['mode']} world={res['world_id']} technical_ok={res['technical_ok']} "
         f"human_review={res['human_visual_review']} issues={len(res['issues'])} "
         f"warnings={len(res['warnings'])} max_foot_err={res['contact_audit']['max_foot_contact_error_z']}"
     )

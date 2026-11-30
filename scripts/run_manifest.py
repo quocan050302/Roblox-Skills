@@ -152,6 +152,28 @@ def compute_audio_key(project_dir, engine_sha256, settings=None):
     return canonical_json_hash(payload), payload
 
 
+def compute_stage_cache_keys(project_dir, engine_sha256, settings=None, blender_bin=None):
+    """Return granular independent cache keys for terrain, 3D render, and audio stages (R3.R1.A8)."""
+    proj = Path(project_dir).resolve()
+    timed_p = proj / 'timed.json'
+    terrain_key = None
+    if timed_p.is_file():
+        sp = json.loads(timed_p.read_text(encoding='utf8'))
+        if sp.get('world'):
+            repo_root = Path(__file__).resolve().parents[1]
+            if str(repo_root) not in _sys.path:
+                _sys.path.insert(0, str(repo_root))
+            from kit.blox.world.terrain_adapter import compute_terrain_cache_key
+            terrain_key = compute_terrain_cache_key(sp['world'])['cache_key']
+    rk, _ = compute_render_key(proj, engine_sha256, settings=settings, blender_bin=blender_bin)
+    ak, _ = compute_audio_key(proj, engine_sha256, settings=settings)
+    return {
+        'terrain_cache_key': terrain_key,
+        'render_key': rk,
+        'audio_key': ak,
+    }
+
+
 def build_manifest(project_dir, engine_info_dict, render_key, render_inputs, expected_frames,
                    expected_dims, out_subdir='frames', workers=1, seed=0):
     return {

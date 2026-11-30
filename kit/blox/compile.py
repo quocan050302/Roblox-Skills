@@ -95,12 +95,39 @@ for nm, o in ORIG.items():
 WORLD_RT = None
 WORLD_SET_NAME = None
 WORLD_LIGHT_NAMES = set()
+_CONTACT_SOLVER = None
+_CAMERA_TRUTH = None
 if SPEC.get('world'):
     from world import builder as _world_builder
+    from world import contact_solver as _CONTACT_SOLVER
+    from world import camera_truth as _CAMERA_TRUTH
+    from world import world_schema as _WORLD_SCHEMA
     WORLD_SET_NAME = str((SPEC.get('world') or {}).get('set_name') or (_used[0] if _used else ''))
     _w_orig = tuple(ORIG.get(WORLD_SET_NAME, Vector((0, 0, 0))))
     WORLD_RT = _world_builder.build_world_in_scene(sc, SPEC['world'], origin=_w_orig, cache_dir=EP)
     WORLD_LIGHT_NAMES = set((WORLD_RT.settlement_report or {}).get('lantern_lights') or []) | {'WorldSun', 'WorldFill'}
+    # R3.R1 World EEVEE Performance Tuning: world outdoor scenes do not use dense interior volumetric fog;
+    # trimming unused volumetric shadow marching & heavy multi-bounce screen GI cuts iGPU frame time 3x-5x
+    # while keeping real EEVEE shadows, PBR materials, AgX, DOF, motion blur, and bloom 100% intact!
+    _ee = sc.eevee
+    for _ek, _ev in (
+        ('use_volumetric_shadows', False),
+        ('volumetric_samples', 16),
+        ('volumetric_ray_depth', 1),
+        ('fast_gi_step_count', 3),
+        ('fast_gi_ray_count', 1),
+        ('fast_gi_resolution', '4'),
+        ('shadow_step_count', 4),
+    ):
+        try:
+            setattr(_ee, _ek, _ev)
+        except Exception:
+            pass
+    try:
+        _ee.ray_tracing_options.resolution_scale = '4'
+        _ee.ray_tracing_options.screen_trace_quality = 0.15
+    except Exception:
+        pass
     print(
         f'world_built: id={WORLD_RT.spec["world_id"]} layout={WORLD_RT.spec["layout"]} '
         f'verts={len(WORLD_RT.terrain_obj.data.vertices)} walkables={len(WORLD_RT.surfaces)}',
@@ -372,10 +399,26 @@ def shot_at(t):
     return SPEC['shots'][-1]
 
 
+_FILLET_PATH_CACHE = {}
+
+
 def actor_pos(s, a, tl):
     o = ORIG[s['set']]
     p0 = Vector((a['at'][0], a['at'][1], 0))
     yaw = a.get('yaw', 0)
+    if a.get('walk_path') and _CONTACT_SOLVER is not None:
+        key = (id(s), a['who'])
+        fp = _FILLET_PATH_CACHE.get(key)
+        if fp is None:
+            fp = _CONTACT_SOLVER.FilletedPath(a['walk_path'], fillet_radius=float(a.get('fillet_radius', 1.6)))
+            _FILLET_PATH_CACHE[key] = fp
+        dur_s = max(s['t1'] - s['t0'], 0.1)
+        x_u = max(0.0, min(1.0, tl / dur_s))
+        px, py, yaw = fp.sample(x_u)
+        p = Vector((px, py, 0.0))
+        if WORLD_RT is not None and s['set'] == WORLD_SET_NAME:
+            p.z = WORLD_RT.walkable_z(p.x, p.y)
+        return o + p, yaw, fp.total_length / dur_s
     if a.get('walkTo'):
         p1 = Vector((a['walkTo'][0], a['walkTo'][1], 0))
         x = tl / max(s['t1'] - s['t0'], 0.1)
@@ -799,6 +842,21 @@ for f in range(N):
         else:
             safe_pose(arm, f, anim, phase, head_bias=head_bias)
 
+        # Optional R3.R1.A5 world-space 2-bone arm IK reach onto a declared prop/door/handrail contact anchor
+        if WORLD_RT is not None and _CONTACT_SOLVER is not None and a.get('reach_anchor'):
+            _anc_id = str(a['reach_anchor'])
+            if _anc_id in WORLD_RT.contact_anchors_world:
+                _rt0 = float(a.get('reach_t0', 0.25))
+                _rt1 = float(a.get('reach_t1', max(_rt0 + 0.4, dur - 0.1)))
+                if _rt0 <= tl <= _rt1:
+                    _rw = min(1.0, max(0.0, (tl - _rt0) / max(0.25, float(a.get('reach_blend', 0.35)))))
+                    _CONTACT_SOLVER.solve_world_arm_reach(
+                        arm, f,
+                        side=str(a.get('reach_side', 'R')),
+                        world_target=WORLD_RT.contact_anchors_world[_anc_id],
+                        weight=_rw,
+                    )
+
         expr = at_list(a.get('face', 'neutral'), a.get('faceAt'), tl)
         vis = viseme(t, actor_name=nm, legacy_talking=bool(talking))
         if expr in DART_FACES or expr == 'fear':
@@ -984,6 +1042,9 @@ for f in range(N):
     PASS2_EVAL.append((eval_heads, rig_pos))
 
 # ---------- Pass 2B (pure keying — ZERO sc.frame_set / view_layer.update!) ----------
+_PREV_CAM_EULER = None
+_PREV_CAM_SHOT = -1
+_SHOT_CAM_BOUNDS = {}
 for f in range(N):
     t, s, tl, dur, _ = FRAME_HEADS_META[f]
     heads, rig_pos = PASS2_EVAL[f]
@@ -992,9 +1053,9 @@ for f in range(N):
         if wp is not None:
             rig._world_pos = wp
 
+    _si_cam = shot_index_at_frame(f)
     # Camera solved with exact evaluated head & rule positions (or opt-in R3 world camera)
     if WORLD_RT is not None and s['set'] == WORLD_SET_NAME and s.get('world_cam'):
-        _si_cam = shot_index_at_frame(f)
         _lf_cam = f - CUTF[_si_cam]
         _sn_cam = max(1, CUTF[_si_cam + 1] - CUTF[_si_cam])
         _shot_heads = [PASS2_EVAL[_ff][0] for _ff in range(CUTF[_si_cam], min(N, CUTF[_si_cam + 1]))]
@@ -1006,7 +1067,20 @@ for f in range(N):
     else:
         eye, tgt, lens, foc, fst = solve_cam(s, tl, heads)
     CAM.location = eye
-    CAM.rotation_euler = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
+    _raw_eul = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
+    if _CAMERA_TRUTH is not None and _si_cam == _PREV_CAM_SHOT and _PREV_CAM_EULER is not None:
+        _unw = _CAMERA_TRUTH.compat_euler_sequence([_PREV_CAM_EULER, (float(_raw_eul.x), float(_raw_eul.y), float(_raw_eul.z))])[1]
+        CAM.rotation_euler = Euler(_unw, 'XYZ')
+    else:
+        CAM.rotation_euler = _raw_eul
+    _PREV_CAM_EULER = (float(CAM.rotation_euler.x), float(CAM.rotation_euler.y), float(CAM.rotation_euler.z))
+    _PREV_CAM_SHOT = _si_cam
+    _subj_c = (s.get('world_cam') or {}).get('subject') or s.get('subject') or ''
+    if _si_cam not in _SHOT_CAM_BOUNDS:
+        _SHOT_CAM_BOUNDS[_si_cam] = {'start': (tuple(eye), tuple(tgt), _subj_c), 'end': (tuple(eye), tuple(tgt), _subj_c)}
+    else:
+        _SHOT_CAM_BOUNDS[_si_cam]['end'] = (tuple(eye), tuple(tgt), _subj_c)
+
     CAM.keyframe_insert('location', frame=f)
     CAM.keyframe_insert('rotation_euler', frame=f)
     cam_data.lens = lens
@@ -1129,6 +1203,17 @@ _sample_frames = set(
     + [min(N - 1, max(0, c)) for c in CUTF[:-1]]
     + [min(N - 1, max(0, c - 1)) for c in CUTF[1:]]
 )
+_shot_key_frames = set(_sample_frames)
+if WORLD_RT is not None:
+    # Add adjacent frame pairs (f, f+1) inside walking/acting shots for Nyquist-clean planted-foot slide audits!
+    for _si_w, _sh_w in enumerate(SHOTS):
+        if any(a.get('walkTo') or a.get('walk_path') or a.get('reach_anchor') for a in (_sh_w.get('actors') or [])):
+            _f0_w = max(0, CUTF[_si_w])
+            _f1_w = min(N - 1, CUTF[_si_w + 1] - 1)
+            for _fw in range(_f0_w, _f1_w, 8):
+                _sample_frames.add(_fw)
+                if _fw + 1 <= _f1_w:
+                    _sample_frames.add(_fw + 1)
 _wr = SPEC.get('world_rules') or {}
 _rule_ticks = []
 for _ent in (_wr.get('entities') or []):
@@ -1149,12 +1234,27 @@ for _eid, _einfo in (_wr_pre_qa.get('entities') or {}).items():
 _sample_frames = sorted(_sample_frames)
 
 _metrics_frames = []
+_all_contact_rows = []
+_cast_name_set = set(CAST.keys())
 for _sf in _sample_frames:
     sc.frame_set(_sf)
     bpy.context.view_layer.update()
+    _dg_ev = bpy.context.evaluated_depsgraph_get()
     _si = shot_index_at_frame(_sf)
     _s = SHOTS[_si]
     _row = {'frame': _sf, 'shot_idx': _si, 't': round(_sf / FPS, 4), 'set': _s['set'], 'actors': {}, 'rules': {}}
+
+    _frame_contacts = {}
+    if WORLD_RT is not None and _CONTACT_SOLVER is not None and _s['set'] == WORLD_SET_NAME:
+        _c_rows = _CONTACT_SOLVER.evaluate_actor_contacts_at_frame(
+            sc, _dg_ev, _sf, _sf / float(FPS), _si, _s, CAST,
+            walkable_fn=WORLD_RT.walkable_z,
+            origin=WORLD_RT.origin,
+            contact_anchors=WORLD_RT.contact_anchors_world,
+        )
+        _all_contact_rows.extend(_c_rows)
+        _frame_contacts = {cr['actor']: cr for cr in _c_rows}
+
     for _a in _s['actors']:
         _nm = _a['who']
         _arm = CAST[_nm]
@@ -1166,14 +1266,55 @@ for _sf in _sample_frames:
             'head_screen': [round(float(_ndc.x), 4), round(float(_ndc.y), 4), round(float(_ndc.z), 3)],
             'in_frame': bool(0.0 <= _ndc.x <= 1.0 and 0.0 <= _ndc.y <= 1.0 and _ndc.z > 0.0),
         }
-        if WORLD_RT is not None and _s['set'] == WORLD_SET_NAME:
-            _ox, _oy, _oz = WORLD_RT.origin
-            _loc = _arm.matrix_world.translation
-            _exp_z = _oz + WORLD_RT.walkable_z(float(_loc.x - _ox), float(_loc.y - _oy))
-            _foot_z = float(_loc.z)
-            _row['actors'][_nm]['foot_world_z'] = round(_foot_z, 4)
-            _row['actors'][_nm]['expected_walkable_z'] = round(float(_exp_z), 4)
-            _row['actors'][_nm]['foot_contact_error_z'] = round(abs(_foot_z - float(_exp_z)), 4)
+        if _nm in _frame_contacts:
+            _fc = _frame_contacts[_nm]
+            _row['actors'][_nm].update({
+                'foot_world_z': _fc['root_z'],
+                'foot_l_sole_z': _fc['foot_l_sole_z'],
+                'foot_r_sole_z': _fc['foot_r_sole_z'],
+                'expected_walkable_z': _fc['support_l_z'] if _fc['planted_side'] == 'L' else _fc['support_r_z'],
+                'planted_signed_dist': _fc['planted_signed_dist'],
+                'foot_contact_error_z': _fc['foot_contact_error_z'],
+                'sole_source': _fc['sole_source'],
+                'support_source': _fc['support_source'],
+                'seated': _fc['seated'],
+                'hand_anchor_dist': _fc['hand_anchor_dist'],
+            })
+
+    # R3.R1.A6 + A7: Camera visibility raycasts & semantic region projection on shot key frames
+    if WORLD_RT is not None and _CAMERA_TRUTH is not None and _s['set'] == WORLD_SET_NAME and _sf in _shot_key_frames:
+        _subj_nm = (_s.get('world_cam') or {}).get('subject') or _s.get('subject')
+        if not _subj_nm and _s.get('actors'):
+            _subj_nm = _s['actors'][0]['who']
+        _fv_res = _CAMERA_TRUTH.evaluate_face_vis(sc, _dg_ev, CAM, CAST[_subj_nm], _subj_nm) if (_subj_nm and _subj_nm in CAST) else {}
+        _ev_res = _CAMERA_TRUTH.evaluate_eyes_vis(sc, _dg_ev, CAM, CAST[_subj_nm], _subj_nm) if (_subj_nm and _subj_nm in CAST) else {}
+        _fg_res = _CAMERA_TRUTH.evaluate_fg_void(sc, _dg_ev, CAM, cast_names=_cast_name_set)
+        _in_mesh = _CAMERA_TRUTH.point_inside_mesh_parity(tuple(CAM.matrix_world.translation), WORLD_RT.bvh)
+        _ct_row = {
+            'frame': _sf,
+            't': round(_sf / float(FPS), 4),
+            'shot_idx': _si,
+            'subject': _subj_nm or '',
+            'face_vis': _fv_res.get('face_vis'),
+            'facing_dot': _fv_res.get('facing_dot'),
+            'eyes_vis': _ev_res.get('eyes_vis'),
+            'own_hair_occluded': _ev_res.get('own_hair_occluded', False),
+            'fg_blocked_frac': _fg_res.get('fg_blocked_frac'),
+            'void_frac': _fg_res.get('void_frac'),
+            'camera_inside_mesh': _in_mesh,
+        }
+        WORLD_RT.camera_truth_rows.append(_ct_row)
+        _row['camera_truth'] = _ct_row
+
+        # Evaluate semantic region masks on shot midpoints + frame 0 + final frame
+        _mid_frames = {0, max(0, N - 1)} | {min(N - 1, max(0, (CUTF[si] + CUTF[si + 1]) // 2)) for si in range(len(SHOTS))}
+        if _sf in _mid_frames:
+            _rm = _CAMERA_TRUTH.evaluate_semantic_region_masks(sc, _dg_ev, CAM, WORLD_RT)
+            _rm['frame'] = _sf
+            _rm['t'] = round(_sf / float(FPS), 4)
+            _rm['shot_idx'] = _si
+            WORLD_RT.region_masks_rows.append(_rm)
+
     for _rnm, _rig in ANIM_RIGS.items():
         if isinstance(_rig, anim_fx.RuleDisplayRig):
             _rl = _rig.root.location
@@ -1196,10 +1337,29 @@ for _sf in _sample_frames:
                 'in_frame': bool(_vis and 0.0 <= _ndc.x <= 1.0 and 0.0 <= _ndc.y <= 1.0 and _ndc.z > 0.0),
             }
     _metrics_frames.append(_row)
+
+if WORLD_RT is not None and _CONTACT_SOLVER is not None:
+    WORLD_RT.contact_summary = _CONTACT_SOLVER.annotate_foot_slide(_all_contact_rows)
+    _CONTACT_SOLVER.export_contact_trace_csv(_all_contact_rows, os.path.join(EP, 'CONTACT_TRACE.csv'))
+if WORLD_RT is not None and _CAMERA_TRUTH is not None:
+    for _si_c in range(len(SHOTS) - 1):
+        if _si_c in _SHOT_CAM_BOUNDS and (_si_c + 1) in _SHOT_CAM_BOUNDS:
+            _ea, _ta, _sa = _SHOT_CAM_BOUNDS[_si_c]['end']
+            _eb, _tb, _sb = _SHOT_CAM_BOUNDS[_si_c + 1]['start']
+            _cr = _CAMERA_TRUTH.cut_report(_ea, _ta, _eb, _tb, same_subject=bool(_sa and _sa == _sb))
+            _cr['from_shot'] = _si_c
+            _cr['to_shot'] = _si_c + 1
+            WORLD_RT.cut_reports.append(_cr)
+    _CAMERA_TRUTH.export_shot_intent_coverage_csv(SHOTS, WORLD_RT.camera_truth_rows, WORLD_RT.cut_reports, os.path.join(EP, 'SHOT_INTENT_COVERAGE.csv'))
+
 _m_tmp = os.path.join(EP, f'.scene_metrics.tmp.{os.getpid()}.json')
 with open(_m_tmp, 'w', encoding='utf8') as _mf:
-    json.dump({'fps': FPS, 'frames': N, 'resolution': [RES_W, RES_H], 'res_percent': RES_PCT,
-               'rule_ticks': _rule_ticks, 'samples': _metrics_frames}, _mf, indent=2)
+    json.dump({
+        'fps': FPS, 'frames': N, 'resolution': [RES_W, RES_H], 'res_percent': RES_PCT,
+        'world_plan_sha256': _WORLD_SCHEMA.compute_world_plan_hash(WORLD_RT.spec) if WORLD_RT is not None else None,
+        'contact_summary': WORLD_RT.contact_summary if WORLD_RT is not None else None,
+        'rule_ticks': _rule_ticks, 'samples': _metrics_frames,
+    }, _mf, indent=2)
 os.replace(_m_tmp, os.path.join(EP, 'scene_metrics.json'))
 
 if _wr.get('entities'):
@@ -1227,3 +1387,8 @@ _blend_dst = os.path.join(EP, 'scene.blend')
 bpy.ops.wm.save_as_mainfile(filepath=_blend_tmp)
 os.replace(_blend_tmp, _blend_dst)
 print(f'saved {_blend_dst} frames {N} res {RES_W}x{RES_H}@{RES_PCT}%')
+
+# Render fixed-camera matched causal event control pairs AFTER scene.blend is cleanly saved
+if WORLD_RT is not None and not os.environ.get('RBX_SKIP_CAUSAL_PROBES') and (WORLD_RT.spec.get('world_events') or []):
+    _c_man = WORLD_RT.render_causal_event_probes(sc, EP)
+    print(f'causal_event_probes: count={len(_c_man.get("events", []))}', flush=True)

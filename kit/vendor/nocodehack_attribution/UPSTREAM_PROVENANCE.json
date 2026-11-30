@@ -1,0 +1,18 @@
+{
+  "upstream_repo": "https://github.com/nocodehack/nocodehack-roblox-engine",
+  "commit_sha": "eb053344781fdfb97284d41c5232dba9d19a8a85",
+  "tree_sha": "ca9596b6f7d9f27ab8f41baa7345222e75049d96",
+  "license": "Apache-2.0",
+  "notice_file": "kit/vendor/nocodehack_attribution/NOTICE",
+  "license_file": "kit/vendor/nocodehack_attribution/LICENSE",
+  "adapted_algorithms": [
+    "camera.py: face_vis (3x3 front-face raycast), eyes_vis (own-hair occlusion), fg_void (screen ray grid), _compat (Euler continuity), cut_report (jump-cut check)",
+    "locomotion.py: Path (filleted arc-length polyline), unwrap_yaw, foot_slide (planted-foot drag/drift QA)",
+    "interact.py: _standoff (surface contact offset), vectorized NumPy obb_depth (OBB SAT penetration)"
+  ],
+  "strictly_excluded": [
+    "All combat/fight/beam/aura/knockback modules",
+    "R6 empty rig replacement & Roblox Studio asset fetchers",
+    "Franchise/DBZ content, ElevenLabs, Blotato, creator_punch.ogg, battle.mp3"
+  ]
+}

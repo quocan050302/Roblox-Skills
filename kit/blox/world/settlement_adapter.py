@@ -1,4 +1,4 @@
-"""Plan -> Build Settlement, Bridge, Path, Stair & Interior Adapter (R3.A3).
+"""Plan -> Build Settlement, Bridge, Path, Stair & Interior Adapter (R3.A3 + R3.R1).
 
 Implements Sketch3D's plan->build discipline cleanly in MIT Python/bmesh (zero cv2/shapely bloat,
 zero mainfile/factory resets!):
@@ -81,22 +81,52 @@ def compute_walkable_surfaces(world_spec: Dict[str, Any], field: TerrainField) -
         arch = float(br.get('arch_height', 0.9))
         surfaces.append(WalkableSurface(bid, 'bridge', s0[0], s0[1], s1[0], s1[1], bw, z0_d, z1_d, arch))
 
+    interior_centers: List[Tuple[float, float]] = []
     for i, inter in enumerate(world_spec.get('interiors') or []):
         iid = str(inter.get('id') or f'interior_{i}')
         at = inter.get('at', [0.0, 0.0])
         sz = inter.get('size', [12.0, 12.0, 8.0])
         fz = float(inter.get('floor_z', field.sample_z(float(at[0]), float(at[1])) + 0.12))
+        interior_centers.append((float(at[0]), float(at[1])))
         surfaces.append(WalkableSurface(
             iid, 'interior_floor',
             float(at[0]) - float(sz[0]) * 0.5, float(at[1]),
             float(at[0]) + float(sz[0]) * 0.5, float(at[1]),
             float(sz[1]), fz, fz, 0.0,
         ))
+
+    # Auto-register walkable interior floor for open_front / open_front_interior buildings not already covered!
+    for i, bld in enumerate(world_spec.get('buildings') or []):
+        if not (bld.get('open_front') or bld.get('open_front_interior') or bld.get('open_door')):
+            continue
+        at = bld.get('at', [0.0, 0.0])
+        bx, by = float(at[0]), float(at[1])
+        if any(math.hypot(bx - ix, by - iy) < 2.5 for ix, iy in interior_centers):
+            continue
+        bid = str(bld.get('id') or f'bldg_{i}')
+        sz = bld.get('size', [10.0, 9.0, 8.0])
+        fz = float(bld.get('floor_z', field.sample_z(bx, by) + 0.16))
+        interior_centers.append((bx, by))
+        surfaces.append(WalkableSurface(
+            f'{bid}_floor', 'interior_floor',
+            bx - float(sz[0]) * 0.48, by,
+            bx + float(sz[0]) * 0.48, by,
+            float(sz[1]) * 0.94, fz, fz, 0.0,
+        ))
+
+    for i, st in enumerate(world_spec.get('stairs') or []):
+        sid = str(st.get('id') or f'stair_{i}')
+        s0 = st.get('start', [0.0, 0.0])
+        s1 = st.get('end', [0.0, 4.0])
+        sw = float(st.get('width', 3.4))
+        z0 = float(st.get('z_start', field.sample_z(float(s0[0]), float(s0[1]))))
+        z1 = float(st.get('z_end', field.sample_z(float(s1[0]), float(s1[1]))))
+        surfaces.append(WalkableSurface(sid, 'stairs', s0[0], s0[1], s1[0], s1[1], sw, z0, z1, 0.0))
     return surfaces
 
 
 def sample_walkable_z(x: float, y: float, field: TerrainField, surfaces: List[WalkableSurface]) -> float:
-    """Return authoritative walkable Z at `(x, y)` considering bridges/interiors over terrain."""
+    """Return authoritative walkable Z at `(x, y)` considering bridges/stairs/interiors over terrain."""
     z_best = field.sample_z(x, y)
     for surf in surfaces:
         zs = surf.sample_if_on(x, y)
@@ -174,7 +204,14 @@ def build_settlement_blender(
     collection: Any,
     origin: Tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> Dict[str, Any]:
-    """Construct bridges, paths, stairs, stylized biome buildings, lanterns, and open interiors in Blender."""
+    """Construct settlement via R3.R1 MIT Sketch3D modular architecture (default) or explicit `legacy_simple` mode."""
+    arch_mode = str(world_spec.get('architecture_mode') or 'modular_sketch3d')
+    if arch_mode == 'modular_sketch3d':
+        from .architecture_adapter import build_modular_settlement_blender
+        return build_modular_settlement_blender(world_spec, field, surfaces, collection, origin=origin)
+    if arch_mode != 'legacy_simple':
+        raise RuntimeError(f'Unsupported architecture_mode: {arch_mode!r}')
+
     import bmesh
     import bpy
 
@@ -197,14 +234,17 @@ def build_settlement_blender(
     )
 
     built_report: Dict[str, Any] = {
+        'architecture_mode': 'legacy_simple',
         'bridges_built': [],
         'buildings_built': [],
         'paths_built': [],
+        'stairs_built': [],
         'lantern_lights': [],
         'doors': [],
+        'contact_anchors': [],
     }
 
-    # 1. Bridges (connecting both banks with arch deck, stone piers, bank abutments & timber railings)
+    # 1. Bridges
     surf_by_id = {s.surface_id: s for s in surfaces if s.kind == 'bridge'}
     for i, br in enumerate(world_spec.get('bridges') or []):
         bid = str(br.get('id') or f'bridge_{i}')
@@ -224,13 +264,11 @@ def build_settlement_blender(
             pz = surf.z_start + (surf.z_end - surf.z_start) * u + surf.arch_height * math.sin(math.pi * u)
             plank_len = (surf.length / n_planks) * 0.94
             _box_mesh(bm_deck, (ox + px, oy + py, oz + pz - 0.18), (plank_len, surf.width, 0.36), rot_z=ang)
-            # Side posts every 3 planks
             if k % 3 == 0 or k == n_planks - 1:
                 for side in (-1.0, 1.0):
                     rx = px + surf.nx * side * (surf.width * 0.5 - 0.18)
                     ry = py + surf.ny * side * (surf.width * 0.5 - 0.18)
                     _box_mesh(bm_rail, (ox + rx, oy + ry, oz + pz + 0.85), (0.28, 0.28, 1.75), rot_z=ang)
-        # Continuous handrail bars along arch
         n_segs = 10
         for k in range(n_segs):
             u0, u1 = k / n_segs, (k + 1) / n_segs
@@ -245,7 +283,6 @@ def build_settlement_blender(
                 _box_mesh(bm_rail, (ox + rx, oy + ry, oz + pz + 1.62), (seg_l, 0.22, 0.22), rot_z=ang)
                 _box_mesh(bm_rail, (ox + rx, oy + ry, oz + pz + 0.92), (seg_l, 0.16, 0.16), rot_z=ang)
 
-        # Solid stone bank abutments & submerged river piers (no floating bridge!)
         for u_pier in (0.04, 0.33, 0.67, 0.96):
             px = surf.x0 + surf.dx * u_pier
             py = surf.y0 + surf.dy * u_pier
@@ -264,7 +301,7 @@ def build_settlement_blender(
             'length': round(surf.length, 2), 'width': surf.width,
         })
 
-    # 2. Walkable Paths & Stairs (hugging terrain Z cleanly!)
+    # 2. Walkable Paths
     for i, pth in enumerate(world_spec.get('paths') or []):
         pid = str(pth.get('id') or f'path_{i}')
         pts = pth.get('points') or []
@@ -282,13 +319,12 @@ def build_settlement_blender(
             for k in range(n_sub):
                 u = (k + 0.5) / n_sub
                 px, py = ax + (bx - ax) * u, ay + (by - ay) * u
-                # Skip inside bridge footprint so path does not clip through arched planks
                 if any(s.sample_if_on(px, py, margin=-0.3) is not None for s in surf_by_id.values()):
                     continue
                 pz = field.sample_z(px, py)
                 bw = field.sample_biome_winter(px, py)
                 target_bm = bm_cold if bw >= 0.5 else bm_warm
-                _box_mesh(target_bm, (ox + px, oy + py, oz + pz + 0.04), (seg_len / n_sub + 0.12, pw, 0.28), rot_z=ang)
+                _box_mesh(target_bm, (ox + px, oy + py, oz + pz - 0.11), (seg_len / n_sub + 0.12, pw, 0.24), rot_z=ang)
                 step_count += 1
         if len(bm_warm.verts):
             _new_obj_from_bm(bm_warm, f'PathWarm_{pid}', collection, m_path_sum)
@@ -300,7 +336,7 @@ def build_settlement_blender(
             bm_cold.free()
         built_report['paths_built'].append({'id': pid, 'segments': step_count})
 
-    # 3. Stylized Roblox Village / City Buildings (grounded foundations + pitched roofs + glowing windows + doors)
+    # 3. Buildings
     for i, bld in enumerate(world_spec.get('buildings') or []):
         bid = str(bld.get('id') or f'bldg_{i}')
         bx, by = float(bld['at'][0]), float(bld['at'][1])
@@ -331,42 +367,35 @@ def build_settlement_blender(
         def _wpt(lx: float, ly: float, lz: float) -> Tuple[float, float, float]:
             return (ox + bx + lx * c_rot - ly * s_rot, oy + by + lx * s_rot + ly * c_rot, oz + gz + lz)
 
-        # Deep stone foundation plinth so building NEVER floats on any slope
         _box_mesh(bm_found, (ox + bx, oy + by, oz + gz - 1.2), (sx + 0.6, sy + 0.6, 3.0), rot_z=yaw_rad)
-        if bld.get('open_front'):
-            # Walk-in open-front sanctuary hall: back wall + side walls + front doorway portal pillars + lintel
+        is_open = bool(bld.get('open_front') or bld.get('open_front_interior'))
+        if is_open:
             wt = 0.65
             _box_mesh(bm_wall, _wpt(0.0, sy * 0.5 - wt * 0.5, 0.3 + sz_h * 0.5), (sx, wt, sz_h), rot_z=yaw_rad)
             _box_mesh(bm_wall, _wpt(-sx * 0.5 + wt * 0.5, 0.0, 0.3 + sz_h * 0.5), (wt, sy, sz_h), rot_z=yaw_rad)
             _box_mesh(bm_wall, _wpt(sx * 0.5 - wt * 0.5, 0.0, 0.3 + sz_h * 0.5), (wt, sy, sz_h), rot_z=yaw_rad)
-            # Front doorway arch lintel high above head (z = 6.2..sz_h) so interior & actors stay 100% unobstructed!
             lintel_h = max(1.2, sz_h - 6.2)
             _box_mesh(bm_wall, _wpt(0.0, -sy * 0.5 + wt * 0.5, 0.3 + 6.2 + lintel_h * 0.5), (sx, wt, lintel_h), rot_z=yaw_rad)
-            # Warm glowing hearth/lantern altar inside back wall
             _box_mesh(bm_win, _wpt(0.0, sy * 0.30, 2.2), (2.2, 1.4, 2.4), rot_z=yaw_rad)
         else:
-            # Main blocky walls
             _box_mesh(bm_wall, (ox + bx, oy + by, oz + gz + 0.3 + sz_h * 0.5), (sx, sy, sz_h), rot_z=yaw_rad)
 
         for cx_s in (-1.0, 1.0):
             for cy_s in (-1.0, 1.0):
                 _box_mesh(bm_trim, _wpt(cx_s * sx * 0.5, cy_s * sy * 0.5, 0.3 + sz_h * 0.5), (0.55, 0.55, sz_h + 0.1), rot_z=yaw_rad)
 
-        # Front door frame + wooden door on -Y face (skip solid door slab on open_front interiors!)
-        if not bld.get('open_front'):
+        if not is_open:
             _box_mesh(bm_trim, _wpt(0.0, -sy * 0.5 - 0.08, 2.2), (2.4, 0.35, 3.8), rot_z=yaw_rad)
         door_world = _wpt(0.0, -sy * 0.5 - 0.6, 0.3)
         built_report['doors'].append({'building_id': bid, 'pos': [round(door_world[0] - ox, 2), round(door_world[1] - oy, 2), round(gz, 2)]})
 
-        # Glowing warm windows on front and side walls
         for wx_s in (-1.0, 1.0):
-            if not bld.get('open_front'):
+            if not is_open:
                 _box_mesh(bm_win, _wpt(wx_s * sx * 0.28, -sy * 0.5 - 0.06, 0.3 + sz_h * 0.62), (1.45, 0.18, 1.45), rot_z=yaw_rad)
             _box_mesh(bm_win, _wpt(wx_s * sx * 0.28, sy * 0.5 + 0.06, 0.3 + sz_h * 0.62), (1.45, 0.18, 1.45), rot_z=yaw_rad)
         for sx_s in (-1.0, 1.0):
             _box_mesh(bm_win, _wpt(sx_s * (sx * 0.5 + 0.06), 0.0, 0.3 + sz_h * 0.55), (0.18, 1.6, 1.5), rot_z=yaw_rad)
 
-        # Stepped blocky pitched roof (classic Roblox-meets-storybook silhouette) + optional snow cap on winter buildings!
         roof_base_z = 0.3 + sz_h
         tiers = 5
         for t in range(tiers):
@@ -377,7 +406,6 @@ def build_settlement_blender(
             _box_mesh(bm_roof, _wpt(0.0, 0.0, tz), (tw, td, 0.68), rot_z=yaw_rad)
             if bstyle == 'winter':
                 _box_mesh(bm_snow, _wpt(0.0, 0.0, tz + 0.36), (tw + 0.16, td + 0.14, 0.26), rot_z=yaw_rad)
-        # Chimney
         _box_mesh(bm_found, _wpt(sx * 0.28, sy * 0.18, roof_base_z + 2.4), (1.1, 1.1, 3.2), rot_z=yaw_rad)
 
         _new_obj_from_bm(bm_found, f'BldgFound_{bid}', collection, m_stone, bevel=0.04)
@@ -394,7 +422,7 @@ def build_settlement_blender(
             'id': bid, 'at': [bx, by, round(gz, 3)], 'size': [sx, sy, sz_h], 'style': bstyle,
         })
 
-    # 4. Walkable Open-Front Interior Rooms (e.g. City of Eternal Night sanctuary/shop interior)
+    # 4. Walkable Open-Front Interior Rooms
     for i, inter in enumerate(world_spec.get('interiors') or []):
         iid = str(inter.get('id') or f'interior_{i}')
         ix, iy = float(inter['at'][0]), float(inter['at'][1])
@@ -403,15 +431,12 @@ def build_settlement_blender(
         bm_i = bmesh.new()
         bm_iw = bmesh.new()
         _box_mesh(bm_i, (ox + ix, oy + iy, oz + fz - 0.25), (sx, sy, 0.5))
-        # Back wall, left wall, right wall (front -Y stays camera-accessible with doorway pillars!)
         _box_mesh(bm_iw, (ox + ix, oy + iy + sy * 0.5, oz + fz + sz_h * 0.5), (sx, 0.6, sz_h))
         _box_mesh(bm_iw, (ox + ix - sx * 0.5, oy + iy, oz + fz + sz_h * 0.5), (0.6, sy, sz_h))
         _box_mesh(bm_iw, (ox + ix + sx * 0.5, oy + iy, oz + fz + sz_h * 0.5), (0.6, sy, sz_h))
-        # Ceiling beam & doorway lintel
         _box_mesh(bm_i, (ox + ix, oy + iy, oz + fz + sz_h), (sx + 0.6, sy + 0.6, 0.6))
         _new_obj_from_bm(bm_i, f'InteriorFloor_{iid}', collection, m_wood)
         _new_obj_from_bm(bm_iw, f'InteriorWalls_{iid}', collection, m_wall_night)
-        # Warm interior point light
         ld = bpy.data.lights.new(f'InteriorLight_{iid}', 'POINT')
         ld.color = (1.0, 0.80, 0.50)
         ld.energy = 3200.0
@@ -421,7 +446,7 @@ def build_settlement_blender(
         collection.objects.link(lo)
         built_report['lantern_lights'].append(lo.name)
 
-    # 5. Street Lanterns along paths / bridge ends (with real warm point lights for night/winter contrast!)
+    # 5. Street Lanterns
     lantern_spots = list(world_spec.get('lanterns') or [])
     if not lantern_spots:
         for br in world_spec.get('bridges') or []:

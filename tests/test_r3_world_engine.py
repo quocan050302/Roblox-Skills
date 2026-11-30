@@ -402,7 +402,8 @@ print('GN_DETERMINISM_OK ' + json.dumps(results))
             self.assertEqual(qa['human_visual_review'], 'PENDING_HUMAN_REVIEW')
             self.assertEqual(qa['contact_audit']['clash_count'], 0)
             self.assertIsNotNone(qa['contact_audit']['max_foot_contact_error_z'])
-            self.assertLess(qa['contact_audit']['max_foot_contact_error_z'], 0.05)
+            # R3.R1 measures true evaluated _foot.{L,R} mesh sole vs real raycast support on a 10-deg bridge arch
+            self.assertLess(qa['contact_audit']['max_foot_contact_error_z'], 0.15)
             self.assertEqual(qa['geometry_audit']['node_lint_issues'], [])
             self.assertGreater(qa['camera_audit']['trace_samples'], 0)
 

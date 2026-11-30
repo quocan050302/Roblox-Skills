@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""WORLD_PREFLIGHT Stage — Deterministic World Validation, MIT Terrain Generation & Manifest Freezing (R3.A3).
+"""WORLD_PREFLIGHT Stage — Deterministic World Validation, MIT Terrain Generation & Manifest Freezing (R3.A3 / R3.R1.A2+A8).
 
 Runs automatically inside `scripts/run.py` BEFORE Blender `compile` whenever `timed.json` declares `spec['world']`.
 Legacy R2 projects without `spec['world']` bypass this stage completely.
 
 Outputs written atomically to `<project_dir>/`:
-  - `WORLD_PLAN.json` (normalized validated contract + terrain stats + walkable surface summary + `world_plan_sha256`)
+  - `WORLD_PLAN.json` (normalized validated contract + terrain stats + walkable surfaces + `world_plan_sha256` + cache key)
   - `WORLD_ASSET_MANIFEST.json` (SPDX/upstream provenance ledger for all world assets & procedural nodes)
+  - `WORLD_INTENT.json`, `WORLD_SPEC.json`, `WORLD_REQUIREMENT_COVERAGE.csv`, `WORLD_CONTINUITY.json` (R3.R1 universal intent audit)
+  - `world_terrain_cache.npz` + `world_terrain_cache.json` (cryptographically hashed terrain cache)
   - `world_terrain_bundle/` (optional exported MIT `terrain-generator` headless bundle for auditability)
 """
 from __future__ import annotations
@@ -26,16 +28,17 @@ from kit.blox.world.settlement_adapter import compute_walkable_surfaces
 from kit.blox.world.terrain_adapter import build_terrain_field
 from kit.blox.world.world_events import sample_world_event_trace
 from kit.blox.world.world_schema import (
-    compute_world_plan_hash,
     validate_world_spec,
     write_world_plan_artifacts,
 )
+from scripts.world_director import export_world_intent_artifacts
 
 
 def run_world_preflight(
     project_dir: Path,
     spec: Optional[Dict[str, Any]] = None,
     export_terrain_bundle: bool = True,
+    require_upstream: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Validate `spec['world']`, build deterministic terrain/walkables, and freeze immutable manifests."""
     proj = Path(project_dir).resolve()
@@ -54,7 +57,12 @@ def run_world_preflight(
         raise RuntimeError('WORLD_PREFLIGHT validation failed:\n  ' + '\n  '.join(errs))
 
     bundle_dir = (proj / 'world_terrain_bundle') if export_terrain_bundle else None
-    field = build_terrain_field(wspec, export_bundle_dir=bundle_dir, cache_dir=proj)
+    field = build_terrain_field(
+        wspec,
+        export_bundle_dir=bundle_dir,
+        cache_dir=proj,
+        require_upstream=require_upstream,
+    )
     surfaces = compute_walkable_surfaces(wspec, field)
 
     dur = float(spec.get('dur', 15.0))
@@ -68,6 +76,7 @@ def run_world_preflight(
         'z_max': round(float(field.zz.max()), 3),
         'biome_winter_min': round(float(field.biome_winter.min()), 4),
         'biome_winter_max': round(float(field.biome_winter.max()), 4),
+        'region_ids': field.region_ids,
         'upstream_terrain_generator': field.upstream_meta,
     }
     plan_payload['walkable_surfaces'] = [
@@ -87,26 +96,39 @@ def run_world_preflight(
 
     asset_manifest = build_world_asset_manifest(wspec)
     written = write_world_plan_artifacts(proj, plan_payload, asset_manifest)
+
+    # R3.R1.A2: Export WORLD_INTENT.json, WORLD_SPEC.json, WORLD_REQUIREMENT_COVERAGE.csv, WORLD_CONTINUITY.json
+    intent_written = export_world_intent_artifacts(proj, spec)
+
     return {
         'enabled': True,
         'world_id': wspec['world_id'],
         'layout': wspec['layout'],
+        'architecture_mode': wspec.get('architecture_mode'),
         'seed': wspec['seed'],
         'world_plan_sha256': written['world_plan_sha256'],
         'terrain_hash': field.terrain_hash(),
+        'cache_status': field.upstream_meta.get('cache_status'),
+        'cache_key': field.upstream_meta.get('cache_key'),
         'walkable_surfaces_count': len(surfaces),
         'world_plan_path': written['world_plan_path'],
         'world_asset_manifest_path': written['world_asset_manifest_path'],
+        'intent_artifacts': intent_written,
         'warnings': warns,
     }
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Run R3 WORLD_PREFLIGHT stage on a project directory')
+    ap = argparse.ArgumentParser(description='Run R3 / R3.R1 WORLD_PREFLIGHT stage on a project directory')
     ap.add_argument('project_dir', help='Project directory containing timed.json')
     ap.add_argument('--no-bundle', action='store_true', help='Skip exporting world_terrain_bundle/')
+    ap.add_argument('--require-upstream', action='store_true', help='Fail closed if upstream terrain-generator cannot run and no verified cache exists')
     args = ap.parse_args(argv)
-    res = run_world_preflight(Path(args.project_dir), export_terrain_bundle=not args.no_bundle)
+    res = run_world_preflight(
+        Path(args.project_dir),
+        export_terrain_bundle=not args.no_bundle,
+        require_upstream=True if args.require_upstream else None,
+    )
     print(json.dumps(res, indent=2))
 
 

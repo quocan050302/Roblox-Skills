@@ -1,0 +1,1278 @@
+{
+  "kinds": {
+    "annex": {
+      "by_wealth": [
+        "roof",
+        "wall"
+      ],
+      "color": {
+        "finish": [
+          0.6,
+          0.58,
+          0.54
+        ],
+        "plinth": [
+          0.5,
+          0.48,
+          0.45
+        ],
+        "roof": [
+          [
+            0.46,
+            0.25,
+            0.18
+          ],
+          [
+            0.32,
+            0.31,
+            0.33
+          ]
+        ],
+        "wall": [
+          [
+            0.7,
+            0.64,
+            0.56
+          ],
+          [
+            0.76,
+            0.7,
+            0.6
+          ],
+          [
+            0.82,
+            0.78,
+            0.68
+          ]
+        ],
+        "wood": [
+          0.28,
+          0.19,
+          0.12
+        ]
+      },
+      "door": {
+        "h": [
+          2.1,
+          2.3
+        ],
+        "kind": "rect",
+        "w": [
+          1.0,
+          1.2
+        ]
+      },
+      "fachwerk": 0.35,
+      "outline": "plot",
+      "rank": 0.3,
+      "roof": {
+        "high": "rear",
+        "kind": "pitch",
+        "overhang": 0.5,
+        "slope": [
+          24,
+          32
+        ]
+      },
+      "storey": 2.9,
+      "trade": 0.3,
+      "wall": 0.45,
+      "what": "a lean-to against the curtain wall: over the whole plot by the wall, a mono-pitch roof sloping from the wall toward the street",
+      "windows": {
+        "h": [
+          1.0,
+          1.2
+        ],
+        "kind": "rect",
+        "rhythm": 2.6,
+        "sill": 0.95,
+        "street": "yes",
+        "w": [
+          0.7,
+          0.9
+        ]
+      }
+    },
+    "burgage": {
+      "back": {
+        "depth": [
+          4.0,
+          8.0
+        ],
+        "frac": [
+          0.2,
+          0.85
+        ],
+        "storeys": [
+          1,
+          2
+        ]
+      },
+      "by_wealth": [
+        "roof",
+        "wall"
+      ],
+      "color": {
+        "finish": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "plinth": [
+          0.5,
+          0.48,
+          0.45
+        ],
+        "roof": [
+          [
+            0.5,
+            0.44,
+            0.33
+          ],
+          [
+            0.44,
+            0.24,
+            0.17
+          ],
+          [
+            0.5,
+            0.26,
+            0.18
+          ],
+          [
+            0.56,
+            0.32,
+            0.22
+          ],
+          [
+            0.3,
+            0.3,
+            0.33
+          ]
+        ],
+        "wall": [
+          [
+            0.74,
+            0.62,
+            0.5
+          ],
+          [
+            0.78,
+            0.7,
+            0.58
+          ],
+          [
+            0.82,
+            0.76,
+            0.64
+          ],
+          [
+            0.86,
+            0.82,
+            0.72
+          ],
+          [
+            0.88,
+            0.86,
+            0.8
+          ]
+        ],
+        "wood": [
+          [
+            0.26,
+            0.17,
+            0.1
+          ],
+          [
+            0.32,
+            0.21,
+            0.12
+          ],
+          [
+            0.2,
+            0.14,
+            0.1
+          ]
+        ]
+      },
+      "depth": [
+        10.0,
+        15.0
+      ],
+      "door": {
+        "h": [
+          2.2,
+          2.4
+        ],
+        "kind": "rect",
+        "w": [
+          1.0,
+          1.3
+        ]
+      },
+      "fachwerk": 0.5,
+      "first": 3.3,
+      "outline": "front",
+      "pipe": 0.7,
+      "rank": 0.55,
+      "reach": {
+        "frac": 0.55,
+        "m": [
+          0.3,
+          0.5
+        ]
+      },
+      "roof": {
+        "gable_to_street": 0.6,
+        "kind": "gable",
+        "overhang": 0.45,
+        "slope": [
+          46,
+          56
+        ]
+      },
+      "shop": {
+        "frac": 0.55,
+        "h": [
+          2.2,
+          2.5
+        ],
+        "kind": "segment",
+        "rhythm": 3.0,
+        "streets": [
+          "artery",
+          "street"
+        ],
+        "w": [
+          1.8,
+          2.4
+        ]
+      },
+      "storey": 2.9,
+      "trade": 0.7,
+      "wall": 0.45,
+      "what": "a burgage house: a narrow facade on the street, 2\u20134 storeys, a steep roof with the gable or the eave toward the street, storey jetties, half-timbering, a shop below, a back yard",
+      "windows": {
+        "h": [
+          1.2,
+          1.45
+        ],
+        "kind": "rect",
+        "rhythm": 2.4,
+        "sill": 0.85,
+        "street": "yes",
+        "w": [
+          0.8,
+          1.0
+        ]
+      }
+    },
+    "court_greek": {
+      "by_wealth": [
+        "wall"
+      ],
+      "color": {
+        "finish": [
+          0.78,
+          0.74,
+          0.66
+        ],
+        "plinth": [
+          0.6,
+          0.56,
+          0.5
+        ],
+        "roof": [
+          [
+            0.64,
+            0.35,
+            0.23
+          ],
+          [
+            0.58,
+            0.31,
+            0.21
+          ],
+          [
+            0.68,
+            0.4,
+            0.27
+          ]
+        ],
+        "wall": [
+          [
+            0.76,
+            0.66,
+            0.52
+          ],
+          [
+            0.82,
+            0.74,
+            0.62
+          ],
+          [
+            0.86,
+            0.8,
+            0.68
+          ],
+          [
+            0.9,
+            0.87,
+            0.8
+          ],
+          [
+            0.92,
+            0.9,
+            0.85
+          ]
+        ],
+        "wood": [
+          0.34,
+          0.24,
+          0.16
+        ]
+      },
+      "door": {
+        "h": [
+          2.3,
+          2.6
+        ],
+        "kind": "rect",
+        "w": [
+          1.2,
+          1.6
+        ]
+      },
+      "makeup": "wings",
+      "outline": "plot",
+      "rank": 0.55,
+      "roof": {
+        "kind": "pitch",
+        "overhang": 0.4,
+        "slope": [
+          15,
+          19
+        ]
+      },
+      "shop": {
+        "frac": 1.0,
+        "h": [
+          2.4,
+          2.7
+        ],
+        "kind": "rect",
+        "rhythm": 4.2,
+        "w": [
+          2.2,
+          2.8
+        ]
+      },
+      "storey": 3.0,
+      "trade": 0.5,
+      "wall": 0.5,
+      "what": "a house with a yard (Olynthus, Priene; Hoepfner\u2013Schwandner): the main wing on the north, 1\u20132 storeys, with a pastas portico toward the yard; the side wings, the shops by the street and the yard wall are random; roofs slope toward the yard, toward the street \u2014 a tall blank wall, one door",
+      "windows": {
+        "h": [
+          0.9,
+          1.1
+        ],
+        "kind": "rect",
+        "rhythm": 3.2,
+        "sill": 1.6,
+        "street": "few",
+        "w": [
+          0.7,
+          0.9
+        ]
+      },
+      "wings": {
+        "court_min": [
+          4.5,
+          0.18
+        ],
+        "fence": [
+          2.8,
+          3.3
+        ],
+        "flank": {
+          "depth": [
+            3.0,
+            4.0
+          ],
+          "frac": 0.55,
+          "height": [
+            2.7,
+            3.0
+          ]
+        },
+        "main": {
+          "depth": [
+            4.6,
+            6.0
+          ],
+          "gable": 0.25,
+          "height": [
+            3.9,
+            4.3
+          ],
+          "portico": [
+            2.4,
+            3.0
+          ]
+        },
+        "street": {
+          "depth": [
+            3.2,
+            4.2
+          ],
+          "frac": 0.45,
+          "height": [
+            2.8,
+            3.2
+          ],
+          "shops": 0.5
+        }
+      }
+    },
+    "domus": {
+      "by_wealth": [
+        "wall"
+      ],
+      "color": {
+        "finish": [
+          0.62,
+          0.3,
+          0.24
+        ],
+        "plinth": [
+          0.42,
+          0.4,
+          0.38
+        ],
+        "roof": [
+          [
+            0.6,
+            0.31,
+            0.21
+          ],
+          [
+            0.55,
+            0.28,
+            0.19
+          ]
+        ],
+        "wall": [
+          [
+            0.78,
+            0.5,
+            0.36
+          ],
+          [
+            0.8,
+            0.62,
+            0.44
+          ],
+          [
+            0.86,
+            0.7,
+            0.5
+          ],
+          [
+            0.9,
+            0.84,
+            0.72
+          ]
+        ],
+        "wood": [
+          0.3,
+          0.2,
+          0.13
+        ]
+      },
+      "court": {
+        "frac": [
+          0.14,
+          0.2
+        ],
+        "two": true,
+        "where": "center",
+        "wing": [
+          4.0,
+          6.0
+        ]
+      },
+      "door": {
+        "h": [
+          3.0,
+          3.4
+        ],
+        "kind": "round",
+        "w": [
+          1.6,
+          2.2
+        ]
+      },
+      "outline": "plot",
+      "rank": 0.85,
+      "roof": {
+        "kind": "inward",
+        "overhang": 0.5,
+        "slope": [
+          17,
+          22
+        ]
+      },
+      "shop": {
+        "frac": 1.0,
+        "h": [
+          2.6,
+          3.0
+        ],
+        "kind": "segment",
+        "rhythm": 4.0,
+        "w": [
+          2.6,
+          3.2
+        ]
+      },
+      "storey": 3.6,
+      "storeys_wing": {
+        "main": 1,
+        "others": 0
+      },
+      "trade": 0.4,
+      "wall": 0.55,
+      "what": "a domus: an atrium by the street and a peristyle at the back, shops (tabernae) along the facade on both sides of the entrance",
+      "windows": {
+        "h": [
+          0.8,
+          1.0
+        ],
+        "kind": "rect",
+        "rhythm": 3.6,
+        "sill": 2.0,
+        "street": "few",
+        "w": [
+          0.6,
+          0.8
+        ]
+      }
+    },
+    "hub": {
+      "by_wealth": [
+        "wall"
+      ],
+      "cheap": [
+        "gallery"
+      ],
+      "color": {
+        "finish": [
+          0.56,
+          0.42,
+          0.24
+        ],
+        "metal": [
+          [
+            0.24,
+            0.24,
+            0.26
+          ],
+          [
+            0.4,
+            0.26,
+            0.16
+          ],
+          [
+            0.3,
+            0.28,
+            0.25
+          ]
+        ],
+        "plinth": [
+          0.3,
+          0.3,
+          0.31
+        ],
+        "roof": [
+          [
+            0.3,
+            0.3,
+            0.31
+          ],
+          [
+            0.26,
+            0.25,
+            0.25
+          ]
+        ],
+        "wall": [
+          [
+            0.46,
+            0.4,
+            0.34
+          ],
+          [
+            0.38,
+            0.37,
+            0.36
+          ],
+          [
+            0.44,
+            0.43,
+            0.41
+          ],
+          [
+            0.5,
+            0.48,
+            0.45
+          ]
+        ],
+        "wood": [
+          0.42,
+          0.26,
+          0.16
+        ]
+      },
+      "door": {
+        "h": [
+          3.2,
+          3.6
+        ],
+        "kind": "segment",
+        "w": [
+          2.4,
+          3.0
+        ]
+      },
+      "first": 4.8,
+      "gallery": {
+        "depth": 1.4,
+        "every": 3,
+        "frac": 0.35
+      },
+      "outline": "plot",
+      "pipes": {
+        "r": [
+          0.35,
+          0.7
+        ],
+        "step": [
+          9.0,
+          15.0
+        ]
+      },
+      "rank": 0.5,
+      "roof": {
+        "kind": "flat",
+        "overhang": 0.0,
+        "parapet": 1.3,
+        "slope": [
+          0,
+          0
+        ]
+      },
+      "shop": {
+        "frac": 0.7,
+        "h": [
+          3.4,
+          3.8
+        ],
+        "kind": "rect",
+        "rhythm": 6.0,
+        "w": [
+          3.2,
+          4.4
+        ]
+      },
+      "storey": 3.6,
+      "trade": 0.6,
+      "wall": 0.8,
+      "what": "a hive hub block: over the whole plot up to the tier ceiling, a grid of small windows, a flat roof with a parapet, pipes and galleries along the facade",
+      "windows": {
+        "h": [
+          1.2,
+          1.5
+        ],
+        "kind": "rect",
+        "rhythm": 2.4,
+        "sill": 1.0,
+        "street": "yes",
+        "w": [
+          1.0,
+          1.2
+        ]
+      }
+    },
+    "insula": {
+      "balcony": {
+        "depth": [
+          0.9,
+          1.2
+        ],
+        "frac": 0.45,
+        "storey": 1
+      },
+      "by_wealth": [
+        "wall"
+      ],
+      "cheap": [
+        "balcony"
+      ],
+      "color": {
+        "finish": [
+          0.86,
+          0.8,
+          0.68
+        ],
+        "plinth": [
+          0.5,
+          0.33,
+          0.26
+        ],
+        "roof": [
+          [
+            0.6,
+            0.31,
+            0.21
+          ],
+          [
+            0.52,
+            0.27,
+            0.18
+          ]
+        ],
+        "wall": [
+          [
+            0.66,
+            0.36,
+            0.26
+          ],
+          [
+            0.72,
+            0.42,
+            0.3
+          ],
+          [
+            0.78,
+            0.5,
+            0.34
+          ],
+          [
+            0.84,
+            0.66,
+            0.46
+          ]
+        ],
+        "wood": [
+          0.3,
+          0.2,
+          0.13
+        ]
+      },
+      "court": {
+        "frac": [
+          0.12,
+          0.2
+        ],
+        "off_squares": 520,
+        "where": "center",
+        "wing": [
+          6.0,
+          8.0
+        ]
+      },
+      "door": {
+        "h": [
+          2.6,
+          3.0
+        ],
+        "kind": "round",
+        "w": [
+          1.3,
+          1.7
+        ]
+      },
+      "first": 3.8,
+      "outline": "plot",
+      "rank": 0.35,
+      "roof": {
+        "kind": "ring",
+        "overhang": 0.6,
+        "slope": [
+          16,
+          21
+        ]
+      },
+      "shop": {
+        "frac": 0.85,
+        "h": [
+          2.7,
+          3.1
+        ],
+        "kind": "segment",
+        "rhythm": 3.9,
+        "w": [
+          2.6,
+          3.3
+        ]
+      },
+      "storey": 3.1,
+      "trade": 1.0,
+      "wall": 0.55,
+      "what": "an insula: a tenement of 3\u20136 storeys over the whole plot, tabernae in arches below, a row of windows above, a balcony on the second, a yard for the big ones",
+      "windows": {
+        "h": [
+          1.3,
+          1.6
+        ],
+        "kind": "rect",
+        "rhythm": 3.0,
+        "sill": 0.9,
+        "street": "yes",
+        "w": [
+          0.9,
+          1.15
+        ]
+      }
+    },
+    "izba": {
+      "by_wealth": [
+        "roof"
+      ],
+      "color": {
+        "finish": [
+          0.6,
+          0.5,
+          0.36
+        ],
+        "plinth": [
+          0.42,
+          0.4,
+          0.37
+        ],
+        "roof": [
+          [
+            0.5,
+            0.43,
+            0.3
+          ],
+          [
+            0.36,
+            0.3,
+            0.24
+          ],
+          [
+            0.3,
+            0.28,
+            0.27
+          ]
+        ],
+        "wall": [
+          [
+            0.46,
+            0.34,
+            0.22
+          ],
+          [
+            0.52,
+            0.4,
+            0.27
+          ],
+          [
+            0.4,
+            0.3,
+            0.2
+          ],
+          [
+            0.82,
+            0.78,
+            0.68
+          ]
+        ],
+        "wood": [
+          0.3,
+          0.21,
+          0.13
+        ]
+      },
+      "depth": [
+        7.0,
+        11.0
+      ],
+      "door": {
+        "h": [
+          1.9,
+          2.1
+        ],
+        "kind": "rect",
+        "w": [
+          0.95,
+          1.15
+        ]
+      },
+      "offset": [
+        1.5,
+        4.0
+      ],
+      "outline": "front",
+      "pipe": 0.6,
+      "rank": 0.35,
+      "roof": {
+        "gable_to_street": 0.8,
+        "kind": "gable",
+        "overhang": 0.6,
+        "slope": [
+          38,
+          48
+        ]
+      },
+      "shed": {
+        "depth": [
+          5.0,
+          8.0
+        ],
+        "frac": 0.5,
+        "width": [
+          4.0,
+          6.0
+        ]
+      },
+      "storey": 2.8,
+      "trade": 0.1,
+      "wall": 0.3,
+      "what": "a posad house: a log house or wattle-and-daub set back from the street, gable toward the street, a yard and a shed",
+      "width": [
+        6.0,
+        9.0
+      ],
+      "windows": {
+        "h": [
+          0.9,
+          1.1
+        ],
+        "kind": "rect",
+        "rhythm": 2.3,
+        "sill": 1.0,
+        "street": "yes",
+        "w": [
+          0.7,
+          0.9
+        ]
+      }
+    },
+    "rural": {
+      "by_wealth": [
+        "roof"
+      ],
+      "color": {
+        "finish": [
+          0.6,
+          0.55,
+          0.45
+        ],
+        "plinth": [
+          0.48,
+          0.46,
+          0.42
+        ],
+        "roof": [
+          [
+            0.55,
+            0.47,
+            0.3
+          ],
+          [
+            0.36,
+            0.3,
+            0.24
+          ],
+          [
+            0.44,
+            0.24,
+            0.17
+          ]
+        ],
+        "wall": [
+          [
+            0.86,
+            0.82,
+            0.72
+          ],
+          [
+            0.76,
+            0.68,
+            0.54
+          ],
+          [
+            0.5,
+            0.38,
+            0.25
+          ]
+        ],
+        "wood": [
+          0.32,
+          0.22,
+          0.14
+        ]
+      },
+      "depth": [
+        8.0,
+        12.0
+      ],
+      "door": {
+        "h": [
+          2.0,
+          2.2
+        ],
+        "kind": "rect",
+        "w": [
+          1.0,
+          1.2
+        ]
+      },
+      "offset": [
+        3.0,
+        7.0
+      ],
+      "outline": "front",
+      "pipe": 0.8,
+      "rank": 0.5,
+      "roof": {
+        "gable_to_street": 0.5,
+        "kind": "gable",
+        "overhang": 0.6,
+        "slope": [
+          40,
+          52
+        ]
+      },
+      "shed": {
+        "depth": [
+          10.0,
+          16.0
+        ],
+        "frac": 0.85,
+        "width": [
+          7.0,
+          10.0
+        ]
+      },
+      "storey": 2.8,
+      "trade": 0.0,
+      "wall": 0.4,
+      "what": "a rural yard: a house set back from the street and a shed at the back of the yard",
+      "width": [
+        7.0,
+        10.0
+      ],
+      "windows": {
+        "h": [
+          0.9,
+          1.1
+        ],
+        "kind": "rect",
+        "rhythm": 2.6,
+        "sill": 0.95,
+        "street": "yes",
+        "w": [
+          0.7,
+          0.9
+        ]
+      }
+    },
+    "shack": {
+      "color": {
+        "finish": [
+          0.5,
+          0.44,
+          0.36
+        ],
+        "plinth": [
+          0.4,
+          0.38,
+          0.35
+        ],
+        "roof": [
+          [
+            0.36,
+            0.3,
+            0.24
+          ],
+          [
+            0.42,
+            0.36,
+            0.3
+          ]
+        ],
+        "wall": [
+          [
+            0.5,
+            0.42,
+            0.32
+          ],
+          [
+            0.58,
+            0.5,
+            0.4
+          ],
+          [
+            0.44,
+            0.38,
+            0.32
+          ]
+        ],
+        "wood": [
+          0.3,
+          0.22,
+          0.15
+        ]
+      },
+      "depth": [
+        4.0,
+        6.5
+      ],
+      "door": {
+        "h": [
+          1.9,
+          2.0
+        ],
+        "kind": "rect",
+        "w": [
+          0.9,
+          1.0
+        ]
+      },
+      "offset": [
+        0.0,
+        1.0
+      ],
+      "outline": "front",
+      "rank": 0.05,
+      "roof": {
+        "kind": "pitch",
+        "overhang": 0.4,
+        "slope": [
+          10,
+          18
+        ]
+      },
+      "storey": 2.5,
+      "storeys": [
+        1,
+        1
+      ],
+      "trade": 0.1,
+      "wall": 0.25,
+      "what": "a shack: one storey, a mono-pitch roof, at the plot facade",
+      "width": [
+        4.0,
+        6.0
+      ],
+      "windows": {
+        "h": [
+          0.7,
+          0.9
+        ],
+        "kind": "rect",
+        "rhythm": 2.6,
+        "sill": 1.0,
+        "street": "yes",
+        "w": [
+          0.6,
+          0.7
+        ]
+      }
+    },
+    "shed": {
+      "color": {
+        "finish": [
+          0.5,
+          0.42,
+          0.32
+        ],
+        "plinth": [
+          0.42,
+          0.4,
+          0.37
+        ],
+        "roof": [
+          [
+            0.5,
+            0.43,
+            0.3
+          ],
+          [
+            0.36,
+            0.3,
+            0.24
+          ]
+        ],
+        "wall": [
+          [
+            0.42,
+            0.31,
+            0.2
+          ],
+          [
+            0.48,
+            0.36,
+            0.24
+          ],
+          [
+            0.36,
+            0.27,
+            0.18
+          ]
+        ],
+        "wood": [
+          0.28,
+          0.2,
+          0.13
+        ]
+      },
+      "door": {
+        "h": [
+          3.0,
+          3.4
+        ],
+        "kind": "rect",
+        "w": [
+          2.6,
+          3.4
+        ]
+      },
+      "outline": "given",
+      "rank": 0.2,
+      "roof": {
+        "kind": "gable",
+        "overhang": 0.5,
+        "slope": [
+          42,
+          52
+        ]
+      },
+      "storey": 4.2,
+      "storeys": [
+        1,
+        1
+      ],
+      "trade": 0.0,
+      "wall": 0.3,
+      "what": "shed, barn: a tall storey, a steep roof, big gates",
+      "windows": {
+        "h": [
+          0.6,
+          0.6
+        ],
+        "kind": "rect",
+        "rhythm": 5.0,
+        "sill": 2.6,
+        "street": "yes",
+        "w": [
+          0.6,
+          0.6
+        ]
+      }
+    }
+  }
+}

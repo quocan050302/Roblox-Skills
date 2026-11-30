@@ -151,9 +151,10 @@ def main():
     K = max(1, min(K, 3))
     resume = '--resume' in sys.argv
     isolate_stale = '--isolate-stale' in sys.argv
-    chunk_size = int(sys.argv[sys.argv.index('--chunk-size') + 1]) if '--chunk-size' in sys.argv else 90
+    chunk_env = int(os.environ.get('BLOX_CHUNK_SIZE', '60'))
+    chunk_size = int(sys.argv[sys.argv.index('--chunk-size') + 1]) if '--chunk-size' in sys.argv else chunk_env
     chunk_size = max(15, chunk_size)
-    timeout_env = os.environ.get('BLOX_WORKER_TIMEOUT', '900')
+    timeout_env = os.environ.get('BLOX_WORKER_TIMEOUT', '1800')
     timeout_s = float(sys.argv[sys.argv.index('--timeout') + 1]) if '--timeout' in sys.argv else float(timeout_env)
 
     blend = os.path.join(ep, 'scene.blend')
