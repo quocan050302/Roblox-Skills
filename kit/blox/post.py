@@ -900,7 +900,43 @@ def _has_nvenc():
         return r.returncode == 0
     except Exception: return False
 
-def encode(d, wav, out, use_branding=None):
+def _streamcopy_video_with_audio(src_mp4, wav, out, total_frames, use_branding=False):
+    """HF1.ASYNC 10.5: Zero re-encode video streamcopy (`-c:v copy`) muxing an alternate audio stem
+    (e.g. `MIX_MUSIC_FREE.wav`) onto the already-encoded H.264 bitstream atomically!
+    """
+    duration = total_frames / FPS
+    meta = sum((['-metadata', f'{k}={v_}'] for k, v_ in META.items()), []) if use_branding else ['-metadata', 'comment=Rendered with roblox-animation']
+    out_dir = os.path.dirname(os.path.abspath(out))
+    os.makedirs(out_dir, exist_ok=True)
+    tmp_out = os.path.join(out_dir, f'.{os.path.basename(out)}.tmp.{os.getpid()}.mp4')
+    if os.path.exists(tmp_out):
+        os.remove(tmp_out)
+    cmd = [
+        FFMPEG, '-v', 'error', '-y',
+        '-i', src_mp4,
+        '-i', wav,
+        '-map', '0:v:0', '-map', '1:a:0',
+        '-c:v', 'copy',
+        '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', str(SR),
+        '-af', 'apad', '-t', f'{duration:.6f}',
+    ] + meta + ['-movflags', '+faststart+use_metadata_tags', tmp_out]
+    print('encode: streamcopy(c:v copy) ->', os.path.basename(out), flush=True)
+    try:
+        subprocess.run(cmd, check=True)
+        dec_n, method, _st = run_manifest.probe_decoded_frame_count(tmp_out, ffmpeg_bin=FFMPEG)
+        if dec_n != total_frames:
+            raise RuntimeError(f'Streamcopy decoded frame count {dec_n} ({method}) != expected {total_frames}')
+        runtime_paths.atomic_replace(Path(tmp_out), Path(out))
+    except Exception:
+        if os.path.exists(tmp_out):
+            try:
+                os.remove(tmp_out)
+            except OSError:
+                pass
+        raise
+
+
+def encode(d, wav, out, use_branding=None, src_dir=None, validated_src=False):
     # Retimed speech durations are fractional; pad audio to the exact expected timeline
     # and encode atomically (temp -> decode/frame-count probe -> os.replace) so old MP4s are never clobbered.
     with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
@@ -910,7 +946,7 @@ def encode(d, wav, out, use_branding=None):
     n = int(math.ceil(float(spec['dur']) * FPS))
     ntag = int(round(TAG_S * FPS)) if use_branding else 0
     total_frames = n + ntag
-    comp_dir = os.path.join(d, 'comp')
+    comp_dir = src_dir or os.path.join(d, 'comp')
     if not os.path.isdir(comp_dir):
         sys.exit(f'Missing comp directory: {comp_dir}')
     expected_names = {f'{i:05d}.jpg' for i in range(total_frames)}
@@ -921,13 +957,14 @@ def encode(d, wav, out, use_branding=None):
         sys.exit(f'Missing {len(missing_comp)} comp frames: {missing_comp[:10]}')
     if extra_comp:
         sys.exit(f'Unexpected {len(extra_comp)} extra comp frames: {extra_comp[:10]}')
-    dims_first = None
-    for i in range(total_frames):
-        ok, info = run_manifest.validate_jpeg_file(os.path.join(comp_dir, f'{i:05d}.jpg'), expected_dims=dims_first)
-        if not ok:
-            sys.exit(f'Invalid comp frame {i:05d}.jpg: {info}')
-        if dims_first is None:
-            dims_first = info
+    if not validated_src:
+        dims_first = None
+        for i in range(total_frames):
+            ok, info = run_manifest.validate_jpeg_file(os.path.join(comp_dir, f'{i:05d}.jpg'), expected_dims=dims_first)
+            if not ok:
+                sys.exit(f'Invalid comp frame {i:05d}.jpg: {info}')
+            if dims_first is None:
+                dims_first = info
 
     duration = total_frames / FPS
     v = (['-c:v', 'h264_nvenc', '-preset', 'p7', '-rc', 'vbr', '-cq', '18', '-b:v', '0'] if _has_nvenc() else ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18'])
@@ -959,6 +996,48 @@ def encode(d, wav, out, use_branding=None):
         raise
 
 
+def _link_or_copy_passthrough(frames_dir, comp_stage, n):
+    """Zero-copy NTFS/POSIX hardlink pass-through for branding=False, captions=False (falls back to copyfile)."""
+    for i in range(n):
+        src = os.path.join(frames_dir, f'{i:05d}.jpg')
+        dst = os.path.join(comp_stage, f'{i:05d}.jpg')
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copyfile(src, dst)
+
+
+def mix_only(d):
+    """HF1.ASYNC 10.5: Pre-mix audio (`mix.wav` + `stems/`) cleanly in parallel with Blender rendering!"""
+    d = os.path.abspath(d)
+    t0 = time.time()
+    with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
+        spec = json.load(fh)
+    words = load_words(d)
+    use_branding = _use_branding(spec)
+    use_captions = _use_captions(spec)
+    cap_style = _caption_style(spec)
+    eng = engine_info.collect_engine_info(invoked_file=__file__)
+    a_key, _ = run_manifest.compute_audio_key(
+        d, eng['engine_sha256'], settings={'captions': use_captions, 'caption_style': cap_style, 'branding': use_branding}
+    )
+    audio = mix(d, spec, words)
+    wav = os.path.join(d, 'mix.wav')
+    wav_tmp = os.path.join(d, f'.mix.tmp.{os.getpid()}.wav')
+    wavfile.write(wav_tmp, SR, audio)
+    os.replace(wav_tmp, wav)
+    meta_p = os.path.join(d, '.mix_cache_meta.json')
+    run_manifest.write_atomic_json(meta_p, {
+        'audio_key': a_key,
+        'mix_wav_sha256': run_manifest.sha256_file(wav),
+        'mix_lufs': round(lufs(audio), 2),
+        'mix_tp_dbtp': round(true_peak(audio), 2),
+        'wall_s': round(time.time() - t0, 3),
+    })
+    print(f'[post --mix-only] wrote {wav} (key={a_key[:12]}) in {time.time() - t0:.2f}s', flush=True)
+    return wav
+
+
 def post(d):
     d = os.path.abspath(d); t_start = time.time(); name = os.path.basename(d.rstrip('\\/'))
     with open(os.path.join(d, 'timed.json'), encoding='utf8') as fh:
@@ -987,16 +1066,48 @@ def post(d):
         if W is None:
             W, H = info
 
+    eng = engine_info.collect_engine_info(invoked_file=__file__)
+    a_key, a_inputs = run_manifest.compute_audio_key(
+        d, eng['engine_sha256'], settings={'captions': use_captions, 'caption_style': cap_style, 'branding': use_branding}
+    )
+
+    # Check if valid pre-mixed audio from async `--mix-only` already exists for EXACT `a_key`!
+    wav = os.path.join(d, 'mix.wav')
+    mf_wav = os.path.join(d, 'stems', 'MIX_MUSIC_FREE.wav')
+    premixed_meta = None
+    meta_p = os.path.join(d, '.mix_cache_meta.json')
+    if os.path.isfile(meta_p) and os.path.isfile(wav):
+        try:
+            pm = json.loads(Path(meta_p).read_text(encoding='utf8'))
+            if (
+                pm.get('audio_key') == a_key
+                and run_manifest.sha256_file(wav) == pm.get('mix_wav_sha256')
+                and (not spec.get('export_music_free') or os.path.isfile(mf_wav))
+            ):
+                premixed_meta = pm
+        except Exception:
+            premixed_meta = None
+
     comp_stage = os.path.join(d, f'.comp_stage_{os.getpid()}')
     shutil.rmtree(comp_stage, ignore_errors=True)
     os.makedirs(comp_stage, exist_ok=True)
     os.makedirs(os.path.join(d, 'out'), exist_ok=True)
     raw_workers = os.environ.get('BLOX_POST_WORKERS') or os.environ.get('BLOX_POST_PROCS') or str(min(2, os.cpu_count() or 2))
     workers = max(1, min(int(raw_workers), os.cpu_count() or 2))
+    passthrough = (not use_branding) and (not use_captions)
+    audio = None
     try:
-        with Pool(workers, initializer=_init, initargs=(d, comp_stage)) as pool:
-            r = pool.map_async(_work, [(i, n, W, H) for i in range(n + ntag)], chunksize=8)
-            audio = mix(d, spec, words); r.get()
+        if passthrough:
+            # Zero Pool spawn + zero disk-byte copy! Hardlink pass-through into comp_stage in ~20ms
+            _link_or_copy_passthrough(frames_dir, comp_stage, n)
+            if premixed_meta is None:
+                audio = mix(d, spec, words)
+        else:
+            with Pool(workers, initializer=_init, initargs=(d, comp_stage)) as pool:
+                r = pool.map_async(_work, [(i, n, W, H) for i in range(n + ntag)], chunksize=8)
+                if premixed_meta is None:
+                    audio = mix(d, spec, words)
+                r.get()
         comp = os.path.join(d, 'comp')
         old_comp = os.path.join(d, f'.comp_old_{os.getpid()}')
         if os.path.exists(old_comp):
@@ -1009,17 +1120,29 @@ def post(d):
         shutil.rmtree(comp_stage, ignore_errors=True)
         raise
 
-    wav = os.path.join(d, 'mix.wav')
-    wav_tmp = os.path.join(d, f'.mix.tmp.{os.getpid()}.wav')
-    wavfile.write(wav_tmp, SR, audio)
-    os.replace(wav_tmp, wav)
+    if audio is not None:
+        wav_tmp = os.path.join(d, f'.mix.tmp.{os.getpid()}.wav')
+        wavfile.write(wav_tmp, SR, audio)
+        os.replace(wav_tmp, wav)
+        mix_lufs_val = round(lufs(audio), 2)
+        mix_tp_val = round(true_peak(audio), 2)
+    else:
+        mix_lufs_val = float(premixed_meta.get('mix_lufs', -14.0))
+        mix_tp_val = float(premixed_meta.get('mix_tp_dbtp', -1.0))
+
     out = os.path.join(d, 'out', f'{name}.mp4')
-    encode(d, wav, out, use_branding=use_branding)
-    mf_wav = os.path.join(d, 'stems', 'MIX_MUSIC_FREE.wav')
+    # Encode video ONCE (when passthrough, encode directly from already-validated frames_dir — zero double Pillow decode!)
+    encode(d, wav, out, use_branding=use_branding, src_dir=(frames_dir if passthrough else None), validated_src=passthrough)
+
+    streamcopy_used = False
     if spec.get('export_music_free') and os.path.isfile(mf_wav):
         mf_out = os.path.join(d, 'out', f'{name}_music_free.mp4')
-        encode(d, mf_wav, mf_out, use_branding=use_branding)
-        print(f'wrote music-free variant {mf_out}', flush=True)
+        if os.environ.get('BLOX_DISABLE_STREAMCOPY', '0') == '1':
+            encode(d, mf_wav, mf_out, use_branding=use_branding, src_dir=(frames_dir if passthrough else None), validated_src=passthrough)
+        else:
+            _streamcopy_video_with_audio(out, mf_wav, mf_out, total_frames=n + ntag, use_branding=use_branding)
+            streamcopy_used = True
+        print(f'wrote music-free variant {mf_out} (streamcopy={streamcopy_used})', flush=True)
 
     # Export CAPTION_CUES.json & CAPTION_QA.csv when dynamic captions are enabled
     caption_qa_summary = None
@@ -1036,10 +1159,6 @@ def post(d):
         print(f'captions(rbx_dynamic_story): {len(dyn_cues)} cues, ok={caption_qa_summary["ok"]}, warnings={len(caption_qa_summary["warnings"])}', flush=True)
 
     # Save versioned audio manifest
-    eng = engine_info.collect_engine_info(invoked_file=__file__)
-    a_key, a_inputs = run_manifest.compute_audio_key(
-        d, eng['engine_sha256'], settings={'captions': use_captions, 'caption_style': cap_style, 'branding': use_branding}
-    )
     mf_out_p = os.path.join(d, 'out', f'{name}_music_free.mp4')
     plan_p = os.path.join(d, 'AUDIO_PLAN.json')
     run_manifest.write_atomic_json(
@@ -1050,20 +1169,31 @@ def post(d):
             'audio_key': a_key,
             'audio_inputs': a_inputs,
             'audio_plan_sha256': run_manifest.sha256_file(plan_p) if os.path.isfile(plan_p) else None,
-            'mix_lufs': round(lufs(audio), 2),
-            'mix_tp_dbtp': round(true_peak(audio), 2),
+            'mix_lufs': mix_lufs_val,
+            'mix_tp_dbtp': mix_tp_val,
             'encoded_frames': n + ntag,
             'branding': use_branding,
             'captions': use_captions,
             'caption_style': cap_style if use_captions else None,
+            'passthrough_zero_copy': passthrough,
+            'premixed_reused': premixed_meta is not None,
+            'music_free_streamcopy': streamcopy_used,
             'mp4_sha256': run_manifest.sha256_file(out),
             'music_free_mp4_sha256': run_manifest.sha256_file(mf_out_p) if os.path.isfile(mf_out_p) else None,
         },
     )
-    print(f'wrote {out} ({n} frames + {ntag} end card, captions={use_captions}({cap_style}), branding={use_branding}, workers={workers}) in {time.time() - t_start:.0f}s', flush=True)
+    print(
+        f'wrote {out} ({n} frames + {ntag} end card, captions={use_captions}({cap_style}), '
+        f'branding={use_branding}, passthrough={passthrough}, streamcopy={streamcopy_used}, workers={workers}) '
+        f'in {time.time() - t_start:.1f}s',
+        flush=True,
+    )
     return out
 
 
 if __name__ == '__main__':
     if len(sys.argv) < 2: sys.exit(__doc__)
-    post(sys.argv[1])
+    if '--mix-only' in sys.argv:
+        mix_only(sys.argv[1])
+    else:
+        post(sys.argv[1])

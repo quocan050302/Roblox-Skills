@@ -121,6 +121,7 @@ class Runner:
         self.music_id = getattr(args, 'music_id', None)
         self.no_music = bool(getattr(args, 'no_music', False))
         self.meme_policy_cli = getattr(args, 'meme_policy', None)
+        self.legacy_render = bool(getattr(args, 'legacy_render', False)) or _env_flag('BLOX_LEGACY_RENDER', False)
         self.runtime_root = str(runtime_paths.resolve_runtime_root(getattr(args, 'runtime_root', None)))
         self.env = os.environ.copy()
         self.env['BLOX_RUNTIME_ROOT'] = self.runtime_root
@@ -294,12 +295,23 @@ class Runner:
     def compile(self):
         if not self.blender:
             sys.exit('Blender not found: install Blender 5.x or set BLENDER env var')
-        # Run shared AUDIO_PREFLIGHT before Blender compilation when project uses modern audio/world-rule/sound-director policy
-        if self._needs_audio_preflight():
-            self.audio_preflight()
-        # Run internal WORLD_PREFLIGHT before Blender compilation when project uses opt-in R3 world engine
-        if self._needs_world_preflight():
-            self.world_preflight()
+        # HF1.ASYNC 10.1: Overlap independent AUDIO_PREFLIGHT and WORLD_PREFLIGHT safely in parallel!
+        need_a = self._needs_audio_preflight()
+        need_w = self._needs_world_preflight()
+        if need_a and need_w:
+            from concurrent.futures import ThreadPoolExecutor
+            t_pf = time.time()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fa = pool.submit(self.audio_preflight)
+                fw = pool.submit(self.world_preflight)
+                fa.result()
+                fw.result()
+            print(f'   [async preflight] AUDIO_PREFLIGHT || WORLD_PREFLIGHT completed in {time.time() - t_pf:.2f}s', flush=True)
+        else:
+            if need_a:
+                self.audio_preflight()
+            if need_w:
+                self.world_preflight()
         # Stage compile.log atomically and verify fresh scene.blend + clash.txt + clean anims
         log_tmp = self.p(f'.compile.tmp.{os.getpid()}.log')
         sh([self.blender, '-b', '--factory-startup', '--python-exit-code', '1',
@@ -336,7 +348,7 @@ class Runner:
         sheet.save(self.p('stills_sheet.jpg'), quality=92)
         print('   ->', self.p('stills_sheet.jpg'), flush=True)
 
-    def render(self):
+    def render(self, overlap_audio_mix=False):
         if self.args.clean_frames and os.path.isdir(self.p('frames')):
             shutil.rmtree(self.p('frames'))
         cmd = [sys.executable, str(BLOX / 'render_par.py'), self.d, str(self.procs)]
@@ -344,6 +356,53 @@ class Runner:
             cmd.append('--resume')
         if self.args.isolate_stale:
             cmd.append('--isolate-stale')
+        if self.legacy_render:
+            cmd.append('--legacy-render')
+
+        # HF1.ASYNC 10.1 + 10.5: Safely overlap `post.py --mix-only` alongside Blender render via BoundedDAGScheduler!
+        can_overlap = (
+            overlap_audio_mix
+            and not self.legacy_render
+            and os.path.isfile(self.p('timed.json'))
+            and (not self._needs_audio_preflight() or os.path.isfile(self.p('AUDIO_PLAN.json')))
+        )
+        if can_overlap:
+            import asyncio as _aio
+            import task_scheduler as _ts
+            ok_adm, _msg, _snap = _ts.check_resource_admission(
+                [Path(self.d)], estimated_disk_gib=0.35, require_ram_gib=4.0, strict_ram_reserve=True,
+            )
+            if ok_adm:
+                print('   [async pipeline] overlapping render_par || post --mix-only via BoundedDAGScheduler', flush=True)
+                sched = _ts.BoundedDAGScheduler(Path(self.d), max_blender=1, max_cpu_python=1)
+                sp_r = self.spec()
+                est_frames = max(1, int(math.ceil(float(sp_r.get('dur', 30.0)) * int(sp_r.get('fps', 30)))))
+                default_job_timeout = max(7200.0, min(43200.0, est_frames * 25.0))
+                render_job_timeout = float(os.environ.get('BLOX_RENDER_JOB_TIMEOUT') or os.environ.get('BLOX_WORKER_TIMEOUT') or default_job_timeout)
+                tasks = [
+                    _ts.TaskSpec(
+                        id='render_frames', cmd=cmd, resource_class='blender_gpu',
+                        env=self.env, timeout_s=render_job_timeout,
+                        estimated_ram_gib=2.8, log_path=self.p('render.log'),
+                    ),
+                    _ts.TaskSpec(
+                        id='premix_audio',
+                        cmd=[sys.executable, str(BLOX / 'post.py'), self.d, '--mix-only'],
+                        resource_class='cpu_python', env=self.env, timeout_s=600.0,
+                        estimated_ram_gib=0.6, expected_outputs=[self.p('mix.wav')],
+                        log_path=self.p('premix.log'), allow_fail=True,
+                    ),
+                ]
+                ledger = _aio.run(sched.run_dag(tasks))
+                r_task = next((x for x in ledger['tasks'] if x['id'] == 'render_frames'), None)
+                if not r_task or r_task['status'] != 'PASS':
+                    tail = open(self.p('render.log'), encoding='utf8', errors='replace').read()[-900:] if os.path.isfile(self.p('render.log')) else ''
+                    sys.exit(f"Stage render failed in async DAG ({r_task}):\n{tail}")
+                lines = open(self.p('render.log'), encoding='utf8').read().strip().splitlines()
+                if lines:
+                    print('  ', lines[-1], flush=True)
+                return
+
         sh(cmd, log=self.p('render.log'), env=self.env)
         lines = open(self.p('render.log'), encoding='utf8').read().strip().splitlines()
         if lines:
@@ -400,6 +459,7 @@ def build_parser():
     ap.add_argument('--no-branding', action='store_true', help='Force branding OFF even if BLOX_BRANDING=1')
     ap.add_argument('--clean-frames', action='store_true', help='Wipe frames/ before render (disables checkpoint/resume)')
     ap.add_argument('--isolate-stale', action='store_true', help='Quarantine mismatched stale frames instead of aborting on resume')
+    ap.add_argument('--legacy-render', action='store_true', help='Use legacy per-chunk cold-spawn Blender batch renderer instead of persistent workers')
     ap.add_argument('--procs', type=int, default=0, help='Blender render worker count (0 = BLOX_PROCS or safe auto from RAM)')
     ap.add_argument('--post-workers', type=int, default=None, help='Bounded post-compositing workers')
     ap.add_argument('--res-percent', type=int, default=None, help='Render resolution percentage (50 for fast preview)')
@@ -466,7 +526,10 @@ def main(argv=None, invoked_file=None):
         if not hasattr(runner, st):
             sys.exit(f'Unknown stage: {st}')
         print(f'== {st}', flush=True)
-        getattr(runner, st)()
+        if st == 'render' and 'post' in stages:
+            runner.render(overlap_audio_mix=True)
+        else:
+            getattr(runner, st)()
     print(f'== done in {time.time() - t0:.1f} s', flush=True)
 
 

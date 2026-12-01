@@ -448,21 +448,65 @@ def audit_world_project(
     elif strict_visual and has_actors:
         _rec('contact_trace_csv_present', 'contact', False, 'missing', 'present', str(contact_csv), 'Missing CONTACT_TRACE.csv')
 
-    # 5. Camera Trace & Camera Truth Checks (inside-mesh, fg blockage, shot intent coverage)
+    # 5. Camera Trace & Strict HF1.A1/A2/A8 Camera Truth Checks (inside-mesh, actor/env fg blockage, hair, intent, blocked shots)
     bvh_adj_count = sum(1 for row in cam_trace if row.get('bvh_adjusted'))
     if any(s.get('world_cam') for s in (spec.get('shots') or [])):
         _rec('camera_trace_present', 'camera', len(cam_trace) > 0, len(cam_trace), '>0', str(proj / 'WORLD_CAMERA_TRACE.json'))
     ct_sum = build.get('camera_truth_summary') or {}
     if ct_sum:
         _rec('camera_never_inside_mesh', 'camera', not bool(ct_sum.get('any_inside_mesh')), ct_sum.get('any_inside_mesh'), 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'))
+        _rec('camera_never_behind_subject', 'camera', not bool(ct_sum.get('any_behind_camera', False)), ct_sum.get('any_behind_camera', False), 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'))
         fg_blk = float(ct_sum.get('max_fg_blocked_frac', 0.0))
-        _rec('camera_fg_clearance', 'camera', fg_blk <= 0.45, fg_blk, '<=0.45', str(proj / 'SHOT_INTENT_COVERAGE.csv'))
-        if ct_sum.get('any_hair_occluded'):
-            _rec('camera_eyes_hair_clear', 'camera', False, 'hair_occluded', 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'), 'Own hair occluded eyes on a sampled frame', warn_only=True)
-    if strict_visual and not (proj / 'SHOT_INTENT_COVERAGE.csv').is_file():
-        _rec('shot_intent_coverage_csv', 'camera', False, 'missing', 'present', str(proj / 'SHOT_INTENT_COVERAGE.csv'), 'Missing SHOT_INTENT_COVERAGE.csv')
+        fg_thr = 0.15 if strict_visual else 0.25
+        _rec(
+            'camera_fg_clearance', 'camera', fg_blk <= fg_thr, fg_blk, f'<={fg_thr}', str(proj / 'SHOT_INTENT_COVERAGE.csv'),
+            f'Unapproved foreground blockage {fg_blk:.3f} > {fg_thr} (actor={ct_sum.get("max_fg_actor_blocked_frac")}, env={ct_sum.get("max_fg_env_blocked_frac")})' if fg_blk > fg_thr else '',
+        )
+        hair_fail = bool(ct_sum.get('any_dialogue_hair_occluded')) or (eff_mode == 'release' and bool(ct_sum.get('any_hair_occluded')))
+        if hair_fail:
+            _rec('camera_eyes_hair_clear', 'camera', False, 'hair_occluded', 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'), 'Own hair occluded eyes on a sampled dialogue/release frame')
+        elif ct_sum.get('any_hair_occluded'):
+            _rec('camera_eyes_hair_clear', 'camera', False, 'hair_occluded', 'False', str(proj / 'SHOT_INTENT_COVERAGE.csv'), 'Own hair occluded eyes on a non-dialogue frame', warn_only=True)
+        if 'all_intent_pass' in ct_sum and strict_visual:
+            _rec(
+                'camera_intent_all_pass', 'camera', bool(ct_sum.get('all_intent_pass', True)),
+                f"failed_samples={ct_sum.get('failed_samples', 0)}", 'failed_samples==0',
+                str(proj / 'CAMERA_TRUTH_FRAME_TRACE.csv'),
+                'One or more shots violated their HF1 shot-intent camera contract!' if not ct_sum.get('all_intent_pass', True) else '',
+            )
+    sr_sum = build.get('shot_repair_summary') or {}
+    blocked_list = sr_sum.get('blocked_shots') or []
+    if sr_sum and strict_visual:
+        _rec(
+            'shot_repair_zero_blocked', 'camera', len(blocked_list) == 0,
+            blocked_list, '[]', str(proj / 'SHOT_REPAIR_LOG.json'),
+            f'Unrepairable BLOCKED_SHOT(s): {blocked_list}' if blocked_list else '',
+        )
 
-    # 6. Rendered Frame Integrity & Exposure Audit (STRICT FAIL-CLOSED in draft/release!)
+    cov_csv = proj / 'SHOT_INTENT_COVERAGE.csv'
+    if strict_visual:
+        if not cov_csv.is_file():
+            _rec('shot_intent_coverage_csv', 'camera', False, 'missing', 'present', str(cov_csv), 'Missing SHOT_INTENT_COVERAGE.csv')
+        else:
+            try:
+                with open(cov_csv, encoding='utf8', newline='') as fh:
+                    cov_rows = list(csv.DictReader(fh))
+                if not cov_rows:
+                    _rec('shot_intent_coverage_csv', 'camera', False, 'empty_rows', '>=1 row', str(cov_csv), 'SHOT_INTENT_COVERAGE.csv has 0 rows')
+                else:
+                    bad_shots = [
+                        r.get('shot_idx') for r in cov_rows
+                        if str(r.get('blocked_shot', '')).lower() == 'true' or str(r.get('all_frames_pass', '')).lower() == 'false'
+                    ]
+                    _rec(
+                        'shot_intent_coverage_rows_pass', 'camera', len(bad_shots) == 0,
+                        f'rows={len(cov_rows)},bad={bad_shots}', 'bad==[]', str(cov_csv),
+                        f'Failing/blocked shots in SHOT_INTENT_COVERAGE.csv: {bad_shots}' if bad_shots else '',
+                    )
+            except Exception as exc:
+                _rec('shot_intent_coverage_csv', 'camera', False, 'corrupt', 'valid_csv', str(cov_csv), str(exc))
+
+    # 6. Rendered Frame Integrity & Exposure Audit (EXACT N frames in release mode — ZERO n_frames-2 slack!)
     shots = spec.get('shots') or []
     sample_f_list: List[int] = []
     sample_labels: List[str] = []
@@ -477,12 +521,18 @@ def audit_world_project(
     event_pixel_audit: Dict[str, Any] = {'evaluated': False, 'events': []}
 
     if eff_mode == 'release':
+        frames_dir_p = proj / 'frames'
+        actual_set = {int(p.stem) for p in frames_dir_p.glob('*.jpg') if p.stem.isdigit()} if frames_dir_p.is_dir() else set()
+        expected_set = set(range(n_frames))
+        missing_idx = sorted(expected_set - actual_set)
+        extra_idx = sorted(actual_set - expected_set)
+        exact_ok = (len(missing_idx) == 0 and len(extra_idx) == 0 and len(actual_set) == n_frames)
         _rec(
             'release_frames_complete', 'render',
-            frame_sub_counts['frames'] >= max(1, n_frames - 2),
-            f"{frame_sub_counts['frames']}/{n_frames}", f'>={max(1, n_frames - 2)}',
-            str(proj / 'frames'),
-            f'Release mode requires full rendered frame sequence ({frame_sub_counts["frames"]}/{n_frames})' if frame_sub_counts['frames'] < max(1, n_frames - 2) else '',
+            exact_ok,
+            f"{len(actual_set)}/{n_frames} (missing={len(missing_idx)},extra={len(extra_idx)})", f'exact=={n_frames}',
+            str(frames_dir_p),
+            f'Release mode requires exact {n_frames} frames 0..{n_frames - 1} (missing={missing_idx[:5]}, extra={extra_idx[:5]})' if not exact_ok else '',
         )
     elif eff_mode == 'draft':
         _rec(
@@ -614,6 +664,31 @@ def audit_world_project(
                 )
                 ev_audits.append({'id': eid, 'ok': ok_ev, 'note': note_ev, 'metrics': rec_checked['metrics']})
             event_pixel_audit = {'evaluated': True, 'method': 'fixed_camera_matched_causal_pairs', 'events': ev_audits}
+
+        # HF1.A6 Final-Frame World-Event State Persistence Gate
+        wevs = sorted(list(wspec.get('world_events') or []), key=lambda e: float(e.get('t0', e.get('t', 0.0))))
+        if wevs and build.get('final_world_state'):
+            last_ev = wevs[-1]
+            last_act = str(last_ev.get('action') or '')
+            fst = build['final_world_state']
+            if last_act in ('bloom_wave', 'snow_melt'):
+                tp = float(fst.get('thaw_progress', 0.0))
+                rs = float(fst.get('roof_snow_cover', 1.0))
+                thaw_ok = (tp >= 0.70 and rs <= 0.30)
+                _rec(
+                    'world_event_final_thaw_persists', 'continuity', thaw_ok,
+                    f'thaw={tp:.2f},roof_snow={rs:.2f}', 'thaw>=0.70 & roof_snow<=0.30',
+                    str(proj / 'WORLD_EVENT_TRACE.csv'),
+                    f'Final-frame thaw state did not persist cleanly after {last_act}!' if not thaw_ok else '',
+                )
+            elif last_act == 'frost_advance':
+                sc_s = float(fst.get('snow_cover_shift', 0.0))
+                _rec(
+                    'world_event_final_frost_persists', 'continuity', sc_s >= 0.40,
+                    f'snow_cover_shift={sc_s:.2f}', '>=0.40',
+                    str(proj / 'WORLD_EVENT_TRACE.csv'),
+                    'Final-frame frost state did not persist!' if sc_s < 0.40 else '',
+                )
 
     sheet_out = out_sheet or (proj / 'WORLD_QA_SHEET.jpg')
     sheet_path = _make_world_qa_sheet(proj, sample_f_list[:12], sample_labels[:12], sheet_out)

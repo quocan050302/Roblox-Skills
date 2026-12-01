@@ -1,8 +1,9 @@
-"""World-Scale Cinematography, Kinematic Clamping & BVH/Parity-Safe Camera Solver (R3.A8 / R3.R1.A6).
+"""World-Scale Cinematography, Kinematic Clamping & Multi-Ray BVH/Parity-Safe Camera Solver (R3.A8 / R3.R1 / HF1.A2).
 
 Reuses vendored MIT/CC0 `alexderbin/sketch3d-blender` pure-NumPy camera math
 (`kit/vendor/camera_rig/frame.py`, `rig.py`, CC0 `data/shake.json`), plus R3.R1.A6
-velocity/acceleration clamping and `+Z` parity inside-mesh avoidance (`camera_truth.py`).
+velocity/acceleration clamping, `+Z` parity inside-mesh avoidance (`camera_truth.py`),
+and HF1.A2 multi-ray frustum clearance (preventing roofs/eaves cutting across the near plane).
 """
 from __future__ import annotations
 
@@ -69,7 +70,7 @@ def plan_world_shot_trajectory(
     wc = dict(shot.get('world_cam') or {})
     mode = str(wc.get('mode') or 'aerial_establish')
     rig_kind = str(wc.get('rig') or ('drone' if mode in ('aerial_establish', 'fly_through') else ('crane' if mode == 'crane_descend' else 'virtual')))
-    lens = float(wc.get('lens', 28.0 if mode in ('aerial_establish', 'fly_through', 'crane_descend') else (34.0 if mode in ('bridge_track', 'reverse_angle', 'street_dolly', 'interior_walk') else 46.0)))
+    lens = float(wc.get('lens', 28.0 if mode in ('aerial_establish', 'fly_through', 'crane_descend') else (34.0 if mode in ('bridge_track', 'reverse_angle', 'street_dolly', 'interior_walk') else 44.0)))
     handheld_style = wc.get('handheld')
     handheld_amp = float(wc.get('handheld_amp', 0.35))
     min_clearance = float(wc.get('min_clearance', 2.0))
@@ -138,10 +139,9 @@ def plan_world_shot_trajectory(
                     break
             if subj_yaw_deg is None:
                 subj_yaw_deg = 0.0
-            # In Roblox `chars.py`, yaw=0 faces `-Y`: forward = (sin(yaw), -cos(yaw))
             side_deg = float(wc.get('yaw', 26.0)) + 5.0 * u
             cam_ang = math.radians(float(subj_yaw_deg) + side_deg)
-            dist_c = float(wc.get('dist', 5.2 if mode == 'world_cu' else 6.8))
+            dist_c = float(wc.get('dist', 5.6 if mode == 'world_cu' else 7.0))
             pitch_dz = float(wc.get('pitch_dz', 0.45))
             e = np.array([
                 subj_pt[0] + math.sin(cam_ang) * dist_c,
@@ -169,7 +169,6 @@ def plan_world_shot_trajectory(
         except Exception as exc:
             notes.append(f'handheld_skipped: {exc}')
 
-    # R3.R1.A6: Smooth kinematic velocity & acceleration clamp inside the shot
     P, kin_stats = clamp_camera_kinematics(
         P,
         fps=float(fps),
@@ -177,7 +176,6 @@ def plan_world_shot_trajectory(
         max_accel=float(wc.get('max_accel', 110.0)),
     )
 
-    # Strict terrain/walkable minimum clearance clamp (for underwater canopy, do NOT clamp above ceiling water_z!)
     wcfg = field.spec.get('water') or {}
     layout = str(field.spec.get('layout', 'two_biome_valley'))
     w_mode = str(wcfg.get('mode') or ('underwater_canopy' if layout == 'underwater_habitat' else 'river'))
@@ -203,13 +201,41 @@ def plan_world_shot_trajectory(
     }
 
 
+def _bvh_frustum_clear(eye_v: Any, tgt_v: Any, bvh: Any, near_guard: float = 1.85) -> Tuple[bool, Optional[Any]]:
+    """Test center sightline AND 4 near-frustum corner rays against static BVH so roofs/walls cannot slice the frame."""
+    from mathutils import Vector
+
+    dv = tgt_v - eye_v
+    dist = dv.length
+    if dist < 0.8:
+        return True, None
+    fwd = dv.normalized()
+    up_ref = Vector((0.0, 0.0, 1.0)) if abs(fwd.z) < 0.95 else Vector((1.0, 0.0, 0.0))
+    right = fwd.cross(up_ref).normalized()
+    up = right.cross(fwd).normalized()
+
+    # 1. Center sightline from target -> eye
+    hit, loc, _nrm, _idx = bvh.ray_cast(tgt_v, -fwd, max(0.1, dist - 0.45))
+    if hit is not None and (loc - tgt_v).length < dist - 0.55:
+        return False, loc
+
+    # 2. 4 near-frustum corner rays from eye forward (catches chalet roofs/eaves right below/above lens!)
+    check_d = min(near_guard, dist * 0.72)
+    for sx, sy in ((-0.32, -0.45), (0.32, -0.45), (-0.32, 0.40), (0.32, 0.40)):
+        rdir = (fwd + right * sx + up * sy).normalized()
+        h2, l2, _, _ = bvh.ray_cast(eye_v, rdir, check_d)
+        if h2 is not None and (l2 - eye_v).length < check_d:
+            return False, l2
+    return True, None
+
+
 def enforce_bvh_camera_clearance(
     eye: Tuple[float, float, float],
     target: Tuple[float, float, float],
     bvh: Any,
     min_margin: float = 0.85,
 ) -> Tuple[Tuple[float, float, float], bool]:
-    """Check camera eye against inside-mesh parity (+Z) AND eye->target BVH ray obstruction."""
+    """Check camera eye against inside-mesh parity (+Z) AND multi-ray frustum BVH obstruction."""
     if bvh is None:
         return eye, False
     from mathutils import Vector
@@ -218,7 +244,6 @@ def enforce_bvh_camera_clearance(
     t = Vector(target)
     adjusted = False
 
-    # 1. R3.R1.A6: If camera eye is inside a closed solid mesh (+Z parity odd), lift/step out cleanly
     if point_inside_mesh_parity((e.x, e.y, e.z), bvh):
         for dz in (2.5, 5.0, 9.0, 14.0):
             cand = Vector((e.x, e.y, e.z + dz))
@@ -227,18 +252,15 @@ def enforce_bvh_camera_clearance(
                 adjusted = True
                 break
 
-    dv = t - e
-    dist = dv.length
-    if dist < 1.0:
-        return (e.x, e.y, e.z), adjusted
-    hit, loc, _norm, _idx = bvh.ray_cast(t, (-dv).normalized(), max(0.1, dist - 0.5))
-    if hit is not None and (loc - t).length < dist - 0.6:
-        for dz in (2.0, 4.5, 8.0):
+    clear, loc = _bvh_frustum_clear(e, t, bvh)
+    if not clear:
+        dv = t - e
+        for dz in (1.8, 3.8, 6.5, 10.0):
             cand = Vector((e.x, e.y, e.z + dz))
-            d2 = t - cand
-            h2, l2, _, _ = bvh.ray_cast(t, (-d2).normalized(), max(0.1, d2.length - 0.5))
-            if (h2 is None or (l2 - t).length >= d2.length - 0.6) and not point_inside_mesh_parity((cand.x, cand.y, cand.z), bvh):
+            c_ok, _ = _bvh_frustum_clear(cand, t, bvh)
+            if c_ok and not point_inside_mesh_parity((cand.x, cand.y, cand.z), bvh):
                 return (cand.x, cand.y, cand.z), True
-        safe = loc + dv.normalized() * min_margin
-        return (safe.x, safe.y, max(safe.z, e.z)), True
+        if loc is not None and dv.length > 1.2:
+            safe = loc + dv.normalized() * min_margin
+            return (safe.x, safe.y, max(safe.z, e.z + 0.6)), True
     return (e.x, e.y, e.z), adjusted

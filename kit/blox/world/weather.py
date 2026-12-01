@@ -1,9 +1,13 @@
-"""Deterministic Region-Scoped Weather Particles & Material/Light Driver (R3.A6 / R3.R1.A4).
+"""Deterministic Region-Scoped Weather Particles, Ambient Life & Material/Light Driver (R3.A6 / R3.R1 / HF1.A6).
 
 Builds region-bounded analytic particle pools (`snow`, `rain`, `fireflies`, `bubbles`) positioned
 strictly from absolute time `t = f / fps` — ZERO frame-order simulation drift across workers!
-Drives terrain snow/wetness/caustics, Sketch3D winter roof snow (`ctl_roof_snow`), lanterns,
-and sun/fill lighting cleanly, with optional `disable_event_ids` for matched-camera causal event QA.
+HF1.A6 Upgrades:
+  - Drives `ctl_thaw_progress` on terrain, `ctl_snowcap_thaw` on winter pine snowcaps, and
+    `ctl_roof_snow` (multiplicative melt) on winter chalet roofs so `bloom_wave` / `snow_melt`
+    genuinely melts the entire winter bank and persists cleanly through the final frame!
+  - Animates deterministic ambient marine fish orbits (`WorldFish_*`) and drifting sky clouds
+    (`WorldSkyCloud_*`) purely from absolute time `t`.
 """
 from __future__ import annotations
 
@@ -40,7 +44,7 @@ def _particle_mat(name: str, hex_col: str, emit: float = 0.8, alpha: float = 0.8
 
 
 class WorldWeatherRig:
-    """Manages deterministic region-scoped weather particles & dynamic terrain/roof/water/lantern keyframes."""
+    """Manages deterministic region-scoped weather particles, ambient life & dynamic shader/light keyframes."""
 
     def __init__(
         self,
@@ -50,6 +54,7 @@ class WorldWeatherRig:
         terrain_mat: Any = None,
         water_info: Optional[Dict[str, Any]] = None,
         lantern_light_names: Optional[List[str]] = None,
+        ambient_actors: Optional[List[Dict[str, Any]]] = None,
     ):
         import bmesh
         import bpy
@@ -59,6 +64,7 @@ class WorldWeatherRig:
         self.terrain_mat = terrain_mat
         self.water_info = water_info
         self.lantern_light_names = list(lantern_light_names or [])
+        self.ambient_actors = list(ambient_actors or [])
         self.base_light_energies: Dict[str, float] = {}
         for lnm in self.lantern_light_names:
             lo = bpy.data.objects.get(lnm)
@@ -111,6 +117,7 @@ class WorldWeatherRig:
             seeds_data = []
             for pi in range(count):
                 ob = bpy.data.objects.new(f'WeatherP_{zi}_{pi}', shared_me)
+                ob['rbx_semantic_class'] = 'weather'
                 ob.location = (0.0, 0.0, OFF_Z)
                 collection.objects.link(ob)
                 objs.append(ob)
@@ -137,7 +144,7 @@ class WorldWeatherRig:
         return self._apply_state(t=t, frame=None, disable_event_ids=disable_event_ids)
 
     def key_frame(self, f: int, t: float) -> Dict[str, Any]:
-        """Analytically key all weather particles & dynamic terrain/roof/water/lantern shader nodes at frame `f`."""
+        """Analytically key all weather particles, ambient life & dynamic shader/light nodes at frame `f`."""
         return self._apply_state(t=t, frame=f, disable_event_ids=None)
 
     def _apply_state(
@@ -153,13 +160,16 @@ class WorldWeatherRig:
         st = evaluate_world_events_at_time(self.spec, t, disable_event_ids=disable_event_ids)
         w_int = float(st['weather_intensity'])
         wind = float(st['wind_strength'])
+        thaw = float(st.get('thaw_progress', 0.0))
         layout = str(self.spec.get('layout', 'two_biome_valley'))
 
         # 1. Position region-scoped weather particles strictly from absolute `t`
         for z in self.zones:
             kind = z['kind']
             span_z = max(1.0, z['z_hi'] - z['z_lo'])
-            active_n = min(len(z['objs']), int(round(len(z['objs']) * min(1.0, z['density'] * w_int))))
+            # Snow particles melt away completely as thaw approaches 1.0!
+            eff_mult = (w_int * max(0.0, 1.0 - thaw * 1.15)) if kind == 'snow' else w_int
+            active_n = min(len(z['objs']), int(round(len(z['objs']) * min(1.0, z['density'] * eff_mult))))
             x0, x1 = z['xr']
             for idx, (ob, (bx, by, ph, ang, spd)) in enumerate(zip(z['objs'], z['seeds'])):
                 if idx >= active_n:
@@ -189,11 +199,42 @@ class WorldWeatherRig:
                 if frame is not None:
                     ob.keyframe_insert('location', frame=frame)
 
-        # 2. Terrain snow shift, wetness, & caustic strength
+        # 1b. Deterministic ambient world life (underwater swimming fish, drifting sky clouds)
+        for amb in self.ambient_actors:
+            ob = bpy.data.objects.get(str(amb.get('name') or ''))
+            if ob is None:
+                continue
+            kind = str(amb.get('kind') or '')
+            if kind == 'orbit_fish':
+                cx, cy, cz = amb['center']
+                rad = float(amb.get('radius', 16.0))
+                spd = float(amb.get('speed', 0.32))
+                ph = float(amb.get('phase', 0.0))
+                ang = ph + t * spd
+                fx = cx + math.cos(ang) * rad
+                fy = cy + math.sin(ang) * (rad * 0.72)
+                fz = cz + math.sin(t * 1.2 + ph) * 1.1
+                ob.location = (ox + fx, oy + fy, oz + fz)
+                # Tangent heading (+X nose)
+                vx = -math.sin(ang) * rad
+                vy = math.cos(ang) * (rad * 0.72)
+                ob.rotation_euler = (0.0, 0.0, math.atan2(vy, vx))
+                if frame is not None:
+                    ob.keyframe_insert('location', frame=frame)
+                    ob.keyframe_insert('rotation_euler', frame=frame)
+            elif kind == 'drift_cloud':
+                bx, by, bz = amb['base']
+                spd = float(amb.get('speed', 0.35))
+                ob.location = (ox + bx + math.sin(t * 0.12 + bz) * 3.5 + t * spd * 0.25, oy + by, oz + bz + math.cos(t * 0.25 + bx) * 0.35)
+                if frame is not None:
+                    ob.keyframe_insert('location', frame=frame)
+
+        # 2. Terrain snow shift, thaw progress, wetness, & caustic strength
         if self.terrain_mat is not None and getattr(self.terrain_mat, 'node_tree', None):
             nt = self.terrain_mat.node_tree
             for nname, val in (
                 ('ctl_snow_shift', float(st['snow_cover_shift'])),
+                ('ctl_thaw_progress', thaw),
                 ('ctl_wetness', float(st['wetness'])),
                 ('ctl_caustic_strength', float(st['caustic_strength'])),
             ):
@@ -203,7 +244,7 @@ class WorldWeatherRig:
                     if frame is not None:
                         nd.outputs[0].keyframe_insert('default_value', frame=frame)
 
-        # 2b. Architectural winter roof snow (`ctl_roof_snow`) on any modular Sketch3D roof material
+        # 2b. Architectural winter roof snow (`ctl_roof_snow`) + pine tree snowcaps (`ctl_snowcap_thaw`)
         roof_snow = float(st.get('roof_snow_cover', 0.0))
         for mat in bpy.data.materials:
             if mat.name.startswith('RBX_Arch_') and getattr(mat, 'node_tree', None):
@@ -212,6 +253,13 @@ class WorldWeatherRig:
                     nd_rs.outputs[0].default_value = roof_snow
                     if frame is not None:
                         nd_rs.outputs[0].keyframe_insert('default_value', frame=frame)
+        m_cap = bpy.data.materials.get('RBX_Veg_SnowCap')
+        if m_cap is not None and getattr(m_cap, 'node_tree', None):
+            nd_ct = m_cap.node_tree.nodes.get('ctl_snowcap_thaw')
+            if nd_ct is not None:
+                nd_ct.outputs[0].default_value = thaw
+                if frame is not None:
+                    nd_ct.outputs[0].keyframe_insert('default_value', frame=frame)
 
         # 3. Lantern glow shader + real lantern light energies
         lm = bpy.data.materials.get('RBX_WorldLanternEmit')
@@ -228,7 +276,7 @@ class WorldWeatherRig:
                 if frame is not None:
                     lo.data.keyframe_insert('energy', frame=frame)
 
-        # 3b. WorldSun & WorldFill modulation from `sky_warmth`, `caustic_strength`, & `sun_azimuth_shift`
+        # 3b. WorldSun & WorldFill modulation
         warmth = float(st.get('sky_warmth', 0.0))
         az_shift = float(st.get('sun_azimuth_shift', 0.0))
         sun_o = bpy.data.objects.get('WorldSun')
@@ -242,7 +290,6 @@ class WorldWeatherRig:
                 sun_o.data.energy = 2.4 + 2.2 * c_boost
                 sun_o.data.color = (0.42 + 0.30 * min(1.0, c_boost * 0.6), 0.90, 1.0)
             elif layout == 'urban_street_block':
-                # Early cool blue dawn -> bright golden morning sun sweep on `sunlight_shift`
                 w01 = max(0.0, min(1.0, warmth))
                 sun_o.data.energy = 1.65 + 4.8 * w01
                 sun_o.data.color = (0.68 + 0.32 * w01, 0.80 + 0.08 * w01, 1.0 - 0.50 * w01)

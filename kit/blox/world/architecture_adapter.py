@@ -169,14 +169,14 @@ def _build_role_pbr_materials(world_spec: Dict[str, Any]) -> Dict[str, Any]:
         mr.inputs['From Max'].default_value = 0.72
         mr.clamp = True
         L(sep.outputs['Z'], mr.inputs['Value'])
-        ctl_s = N('ShaderNodeValue'); ctl_s.name = 'ctl_roof_snow'; ctl_s.outputs[0].default_value = 0.0
+        ctl_s = N('ShaderNodeValue'); ctl_s.name = 'ctl_roof_snow'; ctl_s.outputs[0].default_value = 0.88
         ctl_s.location = (-140, -80)
-        add_s = N('ShaderNodeMath'); add_s.operation = 'ADD'; add_s.use_clamp = True; add_s.location = (60, 100)
-        L(mr.outputs['Result'], add_s.inputs[0]); L(ctl_s.outputs[0], add_s.inputs[1])
+        mul_s = N('ShaderNodeMath'); mul_s.operation = 'MULTIPLY'; mul_s.use_clamp = True; mul_s.location = (60, 100)
+        L(mr.outputs['Result'], mul_s.inputs[0]); L(ctl_s.outputs[0], mul_s.inputs[1])
         mix_c = N('ShaderNodeMix'); mix_c.data_type = 'RGBA'; mix_c.location = (240, 140)
         mix_c.inputs['A'].default_value = hex_rgba('#344257')
         mix_c.inputs['B'].default_value = hex_rgba('#f3f8ff')
-        L(add_s.outputs[0], mix_c.inputs['Factor'])
+        L(mul_s.outputs[0], mix_c.inputs['Factor'])
         L(mix_c.outputs['Result'], bsdf.inputs['Base Color'])
         bsdf.inputs['Roughness'].default_value = 0.56
     mats['roof_winter'] = m_wr
@@ -461,6 +461,8 @@ def build_modular_settlement_blender(
         'paths_built': [],
         'props_built': [],
         'lantern_lights': [],
+        'ambient_actors': [],
+        'dressing_built': [],
         'doors': [],
         'total_arch_verts': 0,
         'total_arch_faces': 0,
@@ -781,6 +783,27 @@ def build_modular_settlement_blender(
         report['lantern_lights'].append(lo.name)
         report['interiors_built'].append({'id': iid, 'at': [ix, iy, round(fz, 3)], 'region_id': reg_id})
 
+    def _simple_dress_mat(name: str, hex_c: str, rough: float = 0.62, emit: float = 0.0, alpha: float = 1.0) -> Any:
+        m = bpy.data.materials.get(name)
+        if m is not None:
+            return m
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        bs = m.node_tree.nodes.get('Principled BSDF')
+        if bs:
+            bs.inputs['Base Color'].default_value = hex_rgba(hex_c)
+            bs.inputs['Roughness'].default_value = rough
+            if emit > 0.0:
+                bs.inputs['Emission Color'].default_value = hex_rgba(hex_c)
+                bs.inputs['Emission Strength'].default_value = emit
+            if alpha < 1.0:
+                bs.inputs['Alpha'].default_value = alpha
+                try:
+                    m.surface_render_method = 'BLENDED'
+                except Exception:
+                    pass
+        return m
+
     # 6. Declarative Interactive Props (crates, coral pillars, street stalls, pedestals, market counters)
     for i, pr in enumerate(world_spec.get('props') or []):
         pid = str(pr.get('id') or f'prop_{i}')
@@ -796,6 +819,37 @@ def build_modular_settlement_blender(
         elif kind == 'pedestal':
             _box(bm_p, (ox + px, oy + py, oz + pz + 1.1), (1.4, 1.4, 2.2))
             _link_bm(bm_p, f'Prop_{pid}', mats['pier_stone'], 'prop', reg_id, bevel=0.04)
+        elif kind == 'market_stall':
+            yaw_p = math.radians(float(pr.get('yaw', 0.0)))
+            c_r, s_r = math.cos(yaw_p), math.sin(yaw_p)
+            def _sp(lx: float, ly: float, lz: float) -> Tuple[float, float, float]:
+                return (ox + px + lx * c_r - ly * s_r, oy + py + lx * s_r + ly * c_r, oz + pz + lz)
+            _box(bm_p, _sp(0.0, 0.0, 0.9), (3.8, 1.8, 1.8), rot_z=yaw_p)
+            for cx_ in (-1.75, 1.75):
+                for cy_ in (-0.75, 0.75):
+                    _box(bm_p, _sp(cx_, cy_, 2.2), (0.22, 0.22, 4.4), rot_z=yaw_p)
+            _link_bm(bm_p, f'Prop_{pid}_Frame', mats['bridge_wood'], 'prop', reg_id, bevel=0.02)
+            bm_can = bmesh.new()
+            _box(bm_can, _sp(0.0, 0.0, 4.45), (4.2, 2.4, 0.22), rot_z=yaw_p)
+            _link_bm(bm_can, f'Prop_{pid}_Canopy', mats['stripes'], 'prop', reg_id, bevel=0.02)
+            # Colorful market goods on counter
+            m_goods_r = _simple_dress_mat('RBX_Dress_FruitRed', '#d93d3d')
+            m_goods_g = _simple_dress_mat('RBX_Dress_BreadGold', '#e6a83c')
+            bm_g1, bm_g2 = bmesh.new(), bmesh.new()
+            for gx in (-1.1, -0.45):
+                _box(bm_g1, _sp(gx, -0.1, 2.02), (0.55, 0.55, 0.44), rot_z=yaw_p)
+            for gx in (0.45, 1.1):
+                _box(bm_g2, _sp(gx, -0.1, 2.02), (0.55, 0.55, 0.40), rot_z=yaw_p)
+            _link_bm(bm_g1, f'Prop_{pid}_GoodsA', m_goods_r, 'prop', reg_id, bevel=0.05)
+            _link_bm(bm_g2, f'Prop_{pid}_GoodsB', m_goods_g, 'prop', reg_id, bevel=0.05)
+        elif kind == 'warning_sign':
+            yaw_p = math.radians(float(pr.get('yaw', 0.0)))
+            _box(bm_p, (ox + px, oy + py, oz + pz + 1.5), (0.24, 0.24, 3.0), rot_z=yaw_p)
+            _link_bm(bm_p, f'Prop_{pid}_Post', mats['bridge_rail'], 'prop', reg_id, bevel=0.02)
+            m_warn = _simple_dress_mat('RBX_Dress_WarnSign', '#e8b931', rough=0.42)
+            bm_b = bmesh.new()
+            _box(bm_b, (ox + px, oy + py, oz + pz + 2.65), (1.85, 0.16, 1.05), rot_z=yaw_p)
+            _link_bm(bm_b, f'Prop_{pid}_Board', m_warn, 'prop', reg_id, bevel=0.03)
         else:
             # Market crate / barrel / wooden supply box
             _box(bm_p, (ox + px, oy + py, oz + pz + 0.75), (1.5, 1.5, 1.5))
@@ -807,6 +861,166 @@ def build_modular_settlement_blender(
                 'at': [ox + px, oy + py, oz + pz + 1.5],
                 'kind': kind,
             })
+
+    # 6b. HF1.A3 / A4 Living World Semantic Dressing (keeps paths, actors & cameras clear while enriching every theme!)
+    if world_spec.get('living_world_dressing', True):
+        if layout == 'underwater_habitat':
+            # Classroom chalkboard + student desks inside dry glass dome + 10 orbiting tropical fish outside!
+            m_board = _simple_dress_mat('RBX_Dress_Chalkboard', '#17423c', rough=0.72)
+            m_chalk = _simple_dress_mat('RBX_Dress_ChalkGlow', '#e8f7f2', rough=0.45, emit=0.35)
+            for inter in (world_spec.get('interiors') or []):
+                ix, iy = float(inter['at'][0]), float(inter['at'][1])
+                sx_i, sy_i, sz_i = [float(v) for v in inter.get('size', [12.0, 10.0, 8.0])]
+                fz = float(inter.get('floor_z', field.sample_z(ix, iy) + 0.16))
+                reg_id = _region_id_at(world_spec, ix, iy)
+                bm_cb = bmesh.new()
+                _box(bm_cb, (ox + ix, oy + iy + sy_i * 0.42, oz + fz + 3.2), (sx_i * 0.56, 0.22, 2.5))
+                _link_bm(bm_cb, f'SchoolChalkboard_{inter.get("id", "0")}', m_board, 'dressing', reg_id, bevel=0.03)
+                bm_ct = bmesh.new()
+                _box(bm_ct, (ox + ix, oy + iy + sy_i * 0.40, oz + fz + 1.9), (sx_i * 0.58, 0.35, 0.18))
+                _box(bm_ct, (ox + ix - 1.2, oy + iy + sy_i * 0.39, oz + fz + 3.4), (2.2, 0.08, 0.14))
+                _box(bm_ct, (ox + ix + 0.6, oy + iy + sy_i * 0.39, oz + fz + 2.8), (1.8, 0.08, 0.14))
+                _link_bm(bm_ct, f'SchoolChalkNotes_{inter.get("id", "0")}', m_chalk, 'dressing', reg_id, bevel=0.01)
+                # Student desks arranged neatly on left & right sides (leaving center corridor 100% open!)
+                bm_dsk = bmesh.new()
+                for row_y in (-1.6, 1.4):
+                    for col_x in (-sx_i * 0.32, sx_i * 0.32):
+                        _box(bm_dsk, (ox + ix + col_x, oy + iy + row_y, oz + fz + 1.15), (1.8, 1.1, 0.16))
+                        _box(bm_dsk, (ox + ix + col_x, oy + iy + row_y - 0.85, oz + fz + 0.72), (1.1, 0.9, 0.16))
+                        _box(bm_dsk, (ox + ix + col_x, oy + iy + row_y - 1.25, oz + fz + 1.25), (1.1, 0.16, 1.1))
+                _link_bm(bm_dsk, f'SchoolDesks_{inter.get("id", "0")}', mats['bridge_wood'], 'dressing', reg_id, bevel=0.02)
+                report['dressing_built'].append('underwater_classroom_furniture')
+
+            # Orbiting blocky tropical fish outside the reef dome (animated analytically by WorldWeatherRig!)
+            fish_colors = ['#ff7a33', '#ffd43b', '#3be8ff', '#ff5ea8', '#52f29c']
+            for fi in range(10):
+                m_f = _simple_dress_mat(f'RBX_Dress_Fish_{fi % len(fish_colors)}', fish_colors[fi % len(fish_colors)], rough=0.32, emit=0.28)
+                bm_f = bmesh.new()
+                _box(bm_f, (0.0, 0.0, 0.0), (1.35, 0.42, 0.68))      # body
+                _box(bm_f, (-0.85, 0.0, 0.0), (0.55, 0.16, 0.78))    # tail fin
+                _box(bm_f, (0.10, 0.0, 0.46), (0.52, 0.12, 0.32))    # dorsal fin
+                ob_f = _link_bm(bm_f, f'WorldFish_{fi}', m_f, 'dressing', 'coral_reef', bevel=0.04)
+                rad = 15.5 + (fi % 4) * 3.8
+                cz_f = 5.0 + (fi % 5) * 2.4
+                report['ambient_actors'].append({
+                    'name': ob_f.name, 'kind': 'orbit_fish',
+                    'center': [0.0, 8.0, cz_f], 'radius': rad,
+                    'speed': 0.24 + (fi % 3) * 0.08, 'phase': fi * (2.0 * math.pi / 10.0),
+                })
+            report['dressing_built'].append('underwater_orbit_fish_school')
+
+        elif layout == 'urban_street_block':
+            # Auto-populate colorful market stalls, produce crates, and overhead festive lantern banner lines!
+            m_red = _simple_dress_mat('RBX_Dress_FruitRed', '#d93d3d')
+            m_gold = _simple_dress_mat('RBX_Dress_BreadGold', '#e6a83c')
+            m_grn = _simple_dress_mat('RBX_Dress_MelonGreen', '#4ca64c')
+            m_ban = _simple_dress_mat('RBX_Dress_BannerBlue', '#2f6fc9', rough=0.55)
+            stall_spots = [(-12.0, -5.2, 0.0), (2.0, -5.2, 0.0), (14.0, -5.2, 0.0), (-8.0, 18.2, 180.0), (10.0, 18.2, 180.0)]
+            for si_s, (sx_p, sy_p, syaw) in enumerate(stall_spots):
+                sz_p = field.sample_z(sx_p, sy_p)
+                reg_id = _region_id_at(world_spec, sx_p, sy_p)
+                yr = math.radians(syaw)
+                cr, sr = math.cos(yr), math.sin(yr)
+                def _mp(lx: float, ly: float, lz: float) -> Tuple[float, float, float]:
+                    return (ox + sx_p + lx * cr - ly * sr, oy + sy_p + lx * sr + ly * cr, oz + sz_p + lz)
+                bm_st = bmesh.new()
+                _box(bm_st, _mp(0.0, 0.0, 0.85), (3.8, 1.6, 1.7), rot_z=yr)
+                for cx_ in (-1.75, 1.75):
+                    for cy_ in (-0.65, 0.65):
+                        _box(bm_st, _mp(cx_, cy_, 2.1), (0.20, 0.20, 4.2), rot_z=yr)
+                _link_bm(bm_st, f'MarketStall_{si_s}', mats['bridge_wood'], 'dressing', reg_id, bevel=0.02)
+                bm_cn = bmesh.new()
+                _box(bm_cn, _mp(0.0, 0.0, 4.25), (4.2, 2.2, 0.20), rot_z=yr)
+                _link_bm(bm_cn, f'MarketCanopy_{si_s}', mats['stripes'] if si_s % 2 == 0 else m_ban, 'dressing', reg_id, bevel=0.02)
+                for gi, (gx, mat_g) in enumerate(((-1.1, m_red), (0.0, m_gold), (1.1, m_grn))):
+                    bm_g = bmesh.new()
+                    _box(bm_g, _mp(gx, -0.1, 1.92), (0.72, 0.64, 0.44), rot_z=yr)
+                    _link_bm(bm_g, f'MarketGoods_{si_s}_{gi}', mat_g, 'dressing', reg_id, bevel=0.06)
+            # Overhead street string banners + glowing bulbs spanning across street high above heads (Z=8.5)
+            bm_str = bmesh.new()
+            for bx_s in (-10.0, 0.0, 10.0):
+                _box(bm_str, (ox + bx_s, oy + 6.5, oz + 8.6), (0.14, 18.0, 0.14))
+                for fy_ in (-1.0, 3.0, 6.5, 10.0, 14.0):
+                    _box(bm_str, (ox + bx_s, oy + fy_, oz + 8.15), (0.55, 0.75, 0.65))
+            _link_bm(bm_str, 'MarketOverheadBanners', mats['glass'], 'dressing', 'shared', bevel=0.02)
+            report['dressing_built'].append('market_stalls_produce_and_banners')
+
+        elif layout == 'floating_islands':
+            # Layered drifting cloud decks below/around sky islands + shimmering cyan waterfall ribbon!
+            m_cld = _simple_dress_mat('RBX_Dress_SkyCloud', '#f7fbff', rough=0.88, emit=0.18)
+            m_wf = _simple_dress_mat('RBX_Dress_Waterfall', '#62e0ff', rough=0.14, emit=0.65, alpha=0.78)
+            cloud_specs = [
+                (-28.0, 14.0, -4.5, 16.0, 9.0, 3.2), (24.0, 18.0, -3.5, 18.0, 10.0, 3.4),
+                (-6.0, 30.0, -5.5, 22.0, 11.0, 3.8), (2.0, -18.0, -6.5, 15.0, 8.0, 2.8),
+                (-32.0, -6.0, 16.0, 12.0, 7.0, 2.6), (30.0, 8.0, 18.0, 14.0, 8.0, 2.8),
+            ]
+            for ci_c, (cx, cy, cz, sx_c, sy_c, sz_c) in enumerate(cloud_specs):
+                bm_c = bmesh.new()
+                _box(bm_c, (0.0, 0.0, 0.0), (sx_c, sy_c, sz_c))
+                _box(bm_c, (-sx_c * 0.28, sy_c * 0.12, sz_c * 0.42), (sx_c * 0.58, sy_c * 0.72, sz_c * 0.75))
+                _box(bm_c, (sx_c * 0.26, -sy_c * 0.10, sz_c * 0.35), (sx_c * 0.52, sy_c * 0.68, sz_c * 0.70))
+                ob_c = _link_bm(bm_c, f'WorldSkyCloud_{ci_c}', m_cld, 'dressing', 'shared', bevel=0.35)
+                ob_c.location = (ox + cx, oy + cy, oz + cz)
+                report['ambient_actors'].append({
+                    'name': ob_c.name, 'kind': 'drift_cloud', 'base': [cx, cy, cz], 'speed': 0.25 + (ci_c % 3) * 0.10,
+                })
+            # Stylized sky island waterfall cascading off emerald island rim
+            bm_wf = bmesh.new()
+            _box(bm_wf, (ox - 10.0, oy - 12.0, oz - 6.0), (3.2, 1.4, 24.0))
+            _link_bm(bm_wf, 'SkyIslandWaterfall', m_wf, 'water', 'shared', bevel=0.08)
+            report['dressing_built'].append('sky_clouds_and_waterfall')
+
+        elif layout in ('two_biome_valley', 'dense_hill_town'):
+            # Bridge warning barrier/signpost + flowerbeds & firewood beside cottages (clear of walkable bridge deck!)
+            m_warn = _simple_dress_mat('RBX_Dress_WarnSign', '#e8b931', rough=0.42)
+            m_warn_red = _simple_dress_mat('RBX_Dress_WarnRed', '#cf2f2f', rough=0.45)
+            m_flw_y = _simple_dress_mat('RBX_Dress_FlowerYellow', '#ffda47', rough=0.55)
+            m_flw_p = _simple_dress_mat('RBX_Dress_FlowerPink', '#ff6e9c', rough=0.55)
+            for bi_b, br in enumerate((world_spec.get('bridges') or [])[:1]):
+                s0 = br.get('start', [-9.0, 0.0])
+                sx_w, sy_w = float(s0[0]) - 1.6, float(s0[1]) - 3.0
+                sz_w = field.sample_z(sx_w, sy_w)
+                reg_s = _region_id_at(world_spec, sx_w, sy_w)
+                bm_sp = bmesh.new()
+                _box(bm_sp, (ox + sx_w, oy + sy_w, oz + sz_w + 1.65), (0.26, 0.26, 3.3))
+                _link_bm(bm_sp, f'BridgeSignPost_{bi_b}', mats['bridge_rail'], 'dressing', reg_s, bevel=0.02)
+                bm_sb = bmesh.new()
+                _box(bm_sb, (ox + sx_w, oy + sy_w, oz + sz_w + 2.85), (2.1, 0.18, 1.15))
+                _link_bm(bm_sb, f'BridgeSignBoard_{bi_b}', m_warn, 'dressing', reg_s, bevel=0.03)
+                bm_sr = bmesh.new()
+                _box(bm_sr, (ox + sx_w, oy + sy_w - 0.11, oz + sz_w + 2.85), (1.75, 0.05, 0.24), rot_z=0.0)
+                _link_bm(bm_sr, f'BridgeSignStripe_{bi_b}', m_warn_red, 'dressing', reg_s, bevel=0.01)
+            # Summer cottage flowerbeds & rustic timber yard fences (far outside paths)
+            bm_fy, bm_fp, bm_fn = bmesh.new(), bmesh.new(), bmesh.new()
+            first_reg_id = str((world_spec.get('regions') or [{}])[0].get('id') or 'shared')
+            for bld in (world_spec.get('buildings') or []):
+                bx_b, by_b = float(bld['at'][0]), float(bld['at'][1])
+                if field.sample_biome_winter(bx_b, by_b) < 0.45:
+                    sx_b, sy_b, _ = [float(v) for v in bld.get('size', [8.0, 7.0, 6.5])]
+                    fx_b, fy_b = bx_b, by_b - sy_b * 0.5 - 1.25
+                    fz_b = field.sample_z(fx_b, fy_b)
+                    _box(bm_fn, (ox + fx_b - 2.2, oy + fy_b, oz + fz_b + 0.35), (2.2, 0.85, 0.70))
+                    _box(bm_fy, (ox + fx_b - 2.2, oy + fy_b, oz + fz_b + 0.82), (1.9, 0.65, 0.32))
+                    _box(bm_fn, (ox + fx_b + 2.2, oy + fy_b, oz + fz_b + 0.35), (2.2, 0.85, 0.70))
+                    _box(bm_fp, (ox + fx_b + 2.2, oy + fy_b, oz + fz_b + 0.82), (1.9, 0.65, 0.32))
+            if len(bm_fn.verts):
+                _link_bm(bm_fn, 'VillageFlowerBoxes', mats['bridge_wood'], 'dressing', first_reg_id, bevel=0.02)
+                _link_bm(bm_fy, 'VillageFlowersYellow', m_flw_y, 'dressing', first_reg_id, bevel=0.05)
+                _link_bm(bm_fp, 'VillageFlowersPink', m_flw_p, 'dressing', first_reg_id, bevel=0.05)
+                report['dressing_built'].append('valley_bridge_sign_and_flowerbeds')
+            else:
+                bm_fn.free(); bm_fy.free(); bm_fp.free()
+
+        elif layout == 'eternal_night_city':
+            # Stone plaza benches flanking the lantern avenue + warm sanctum hearth glow!
+            bm_bn = bmesh.new()
+            for bx_n, by_n in ((-6.8, -6.0), (6.8, -6.0), (-6.8, 3.0), (6.8, 3.0)):
+                bz_n = field.sample_z(bx_n, by_n)
+                _box(bm_bn, (ox + bx_n, oy + by_n, oz + bz_n + 0.72), (1.1, 3.0, 0.24))
+                _box(bm_bn, (ox + bx_n, oy + by_n - 1.1, oz + bz_n + 0.36), (0.95, 0.36, 0.72))
+                _box(bm_bn, (ox + bx_n, oy + by_n + 1.1, oz + bz_n + 0.36), (0.95, 0.36, 0.72))
+            _link_bm(bm_bn, 'NightPlazaBenches', mats['pier_stone'], 'dressing', 'shared', bevel=0.03)
+            report['dressing_built'].append('night_plaza_benches')
 
     # 7. Street Lanterns (with MIT `NK Glow Glass` dynamic emission + warm point lights)
     lantern_spots = list(world_spec.get('lanterns') or [])

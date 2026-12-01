@@ -726,6 +726,7 @@ def make_char(name, spec):
 
     def add(ob, bone, role):
         ob['rbx_role'] = role
+        ob['rbx_owner'] = name
         _parent(ob, arm, bone)
         parts.append(ob)
 
@@ -747,16 +748,18 @@ def make_char(name, spec):
     M_glint = _mat('rbx_face_glint', (1, 1, 1), rough=0.35, emit=True)
     fo = _face_object(name + '_face', [M_ink, M_mouth, M_glint], face_scale=face_scale)
     fo['rbx_role'] = 'face'
+    fo['rbx_owner'] = name
     _parent(fo, arm, 'head')
     # hair
     for ob in _hair(name + '_hair', spec.get('hair', 'short'), M_hair,
                     _cmat(spec.get('cap_color', spec.get('accent_color', (0.1, 0.3, 0.85))), 'cap', rough=0.48)):
         ob['rbx_role'] = 'hair'
+        ob['rbx_owner'] = name
         _parent(ob, arm, 'head')
     # extras
     if 'glasses' in extras:
         g = _glasses(name + '_glasses', _mat('rbx_glasses', (0.05, 0.05, 0.06), rough=0.35))
-        g['rbx_role'] = 'acc'; _parent(g, arm, 'head')
+        g['rbx_role'] = 'acc'; g['rbx_owner'] = name; _parent(g, arm, 'head')
     acc = []
     accent_rgb = spec.get('accent_color', (0.96, 0.96, 0.98))
     M_acc = _cmat(accent_rgb, 'accent', rough=cloth_rough)
@@ -825,6 +828,7 @@ def make_char(name, spec):
             acc.append(_rbox(name + '_btn%.1f' % z, (0.27, -0.53, z), (0.08, 0.04, 0.08), bc, bevel=0.02))
     for ob in acc:
         ob['rbx_role'] = 'acc'
+        ob['rbx_owner'] = name
         _parent(ob, arm, 'torso')
         parts.append(ob)
 
@@ -1212,6 +1216,50 @@ def _static(anim, t):
         P.update(_arm_fk(-1, fwd=48 * e + 10, out=28 * e + 6, elbow=24 * e + 10, spread=-8 * e))
         P['torso'] = _R(6 * e, -3 * e, -12 * e)
         P['head'] = _R(6 * e + nod, 4 * e, -14 * e)
+    elif anim == 'shiver_cold':
+        # HF1.A5: Freezing shiver — hugged arms low across chest (100% clear of face!) + crisp cold tremble
+        tr = 1.45 * math.sin(2 * math.pi * 8.5 * t)
+        br = math.sin(2 * math.pi * t / 2.2)
+        P.update(_arm_fk(1, fwd=56, out=-6, elbow=68, spread=-72))
+        P.update(_arm_fk(-1, fwd=62, out=-6, elbow=74, spread=-74))
+        P['torso'] = _R(11 + 1.2 * br + 0.5 * tr, 0.7 * tr, 0.5 * tr)
+        P['head'] = _R(6 - 0.8 * br, -3 + 0.5 * tr, 2.5 * math.sin(2 * math.pi * t / 2.6))
+        root = Vector((0, 0, -0.04))
+    elif anim == 'plead_reach':
+        # HF1.A5: Emotional fearful/hopeful pleading reach with low open hands (face completely unobstructed!)
+        u = min(1.0, max(0.0, t / 0.42))
+        e = u * u * (3 - 2 * u)
+        tr = 0.75 * math.sin(2 * math.pi * 6.5 * t)
+        P.update(_arm_fk(1, fwd=42 * e + 10, out=10 * e + 4, elbow=28 * e + 12, spread=12 * e))
+        P.update(_arm_fk(-1, fwd=48 * e + 12, out=12 * e + 4, elbow=32 * e + 14, spread=14 * e))
+        P['torso'] = _R(8 * e + 0.4 * tr, 0, 0)
+        P['head'] = _R(-4 * e, 6 * e, 2.0 * math.sin(2 * math.pi * t / 3.0))
+        root = Vector((0, -0.10 * e, -0.02 * e))
+    elif anim == 'refuse_block':
+        # HF1.A5: Villager stern refusal / warning stance (crossed arms + disapproving slow headshake)
+        shk = 14.0 * math.sin(2 * math.pi * 0.75 * t)
+        P.update(_arm_fk(1, fwd=70, out=0, elbow=62, spread=-88))
+        P.update(_arm_fk(-1, fwd=78, out=0, elbow=70, spread=-88))
+        P['torso'] = _R(-3, 0, -2.5 * math.sin(2 * math.pi * 0.35 * t))
+        P['head'] = _R(2, -3, shk)
+    elif anim == 'reach_partner':
+        # HF1.A5: Brave concerned reach forward toward partner with empathetic torso lean (face clear)
+        u = min(1.0, max(0.0, t / 0.45))
+        e = u * u * (3 - 2 * u)
+        P.update(_arm_fk(-1, fwd=68 * e + 10, out=14 * e + 4, elbow=18 * e + 10, spread=6 * e))
+        P.update(_arm_fk(1, fwd=22 * e + 6, out=8 * e + 4, elbow=26 * e + 8))
+        P['torso'] = _R(9 * e, 0, -6 * e)
+        P['head'] = _R(-2 * e, -3 * e, -4 * e)
+        root = Vector((0, -0.16 * e, 0))
+    elif anim == 'relief_warm':
+        # HF1.A5: Warm thaw relief — relaxed open shoulders, gentle happy breath & upward gaze at melting snow
+        u = min(1.0, max(0.0, t / 0.55))
+        e = u * u * (3 - 2 * u)
+        br = math.sin(2 * math.pi * t / 3.0)
+        for s in (1, -1):
+            P.update(_arm_fk(s, fwd=10 * e + 4, out=16 * e + 4 + 2 * br, elbow=18 * e + 8, spread=12 * e))
+        P['torso'] = _R(-3 * e + 1.0 * br, 0, 2.5 * math.sin(2 * math.pi * t / 4.8))
+        P['head'] = _R(-10 * e - 1.5 * br, 4 * math.sin(2 * math.pi * t / 4.2), 3 * math.sin(2 * math.pi * t / 5.2))
     else:
         raise ValueError(anim)
     return P, root

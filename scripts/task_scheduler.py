@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Resource-Safe Bounded Async DAG Task Scheduler & Telemetry Recorder (R3.R1).
+"""Resource-Safe Bounded Async DAG Task Scheduler & Telemetry Recorder (R3.R1 + HF1.ASYNC).
 
 Schedules independent subprocess tasks asynchronously across separated resource classes
 (`blender_gpu`, `cpu_python`, `io_net`, `disk`) while enforcing strict host reserves:
+  - Pre-flight DAG validation (Kahn topological check: rejects cycles, duplicates, unknown deps!)
+  - Typed output validators (`output_validator`, non-empty & optional hash checks — NEVER treats `rc==0` + exists alone as PASS!)
+  - Global RAM reservation accounting preventing simultaneous heavy stages from oversubscribing RAM
   - RAM reserve: max(4.0 GiB, 25% of total physical RAM)
   - Disk reserve: max(10.0 GiB, 15% of volume capacity) on output & runtime volumes
-  - Strictly `max_blender=1` on integrated-GPU / low-headroom hosts (Intel UHD 730)
   - Native argv subprocess execution (`asyncio.create_subprocess_exec`, NEVER `shell=True`)
   - Bounded exponential retries ONLY on transient I/O/network tasks
-  - Cross-platform Windows/POSIX owned process-tree termination on timeout/cancel
+  - Cross-platform Windows/POSIX owned process-tree termination on timeout or cancellation
   - Emits `TASK_EXECUTION_LEDGER.json` and `RESOURCE_TELEMETRY.jsonl` atomically
 """
 from __future__ import annotations
 
 import asyncio
+import collections
 import ctypes
 import dataclasses
 import hashlib
@@ -98,20 +101,22 @@ def check_resource_admission(
     estimated_disk_gib: float = 0.25,
     require_ram_gib: float = 0.5,
     strict_ram_reserve: bool = False,
+    reserved_ram_gib: float = 0.0,
 ) -> Tuple[bool, str, Dict[str, Any]]:
     """Verify disk and memory safety margins BEFORE launching a heavy stage."""
     snap = probe_host_resources(volumes)
     for vol, info in snap['volumes'].items():
-        if info['free_gib'] - estimated_disk_gib < info['min_reserve_gib']:
+        if info['free_gib'] - float(estimated_disk_gib) < info['min_reserve_gib']:
             return (
                 False,
                 f'BLOCKED_RESOURCE: volume {vol} free={info["free_gib"]}GiB - est={estimated_disk_gib}GiB < reserve={info["min_reserve_gib"]}GiB',
                 snap,
             )
-    if strict_ram_reserve and snap['ram_avail_gib'] < max(require_ram_gib, 1.0):
+    eff_avail = float(snap['ram_avail_gib']) - float(reserved_ram_gib)
+    if strict_ram_reserve and eff_avail < max(float(require_ram_gib), 1.0):
         return (
             False,
-            f'BLOCKED_RESOURCE: avail RAM {snap["ram_avail_gib"]}GiB < required {max(require_ram_gib, 1.0)}GiB',
+            f'BLOCKED_RESOURCE: effective avail RAM {eff_avail:.2f}GiB (avail={snap["ram_avail_gib"]} - reserved={reserved_ram_gib:.2f}) < required {max(float(require_ram_gib), 1.0):.2f}GiB',
             snap,
         )
     return True, 'OK', snap
@@ -145,14 +150,53 @@ class TaskSpec:
     timeout_s: float = 600.0
     retries: int = 0
     estimated_disk_gib: float = 0.25
+    estimated_ram_gib: float = 0.5
+    strict_ram_check: bool = False
     expected_outputs: List[str] = dataclasses.field(default_factory=list)
+    output_validator: Optional[Callable[[], Tuple[bool, str]]] = None
+    require_fresh_outputs: bool = False
     input_hash: str = ''
     log_path: Optional[str] = None
     allow_fail: bool = False
 
 
+def validate_dag(tasks: Sequence[TaskSpec]) -> List[str]:
+    """Validate task IDs, dependencies, and acyclicity via Kahn's algorithm; raises ValueError on cycle or unknown dep."""
+    seen = set()
+    by_id: Dict[str, TaskSpec] = {}
+    for t in tasks:
+        if not t.id or t.id in seen:
+            raise ValueError(f'Duplicate or empty task id: {t.id!r}')
+        seen.add(t.id)
+        by_id[t.id] = t
+
+    indeg = {t.id: 0 for t in tasks}
+    adj: Dict[str, List[str]] = {t.id: [] for t in tasks}
+    for t in tasks:
+        for d in t.deps:
+            if d not in by_id:
+                raise ValueError(f'Task {t.id!r} references unknown dependency {d!r}')
+            adj[d].append(t.id)
+            indeg[t.id] += 1
+
+    q = collections.deque(tid for tid, deg in indeg.items() if deg == 0)
+    order: List[str] = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+
+    if len(order) != len(tasks):
+        cyc = sorted(tid for tid, deg in indeg.items() if deg > 0)
+        raise ValueError(f'DAG cycle detected involving tasks: {cyc}')
+    return order
+
+
 class BoundedDAGScheduler:
-    """Executes declared TaskSpec DAG with bounded per-class concurrency & live telemetry."""
+    """Executes declared TaskSpec DAG with cycle checking, typed output validators, global RAM reservations & live telemetry."""
 
     def __init__(
         self,
@@ -172,22 +216,42 @@ class BoundedDAGScheduler:
         }
         self.telemetry_path = self.run_dir / 'RESOURCE_TELEMETRY.jsonl'
         self.ledger_path = self.run_dir / 'TASK_EXECUTION_LEDGER.json'
+        self._reserved_ram_gib = 0.0
+        self._active_pids: Dict[str, int] = {}
 
     def _append_telemetry(self, event: str, task_id: str, extra: Optional[Dict[str, Any]] = None) -> None:
         rec = probe_host_resources([self.run_dir])
         rec['event'] = event
         rec['task_id'] = task_id
+        rec['reserved_ram_gib'] = round(self._reserved_ram_gib, 2)
         if extra:
             rec.update(extra)
         with self.telemetry_path.open('a', encoding='utf8') as fh:
             fh.write(json.dumps(rec, sort_keys=True) + '\n')
 
+    def _snapshot_outputs(self, paths: Sequence[str]) -> Dict[str, Tuple[int, str]]:
+        snaps: Dict[str, Tuple[int, str]] = {}
+        for o in paths:
+            p = Path(o)
+            if p.is_file():
+                try:
+                    data = p.read_bytes()
+                    snaps[o] = (len(data), hashlib.sha256(data).hexdigest())
+                except Exception:
+                    pass
+        return snaps
+
     async def _run_one(self, spec: TaskSpec, sem: asyncio.Semaphore) -> Dict[str, Any]:
         t_q0 = time.time()
         async with sem:
             queue_wait = round(time.time() - t_q0, 3)
-            ok_adm, msg_adm, snap = check_resource_admission(
-                [self.run_dir], estimated_disk_gib=spec.estimated_disk_gib, strict_ram_reserve=(spec.resource_class == 'blender_gpu'),
+            need_strict_ram = spec.strict_ram_check or (spec.resource_class == 'blender_gpu')
+            ok_adm, msg_adm, _snap = check_resource_admission(
+                [self.run_dir],
+                estimated_disk_gib=spec.estimated_disk_gib,
+                require_ram_gib=spec.estimated_ram_gib,
+                strict_ram_reserve=need_strict_ram,
+                reserved_ram_gib=self._reserved_ram_gib,
             )
             if not ok_adm:
                 self._append_telemetry('blocked', spec.id, {'reason': msg_adm})
@@ -196,6 +260,8 @@ class BoundedDAGScheduler:
                     'queue_wait_s': queue_wait, 'wall_s': 0.0, 'attempts': 0, 'reason': msg_adm,
                 }
 
+            self._reserved_ram_gib += float(spec.estimated_ram_gib)
+            pre_out_snaps = self._snapshot_outputs(spec.expected_outputs) if spec.require_fresh_outputs else {}
             env = dict(os.environ)
             env.setdefault('OMP_NUM_THREADS', '4')
             env.setdefault('OPENBLAS_NUM_THREADS', '4')
@@ -207,55 +273,85 @@ class BoundedDAGScheduler:
             last_rc = None
             last_err = ''
             t_start = time.time()
+            t_start_ns = time.time_ns()
             self._append_telemetry('start', spec.id, {'resource_class': spec.resource_class, 'queue_wait_s': queue_wait})
 
-            for attempt in range(1, max(1, spec.retries + 1) + 1):
-                attempts = attempt
-                log_f = None
-                try:
-                    if spec.log_path:
-                        lp = Path(spec.log_path)
-                        lp.parent.mkdir(parents=True, exist_ok=True)
-                        log_f = lp.open('wb')
-                    proc = await asyncio.create_subprocess_exec(
-                        *spec.cmd,
-                        cwd=spec.cwd,
-                        env=env,
-                        stdout=log_f if log_f is not None else asyncio.subprocess.PIPE,
-                        stderr=asyncio.subprocess.STDOUT,
-                    )
+            try:
+                for attempt in range(1, max(1, spec.retries + 1) + 1):
+                    attempts = attempt
+                    log_f = None
+                    proc = None
                     try:
-                        out_b, _ = await asyncio.wait_for(proc.communicate(), timeout=spec.timeout_s)
-                        last_rc = proc.returncode
-                        if out_b:
-                            last_err = out_b.decode('utf-8', errors='replace')[-1200:]
-                    except asyncio.TimeoutError:
-                        terminate_process_tree(proc.pid)
+                        if spec.log_path:
+                            lp = Path(spec.log_path)
+                            lp.parent.mkdir(parents=True, exist_ok=True)
+                            log_f = lp.open('wb')
+                        proc = await asyncio.create_subprocess_exec(
+                            *spec.cmd,
+                            cwd=spec.cwd,
+                            env=env,
+                            stdout=log_f if log_f is not None else asyncio.subprocess.PIPE,
+                            stderr=asyncio.subprocess.STDOUT,
+                        )
+                        self._active_pids[spec.id] = proc.pid
                         try:
-                            await asyncio.wait_for(proc.wait(), timeout=5)
-                        except Exception:
-                            pass
-                        last_rc = -9
-                        last_err = f'Timed out after {spec.timeout_s}s'
-                finally:
-                    if log_f is not None:
-                        log_f.close()
+                            out_b, _ = await asyncio.wait_for(proc.communicate(), timeout=spec.timeout_s)
+                            last_rc = proc.returncode
+                            if out_b:
+                                last_err = out_b.decode('utf-8', errors='replace')[-1200:]
+                        except asyncio.TimeoutError:
+                            terminate_process_tree(proc.pid)
+                            try:
+                                await asyncio.wait_for(proc.wait(), timeout=5)
+                            except Exception:
+                                pass
+                            last_rc = -9
+                            last_err = f'Timed out after {spec.timeout_s}s'
+                        except asyncio.CancelledError:
+                            terminate_process_tree(proc.pid)
+                            raise
+                    finally:
+                        self._active_pids.pop(spec.id, None)
+                        if log_f is not None:
+                            log_f.close()
 
-                if last_rc == 0:
-                    break
-                # Retry ONLY transient io_net tasks with exponential backoff
-                if spec.resource_class != 'io_net' or attempt > spec.retries:
-                    break
-                await asyncio.sleep(min(10.0, 1.5 * (2 ** (attempt - 1))))
+                    if last_rc == 0:
+                        break
+                    if spec.resource_class != 'io_net' or attempt > spec.retries:
+                        break
+                    await asyncio.sleep(min(10.0, 1.5 * (2 ** (attempt - 1))))
+            finally:
+                self._reserved_ram_gib = max(0.0, self._reserved_ram_gib - float(spec.estimated_ram_gib))
 
             wall = round(time.time() - t_start, 3)
-            missing_outs = [o for o in spec.expected_outputs if not Path(o).exists()]
-            if last_rc == 0 and not missing_outs:
+            validation_errs: List[str] = []
+            for o in spec.expected_outputs:
+                po = Path(o)
+                if not po.exists():
+                    validation_errs.append(f'missing_output:{o}')
+                elif po.is_file() and po.stat().st_size == 0:
+                    validation_errs.append(f'empty_output:{o}')
+                elif spec.require_fresh_outputs and po.is_file():
+                    if po.stat().st_mtime_ns < t_start_ns - 50_000_000 and o in pre_out_snaps:
+                        cur_data = po.read_bytes()
+                        if (len(cur_data), hashlib.sha256(cur_data).hexdigest()) == pre_out_snaps[o]:
+                            validation_errs.append(f'stale_unchanged_output:{o}')
+
+            if last_rc == 0 and not validation_errs and spec.output_validator is not None:
+                try:
+                    ok_v, msg_v = spec.output_validator()
+                    if not ok_v:
+                        validation_errs.append(f'validator_failed:{msg_v}')
+                except Exception as exc:
+                    validation_errs.append(f'validator_exception:{exc}')
+
+            if last_rc == 0 and not validation_errs:
                 status = 'PASS'
             else:
                 status = 'FAIL'
-                if missing_outs:
-                    last_err = f'Missing expected outputs: {missing_outs}; {last_err}'
+                if validation_errs:
+                    last_err = f'Output validation failed: {validation_errs}; {last_err}'
+
             self._append_telemetry('end', spec.id, {'status': status, 'rc': last_rc, 'wall_s': wall})
             return {
                 'id': spec.id,
@@ -273,45 +369,53 @@ class BoundedDAGScheduler:
             }
 
     async def run_dag(self, tasks: List[TaskSpec]) -> Dict[str, Any]:
-        """Run DAG honoring dependencies and per-class semaphores; fail-fast on required dep failure."""
+        """Validate DAG then run honoring dependencies, per-class semaphores, and clean cancel teardown."""
+        validate_dag(tasks)
         by_id = {t.id: t for t in tasks}
         sems = {k: asyncio.Semaphore(v) for k, v in self.caps.items()}
         results: Dict[str, Dict[str, Any]] = {}
         pending = set(by_id.keys())
         running: Dict[str, asyncio.Task] = {}
 
-        while pending or running:
-            # Schedule all ready tasks whose deps passed
-            ready = []
-            for tid in list(pending):
-                sp = by_id[tid]
-                dep_states = [results[d]['status'] for d in sp.deps if d in results]
-                if len(dep_states) == len(sp.deps):
-                    if all(st == 'PASS' or by_id[d].allow_fail for st, d in zip(dep_states, sp.deps)):
-                        ready.append(tid)
-                    else:
-                        pending.remove(tid)
-                        results[tid] = {
-                            'id': tid, 'status': 'SKIPPED_DEP_FAILED', 'deps': sp.deps,
-                            'returncode': None, 'wall_s': 0.0, 'attempts': 0,
-                        }
-            for tid in ready:
-                pending.remove(tid)
-                sp = by_id[tid]
-                sem = sems.get(sp.resource_class, sems['cpu_python'])
-                running[tid] = asyncio.create_task(self._run_one(sp, sem))
+        try:
+            while pending or running:
+                ready = []
+                for tid in list(pending):
+                    sp = by_id[tid]
+                    dep_states = [results[d]['status'] for d in sp.deps if d in results]
+                    if len(dep_states) == len(sp.deps):
+                        if all(st == 'PASS' or by_id[d].allow_fail for st, d in zip(dep_states, sp.deps)):
+                            ready.append(tid)
+                        else:
+                            pending.remove(tid)
+                            results[tid] = {
+                                'id': tid, 'status': 'SKIPPED_DEP_FAILED', 'deps': sp.deps,
+                                'returncode': None, 'wall_s': 0.0, 'attempts': 0,
+                            }
+                for tid in ready:
+                    pending.remove(tid)
+                    sp = by_id[tid]
+                    sem = sems.get(sp.resource_class, sems['cpu_python'])
+                    running[tid] = asyncio.create_task(self._run_one(sp, sem))
 
-            if not running:
-                break
-            done, _ = await asyncio.wait(running.values(), return_when=asyncio.FIRST_COMPLETED)
-            for fut in done:
-                res = fut.result()
-                tid = res['id']
-                running.pop(tid, None)
-                results[tid] = res
+                if not running:
+                    break
+                done, _ = await asyncio.wait(running.values(), return_when=asyncio.FIRST_COMPLETED)
+                for fut in done:
+                    res = fut.result()
+                    tid = res['id']
+                    running.pop(tid, None)
+                    results[tid] = res
+        except asyncio.CancelledError:
+            for pid in list(self._active_pids.values()):
+                terminate_process_tree(pid)
+            for fut in running.values():
+                fut.cancel()
+            await asyncio.gather(*running.values(), return_exceptions=True)
+            raise
 
         ledger = {
-            'schema_version': '1.0',
+            'schema_version': '1.1',
             'completed_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
             'caps': self.caps,
             'tasks': [results[t.id] for t in tasks if t.id in results],

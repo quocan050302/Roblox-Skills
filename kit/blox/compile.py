@@ -97,10 +97,12 @@ WORLD_SET_NAME = None
 WORLD_LIGHT_NAMES = set()
 _CONTACT_SOLVER = None
 _CAMERA_TRUTH = None
+_SHOT_REPAIR = None
 if SPEC.get('world'):
     from world import builder as _world_builder
     from world import contact_solver as _CONTACT_SOLVER
     from world import camera_truth as _CAMERA_TRUTH
+    from world import shot_repair as _SHOT_REPAIR
     from world import world_schema as _WORLD_SCHEMA
     WORLD_SET_NAME = str((SPEC.get('world') or {}).get('set_name') or (_used[0] if _used else ''))
     _w_orig = tuple(ORIG.get(WORLD_SET_NAME, Vector((0, 0, 0))))
@@ -736,7 +738,8 @@ def safe_pose(arm, f, anim, phase, amt=1.0, head_bias=None):
 
 
 ONE_SHOT = {'nod', 'headshake', 'flinch', 'slump', 'jump_joy', 'shock', 'surrender',
-            'head_tilt', 'what', 'facepalm', 'clap', 'reach_shoulder', 'look_up', 'hesitate'}
+            'head_tilt', 'what', 'facepalm', 'clap', 'reach_shoulder', 'look_up', 'hesitate',
+            'plead_reach', 'reach_partner', 'relief_warm'}
 cam_data.dof.use_dof = True
 try:
     sc.render.motion_blur_position = 'START'
@@ -1041,6 +1044,35 @@ for f in range(N):
         rig_pos[rig.name] = (wp.copy() if wp is not None else None, byaw)
     PASS2_EVAL.append((eval_heads, rig_pos))
 
+# ---------- Pass 2A.5 (HF1.A2: Pre-verify & auto-repair world camera trajectories on real evaluated frames!) ----------
+if WORLD_RT is not None and _SHOT_REPAIR is not None:
+    _aspect_sr = float(sc.render.resolution_x) / float(max(1, sc.render.resolution_y))
+    _enable_rep = os.environ.get('RBX_DISABLE_SHOT_REPAIR', '0') != '1'
+    _wseed = int(WORLD_RT.spec.get('seed', 42))
+    for _si_r, _sh_r in enumerate(SHOTS):
+        if _sh_r.get('set') != WORLD_SET_NAME or not _sh_r.get('world_cam'):
+            continue
+        _fa_r = max(0, min(N - 1, CUTF[_si_r]))
+        _fb_r = max(_fa_r + 1, min(N, CUTF[_si_r + 1]))
+        _shot_heads_r = [PASS2_EVAL[_ff][0] for _ff in range(_fa_r, _fb_r)]
+        _traj_r, _rec_r = _SHOT_REPAIR.verify_and_repair_world_shot(
+            sc, CAM, WORLD_RT, _si_r, _sh_r, _fa_r, _fb_r, FPS, _shot_heads_r, CAST,
+            aspect=_aspect_sr, seed=_wseed, enable_repair=_enable_rep,
+        )
+        WORLD_RT._shot_cam_cache[_si_r] = _traj_r
+        WORLD_RT.repair_records.append(_rec_r)
+        if _rec_r.get('repaired'):
+            print(
+                f'shot_repair: S{_si_r} repaired via {_rec_r["selected_strategy"]} '
+                f'(orig={_rec_r["original_fail_reasons"]} -> pass={_rec_r["final_pass"]})',
+                flush=True,
+            )
+        elif _rec_r.get('blocked_shot'):
+            print(
+                f'shot_repair: S{_si_r} BLOCKED_SHOT (reasons={_rec_r["final_fail_reasons"]})',
+                flush=True,
+            )
+
 # ---------- Pass 2B (pure keying — ZERO sc.frame_set / view_layer.update!) ----------
 _PREV_CAM_EULER = None
 _PREV_CAM_SHOT = -1
@@ -1205,6 +1237,11 @@ _sample_frames = set(
 )
 _shot_key_frames = set(_sample_frames)
 if WORLD_RT is not None:
+    for _rr in WORLD_RT.repair_records:
+        for _rf in (_rr.get('sample_frames') or []):
+            if 0 <= int(_rf) < N:
+                _sample_frames.add(int(_rf))
+                _shot_key_frames.add(int(_rf))
     # Add adjacent frame pairs (f, f+1) inside walking/acting shots for Nyquist-clean planted-foot slide audits!
     for _si_w, _sh_w in enumerate(SHOTS):
         if any(a.get('walkTo') or a.get('walk_path') or a.get('reach_anchor') for a in (_sh_w.get('actors') or [])):
@@ -1281,28 +1318,11 @@ for _sf in _sample_frames:
                 'hand_anchor_dist': _fc['hand_anchor_dist'],
             })
 
-    # R3.R1.A6 + A7: Camera visibility raycasts & semantic region projection on shot key frames
+    # R3.R1.A6 + HF1.A1: Strict Camera Truth & Semantic Region Projection on shot key frames
     if WORLD_RT is not None and _CAMERA_TRUTH is not None and _s['set'] == WORLD_SET_NAME and _sf in _shot_key_frames:
-        _subj_nm = (_s.get('world_cam') or {}).get('subject') or _s.get('subject')
-        if not _subj_nm and _s.get('actors'):
-            _subj_nm = _s['actors'][0]['who']
-        _fv_res = _CAMERA_TRUTH.evaluate_face_vis(sc, _dg_ev, CAM, CAST[_subj_nm], _subj_nm) if (_subj_nm and _subj_nm in CAST) else {}
-        _ev_res = _CAMERA_TRUTH.evaluate_eyes_vis(sc, _dg_ev, CAM, CAST[_subj_nm], _subj_nm) if (_subj_nm and _subj_nm in CAST) else {}
-        _fg_res = _CAMERA_TRUTH.evaluate_fg_void(sc, _dg_ev, CAM, cast_names=_cast_name_set)
-        _in_mesh = _CAMERA_TRUTH.point_inside_mesh_parity(tuple(CAM.matrix_world.translation), WORLD_RT.bvh)
-        _ct_row = {
-            'frame': _sf,
-            't': round(_sf / float(FPS), 4),
-            'shot_idx': _si,
-            'subject': _subj_nm or '',
-            'face_vis': _fv_res.get('face_vis'),
-            'facing_dot': _fv_res.get('facing_dot'),
-            'eyes_vis': _ev_res.get('eyes_vis'),
-            'own_hair_occluded': _ev_res.get('own_hair_occluded', False),
-            'fg_blocked_frac': _fg_res.get('fg_blocked_frac'),
-            'void_frac': _fg_res.get('void_frac'),
-            'camera_inside_mesh': _in_mesh,
-        }
+        _ct_row = _CAMERA_TRUTH.evaluate_frame_truth(
+            sc, _dg_ev, CAM, _s, _si, _sf, FPS, CAST, bvh=WORLD_RT.bvh,
+        )
         WORLD_RT.camera_truth_rows.append(_ct_row)
         _row['camera_truth'] = _ct_row
 
@@ -1350,7 +1370,13 @@ if WORLD_RT is not None and _CAMERA_TRUTH is not None:
             _cr['from_shot'] = _si_c
             _cr['to_shot'] = _si_c + 1
             WORLD_RT.cut_reports.append(_cr)
-    _CAMERA_TRUTH.export_shot_intent_coverage_csv(SHOTS, WORLD_RT.camera_truth_rows, WORLD_RT.cut_reports, os.path.join(EP, 'SHOT_INTENT_COVERAGE.csv'))
+    _CAMERA_TRUTH.export_camera_truth_frame_trace_csv(WORLD_RT.camera_truth_rows, os.path.join(EP, 'CAMERA_TRUTH_FRAME_TRACE.csv'))
+    _CAMERA_TRUTH.export_shot_intent_coverage_csv(
+        SHOTS, WORLD_RT.camera_truth_rows, WORLD_RT.cut_reports, os.path.join(EP, 'SHOT_INTENT_COVERAGE.csv'),
+        repair_log=WORLD_RT.repair_records,
+    )
+    if _SHOT_REPAIR is not None:
+        _SHOT_REPAIR.export_shot_repair_log_json(WORLD_RT.repair_records, os.path.join(EP, 'SHOT_REPAIR_LOG.json'))
 
 _m_tmp = os.path.join(EP, f'.scene_metrics.tmp.{os.getpid()}.json')
 with open(_m_tmp, 'w', encoding='utf8') as _mf:

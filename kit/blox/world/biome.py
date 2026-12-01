@@ -1,9 +1,11 @@
-"""Same-World Multi-Biome PBR Material System & Dynamic Snow/Wetness/Caustic Controls (R3.A4 / R3.R1.A4).
+"""Same-World Multi-Biome PBR Material System & Dynamic Snow/Thaw/Wetness/Caustic Controls (R3.A4 / HF1.A6).
 
 Builds ONE persistent Blender shader material per terrain mesh reading the named point attribute
 `biome_winter` (`0.0` region 0 -> `1.0` region 1) plus dynamic Value nodes (`ctl_snow_shift`,
-`ctl_wetness`, `ctl_caustic_strength`) keyframed deterministically from `world_events.py`.
-Zero separate disconnected backdrops — all climate/medium zones coexist in the exact same coordinates.
+`ctl_thaw_progress`, `ctl_wetness`, `ctl_caustic_strength`) keyframed deterministically from `world_events.py`.
+HF1.A6 Fix: `effective_winter = clamp((biome_winter + ctl_snow_shift) * (1.0 - ctl_thaw_progress))`,
+allowing `bloom_wave` / `snow_melt` to genuinely melt the entire winter bank to lush sunlit meadow
+and persist cleanly through the final frame!
 """
 from __future__ import annotations
 
@@ -83,7 +85,6 @@ BIOME_PALETTES: Dict[str, Dict[str, Any]] = {
         'roughness': 0.90,
         'accent': '#f09d51',
     },
-    # R3.R1 Universal World Biomes (underwater, urban, coastal, alpine)
     'coral_reef': {
         'ground_a': '#36a8ad',
         'ground_b': '#67c8c2',
@@ -133,7 +134,7 @@ def build_multi_biome_terrain_material(
     world_spec: Dict[str, Any],
     name: str = 'RBX_WorldMultiBiomeMat',
 ) -> Any:
-    """Create a Blender ShaderNodeTree blending Region 0 and Region 1 via `biome_winter` + dynamic event controls."""
+    """Create a Blender ShaderNodeTree blending Region 0 and Region 1 via `biome_winter` + dynamic thaw/event controls."""
     import bpy
 
     regions = world_spec.get('regions') or []
@@ -150,23 +151,23 @@ def build_multi_biome_terrain_material(
     N, L = nt.nodes.new, nt.links.new
 
     out = N('ShaderNodeOutputMaterial')
-    out.location = (960, 0)
+    out.location = (1080, 0)
     bsdf = N('ShaderNodeBsdfPrincipled')
-    bsdf.location = (680, 0)
+    bsdf.location = (800, 0)
     L(bsdf.outputs['BSDF'], out.inputs['Surface'])
 
-    # Multi-scale world-coordinate noise (coarse landscape variation + crisp micro-grain)
+    # Multi-scale world-coordinate noise
     tc = N('ShaderNodeTexCoord')
-    tc.location = (-1040, 120)
+    tc.location = (-1160, 120)
     nz = N('ShaderNodeTexNoise')
-    nz.location = (-780, 180)
+    nz.location = (-900, 180)
     nz.inputs['Scale'].default_value = 0.14 if layout != 'urban_street_block' else 0.35
     nz.inputs['Detail'].default_value = 6.0
     nz.inputs['Roughness'].default_value = 0.56
     L(tc.outputs['Object'], nz.inputs['Vector'])
 
     nz_micro = N('ShaderNodeTexNoise')
-    nz_micro.location = (-780, -40)
+    nz_micro.location = (-900, -40)
     nz_micro.inputs['Scale'].default_value = 1.65
     nz_micro.inputs['Detail'].default_value = 5.0
     nz_micro.inputs['Roughness'].default_value = 0.62
@@ -175,7 +176,7 @@ def build_multi_biome_terrain_material(
     # Region 0 color
     m0 = N('ShaderNodeMix')
     m0.data_type = 'RGBA'
-    m0.location = (-440, 260)
+    m0.location = (-560, 260)
     m0.inputs['A'].default_value = hex_rgba(pal0['ground_a'])
     m0.inputs['B'].default_value = hex_rgba(pal0['ground_b'])
     L(nz.outputs['Fac'], m0.inputs['Factor'])
@@ -183,45 +184,65 @@ def build_multi_biome_terrain_material(
     # Region 1 color
     m1 = N('ShaderNodeMix')
     m1.data_type = 'RGBA'
-    m1.location = (-440, 40)
+    m1.location = (-560, 40)
     m1.inputs['A'].default_value = hex_rgba(pal1['ground_a'])
     m1.inputs['B'].default_value = hex_rgba(pal1['ground_b'])
     L(nz.outputs['Fac'], m1.inputs['Factor'])
 
-    # Named attribute `biome_winter` + dynamic `ctl_snow_shift` (keyframed by world_events!)
+    # Named attribute `biome_winter` + `ctl_snow_shift` + `ctl_thaw_progress` (HF1.A6 full-thaw coupling!)
     attr_bw = N('ShaderNodeAttribute')
     attr_bw.attribute_name = 'biome_winter'
-    attr_bw.location = (-780, -240)
+    attr_bw.location = (-920, -240)
 
     ctl_snow = N('ShaderNodeValue')
     ctl_snow.name = 'ctl_snow_shift'
     ctl_snow.label = 'ctl_snow_shift'
     ctl_snow.outputs[0].default_value = 0.0
-    ctl_snow.location = (-780, -390)
+    ctl_snow.location = (-920, -370)
+
+    ctl_thaw = N('ShaderNodeValue')
+    ctl_thaw.name = 'ctl_thaw_progress'
+    ctl_thaw.label = 'ctl_thaw_progress'
+    ctl_thaw.outputs[0].default_value = 0.0
+    ctl_thaw.location = (-920, -490)
 
     add_sw = N('ShaderNodeMath')
     add_sw.operation = 'ADD'
     add_sw.use_clamp = True
-    add_sw.location = (-440, -240)
+    add_sw.location = (-660, -240)
     L(attr_bw.outputs['Fac'], add_sw.inputs[0])
     L(ctl_snow.outputs[0], add_sw.inputs[1])
 
-    # Blend Region 0 and Region 1 cleanly
+    inv_thaw = N('ShaderNodeMath')
+    inv_thaw.operation = 'SUBTRACT'
+    inv_thaw.use_clamp = True
+    inv_thaw.inputs[0].default_value = 1.0
+    inv_thaw.location = (-660, -420)
+    L(ctl_thaw.outputs[0], inv_thaw.inputs[1])
+
+    eff_winter = N('ShaderNodeMath')
+    eff_winter.operation = 'MULTIPLY'
+    eff_winter.use_clamp = True
+    eff_winter.location = (-420, -260)
+    L(add_sw.outputs[0], eff_winter.inputs[0])
+    L(inv_thaw.outputs[0], eff_winter.inputs[1])
+
+    # Blend Region 0 and Region 1 cleanly using `eff_winter`
     m_biomes = N('ShaderNodeMix')
     m_biomes.data_type = 'RGBA'
     m_biomes.location = (-120, 140)
-    L(add_sw.outputs[0], m_biomes.inputs['Factor'])
+    L(eff_winter.outputs[0], m_biomes.inputs['Factor'])
     L(m0.outputs['Result'], m_biomes.inputs['A'])
     L(m1.outputs['Result'], m_biomes.inputs['B'])
 
-    # Cliff / steep slope rock reveal (region-aware cliff color blend!)
+    # Cliff / steep slope rock reveal
     geom = N('ShaderNodeNewGeometry')
-    geom.location = (-780, -560)
+    geom.location = (-780, -640)
     sep_n = N('ShaderNodeSeparateXYZ')
-    sep_n.location = (-560, -560)
+    sep_n.location = (-560, -640)
     L(geom.outputs['Normal'], sep_n.inputs['Vector'])
     mr_slope = N('ShaderNodeMapRange')
-    mr_slope.location = (-320, -560)
+    mr_slope.location = (-320, -640)
     mr_slope.inputs['From Min'].default_value = 0.70
     mr_slope.inputs['From Max'].default_value = 0.89
     mr_slope.inputs['To Min'].default_value = 1.0
@@ -231,10 +252,10 @@ def build_multi_biome_terrain_material(
 
     m_cliff_col = N('ShaderNodeMix')
     m_cliff_col.data_type = 'RGBA'
-    m_cliff_col.location = (-120, -480)
+    m_cliff_col.location = (-120, -520)
     m_cliff_col.inputs['A'].default_value = hex_rgba(pal0['cliff'])
     m_cliff_col.inputs['B'].default_value = hex_rgba(pal1['cliff'])
-    L(add_sw.outputs[0], m_cliff_col.inputs['Factor'])
+    L(eff_winter.outputs[0], m_cliff_col.inputs['Factor'])
 
     m_rock = N('ShaderNodeMix')
     m_rock.data_type = 'RGBA'
@@ -243,7 +264,7 @@ def build_multi_biome_terrain_material(
     L(m_biomes.outputs['Result'], m_rock.inputs['A'])
     L(m_cliff_col.outputs['Result'], m_rock.inputs['B'])
 
-    # Dynamic underwater caustic shimmer (active when `ctl_caustic_strength > 0`)
+    # Dynamic underwater caustic shimmer
     ctl_caust = N('ShaderNodeValue')
     ctl_caust.name = 'ctl_caustic_strength'
     ctl_caust.label = 'ctl_caustic_strength'
@@ -274,23 +295,22 @@ def build_multi_biome_terrain_material(
 
     m_caust = N('ShaderNodeMix')
     m_caust.data_type = 'RGBA'
-    m_caust.location = (420, 180)
+    m_caust.location = (440, 180)
     m_caust.inputs['B'].default_value = hex_rgba('#b2f8ff')
     L(caust_mul.outputs[0], m_caust.inputs['Factor'])
     L(m_rock.outputs['Result'], m_caust.inputs['A'])
     L(m_caust.outputs['Result'], bsdf.inputs['Base Color'])
 
-    # Subtle caustic emission lift when underwater caustic pulse surges
     if 'Emission Color' in bsdf.inputs and 'Emission Strength' in bsdf.inputs:
         bsdf.inputs['Emission Color'].default_value = hex_rgba('#7cf0ff')
         caust_emit = N('ShaderNodeMath')
         caust_emit.operation = 'MULTIPLY'
-        caust_emit.location = (420, 380)
+        caust_emit.location = (440, 380)
         L(caust_mul.outputs[0], caust_emit.inputs[0])
         caust_emit.inputs[1].default_value = 0.45
         L(caust_emit.outputs[0], bsdf.inputs['Emission Strength'])
 
-    # Dynamic roughness modulated by biome + `ctl_wetness`
+    # Dynamic roughness modulated by effective biome + `ctl_wetness`
     ctl_wet = N('ShaderNodeValue')
     ctl_wet.name = 'ctl_wetness'
     ctl_wet.label = 'ctl_wetness'
@@ -304,18 +324,18 @@ def build_multi_biome_terrain_material(
     r_biome.inputs['To Min'].default_value = float(pal0['roughness'])
     r_biome.inputs['To Max'].default_value = float(pal1['roughness'])
     r_biome.clamp = True
-    L(add_sw.outputs[0], r_biome.inputs['Value'])
+    L(eff_winter.outputs[0], r_biome.inputs['Value'])
 
     wet_sub = N('ShaderNodeMath')
     wet_sub.operation = 'MULTIPLY_ADD'
     wet_sub.use_clamp = True
-    wet_sub.location = (320, -220)
+    wet_sub.location = (340, -220)
     L(ctl_wet.outputs[0], wet_sub.inputs[0])
     wet_sub.inputs[1].default_value = -0.55
     L(r_biome.outputs['Result'], wet_sub.inputs[2])
     L(wet_sub.outputs[0], bsdf.inputs['Roughness'])
 
-    # Crisp dual-scale bump for stylized terrain micro-grain
+    # Crisp dual-scale bump
     mix_b = N('ShaderNodeMath')
     mix_b.operation = 'MULTIPLY_ADD'
     mix_b.location = (120, -400)
@@ -324,7 +344,7 @@ def build_multi_biome_terrain_material(
     L(nz.outputs['Fac'], mix_b.inputs[2])
 
     bump = N('ShaderNodeBump')
-    bump.location = (360, -400)
+    bump.location = (380, -400)
     bump.inputs['Strength'].default_value = 0.16
     bump.inputs['Distance'].default_value = 0.18
     L(mix_b.outputs[0], bump.inputs['Height'])

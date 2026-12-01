@@ -28,7 +28,7 @@ from .vegetation import build_world_vegetation
 from .water import build_world_water
 from .weather import WorldWeatherRig
 from .world_camera import enforce_bvh_camera_clearance, plan_world_shot_trajectory
-from .world_events import sample_world_event_trace
+from .world_events import evaluate_world_events_at_time, export_world_event_trace_csv, sample_world_event_trace
 from .world_schema import compute_world_plan_hash, validate_world_spec
 
 
@@ -64,6 +64,7 @@ class WorldRuntime:
         self.bvh = bvh
         self.camera_trace: List[Dict[str, Any]] = []
         self.camera_truth_rows: List[Dict[str, Any]] = []
+        self.repair_records: List[Dict[str, Any]] = []
         self.cut_reports: List[Dict[str, Any]] = []
         self.region_masks_rows: List[Dict[str, Any]] = []
         self.contact_summary: Dict[str, Any] = {}
@@ -224,7 +225,7 @@ class WorldRuntime:
         if self.terrain_mat is not None and getattr(self.terrain_mat, 'node_tree', None):
             self.terrain_mat.node_tree.animation_data_clear()
         for mat in bpy.data.materials:
-            if (mat.name.startswith('RBX_Arch_') or mat.name in ('RBX_WorldLanternEmit', (self.water_info or {}).get('material_name'))) and getattr(mat, 'node_tree', None):
+            if (mat.name.startswith('RBX_Arch_') or mat.name in ('RBX_WorldLanternEmit', 'RBX_Veg_SnowCap', (self.water_info or {}).get('material_name'))) and getattr(mat, 'node_tree', None):
                 mat.node_tree.animation_data_clear()
         for lnm in list(self.weather_rig.base_light_energies.keys()) + ['WorldSun', 'WorldFill']:
             lo = bpy.data.objects.get(lnm)
@@ -317,9 +318,9 @@ class WorldRuntime:
                         'warm_delta_causal': warm_delta_causal,
                         'white_delta_causal': white_delta_causal,
                     },
-                    'state_pre': {k: st_pre[k] for k in ('snow_cover_shift', 'roof_snow_cover', 'sky_warmth', 'caustic_strength', 'weather_intensity', 'lantern_light_mult')},
-                    'state_post': {k: st_post[k] for k in ('snow_cover_shift', 'roof_snow_cover', 'sky_warmth', 'caustic_strength', 'weather_intensity', 'lantern_light_mult')},
-                    'state_disabled': {k: st_dis[k] for k in ('snow_cover_shift', 'roof_snow_cover', 'sky_warmth', 'caustic_strength', 'weather_intensity', 'lantern_light_mult')},
+                    'state_pre': {k: st_pre[k] for k in ('snow_cover_shift', 'thaw_progress', 'roof_snow_cover', 'sky_warmth', 'caustic_strength', 'weather_intensity', 'lantern_light_mult')},
+                    'state_post': {k: st_post[k] for k in ('snow_cover_shift', 'thaw_progress', 'roof_snow_cover', 'sky_warmth', 'caustic_strength', 'weather_intensity', 'lantern_light_mult')},
+                    'state_disabled': {k: st_dis[k] for k in ('snow_cover_shift', 'thaw_progress', 'roof_snow_cover', 'sky_warmth', 'caustic_strength', 'weather_intensity', 'lantern_light_mult')},
                 })
         finally:
             sc.camera = prev_cam
@@ -375,15 +376,30 @@ class WorldRuntime:
             'node_lint_issues': lint_issues,
             'node_validation': node_validation,
             'event_trace': sample_world_event_trace(self.spec, dur_s=dur_s, fps=fps),
+            'final_world_state': evaluate_world_events_at_time(self.spec, float(dur_s)),
             'camera_trace_count': len(self.camera_trace),
             'contact_summary': self.contact_summary,
             'cut_reports': self.cut_reports,
+            'shot_repair_summary': {
+                'shots_evaluated': len(self.repair_records),
+                'shots_repaired': sum(1 for r in self.repair_records if r.get('repaired')),
+                'blocked_shots': [r['shot_idx'] for r in self.repair_records if r.get('blocked_shot')],
+            },
             'camera_truth_summary': {
                 'samples': len(self.camera_truth_rows),
+                'all_intent_pass': all(bool(r.get('intent_pass', True)) for r in self.camera_truth_rows) if self.camera_truth_rows else True,
+                'failed_samples': sum(1 for r in self.camera_truth_rows if not r.get('intent_pass', True)),
                 'any_inside_mesh': any(bool(r.get('camera_inside_mesh')) for r in self.camera_truth_rows),
+                'any_behind_camera': any(bool(r.get('behind_camera')) for r in self.camera_truth_rows),
                 'any_hair_occluded': any(bool(r.get('own_hair_occluded')) for r in self.camera_truth_rows),
+                'any_dialogue_hair_occluded': any(
+                    bool(r.get('own_hair_occluded')) and (r.get('intent_group') in ('dialogue_face', 'ots_face') or r.get('speaking_subject'))
+                    for r in self.camera_truth_rows
+                ),
                 'min_face_vis': min((float(r['face_vis']) for r in self.camera_truth_rows if r.get('face_vis') is not None), default=1.0),
                 'max_fg_blocked_frac': max((float(r['fg_blocked_frac']) for r in self.camera_truth_rows if r.get('fg_blocked_frac') is not None), default=0.0),
+                'max_fg_actor_blocked_frac': max((float(r['fg_actor_blocked_frac']) for r in self.camera_truth_rows if r.get('fg_actor_blocked_frac') is not None), default=0.0),
+                'max_fg_env_blocked_frac': max((float(r['fg_env_blocked_frac']) for r in self.camera_truth_rows if r.get('fg_env_blocked_frac') is not None), default=0.0),
                 'jump_cut_warnings': sum(1 for c in self.cut_reports if c.get('jump_cut_warning')),
             },
         }
@@ -391,6 +407,7 @@ class WorldRuntime:
         rp = ep / 'WORLD_BUILD_REPORT.json'
         rp.write_text(json.dumps(report, indent=2), encoding='utf8')
         (ep / 'WORLD_CAMERA_TRACE.json').write_text(json.dumps(self.camera_trace, indent=2), encoding='utf8')
+        export_world_event_trace_csv(self.spec, dur_s=dur_s, fps=fps, out_csv=ep / 'WORLD_EVENT_TRACE.csv')
         if self.region_masks_rows:
             (ep / 'WORLD_REGION_MASKS.json').write_text(
                 json.dumps({
@@ -481,6 +498,7 @@ def build_world_in_scene(
         terrain_mat=terrain_mat,
         water_info=water_info,
         lantern_light_names=settlement_rep.get('lantern_lights'),
+        ambient_actors=settlement_rep.get('ambient_actors'),
     )
 
     # Build BVH over static world buildings (both legacy & Sketch3D modular) + terrain for camera clearance & parity checks

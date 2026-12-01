@@ -283,6 +283,48 @@ def _remap_spec_after_retime(sp, old_shots, new_shots):
             elif 't' in cue and isinstance(cue['t'], (int, float)):
                 cue['t'] = _remap_t(cue['t'])
 
+    # 3b. HF1.A7: Remap music_tracks segment anchors / timestamps cleanly after voice retiming
+    for mt in sp.get('music_tracks', []) or []:
+        if isinstance(mt, dict):
+            if mt.get('anchor'):
+                mt['t0'] = round(anim_tracks.resolve_event_time(mt['anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                remapped += 1
+            elif 't0' in mt and isinstance(mt['t0'], (int, float)) and float(mt['t0']) > 0.0:
+                mt['t0'] = _remap_t(mt['t0'])
+            if 't1' in mt and isinstance(mt['t1'], (int, float)):
+                mt['t1'] = _remap_t(mt['t1'])
+
+    # 4. HF1.A6: Remap world.world_events cleanly after voice retiming (anchors OR numeric t0/t1)!
+    wspec = sp.get('world')
+    if isinstance(wspec, dict):
+        for wev in wspec.get('world_events') or []:
+            if not isinstance(wev, dict):
+                continue
+            dur_ev = None
+            if isinstance(wev.get('t0'), (int, float)) and isinstance(wev.get('t1'), (int, float)):
+                dur_ev = max(0.5, float(wev['t1']) - float(wev['t0']))
+            elif isinstance(wev.get('dur'), (int, float)):
+                dur_ev = max(0.5, float(wev['dur']))
+            if wev.get('anchor'):
+                new_t0 = round(anim_tracks.resolve_event_time(wev['anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                wev['t0'] = new_t0
+                if wev.get('end_anchor'):
+                    new_t1 = round(anim_tracks.resolve_event_time(wev['end_anchor'], {'shots': new_shots, 'dur': sp['dur']}), 3)
+                    wev['t1'] = max(new_t0 + 0.25, new_t1)
+                else:
+                    wev['t1'] = round(min(float(sp['dur']), new_t0 + (dur_ev if dur_ev is not None else 2.0)), 3)
+                remapped += 1
+            else:
+                if 't0' in wev and isinstance(wev['t0'], (int, float)):
+                    wev['t0'] = _remap_t(wev['t0'])
+                elif 't' in wev and isinstance(wev['t'], (int, float)):
+                    wev['t'] = _remap_t(wev['t'])
+                if 't1' in wev and isinstance(wev['t1'], (int, float)):
+                    wev['t1'] = _remap_t(wev['t1'])
+                    t0_cur = float(wev.get('t0', wev.get('t', 0.0)))
+                    if float(wev['t1']) < t0_cur + 0.15:
+                        wev['t1'] = round(t0_cur + (dur_ev if dur_ev is not None else 1.5), 3)
+
     return remapped
 
 

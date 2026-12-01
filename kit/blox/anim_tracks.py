@@ -75,6 +75,13 @@ def resolve_event_time(anchor, timeline):
         for prefix, field in (('shot_end:', 't1'), ('shot_start:', 't0'), ('shot:', 't0')):
             if s.startswith(prefix):
                 rest = s[len(prefix):]
+                if '@' in rest and prefix == 'shot:':
+                    idx_s, _, frac_s = rest.partition('@')
+                    idx = int(idx_s)
+                    if not (0 <= idx < len(shots)):
+                        raise ValueError(f'Anchor {prefix}{idx} out of range (shots={len(shots)})')
+                    frac = float(frac_s)
+                    return float(shots[idx]['t0']) + frac * (float(shots[idx]['t1']) - float(shots[idx]['t0']))
                 base_str, off = _split_offset(rest)
                 idx = int(base_str)
                 if not (0 <= idx < len(shots)):
