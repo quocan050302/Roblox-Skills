@@ -1,0 +1,76 @@
+{
+  "episode_id": "KH-01",
+  "title": "Your Shadow Knows the Future",
+  "contract": "KH-01.FINAL.HF1 + KH-01.FINAL.FAST",
+  "generated_utc": "2026-12-01T14:38:18Z",
+  "branch": "feat/r1-a1-a2-unified-engine",
+  "deliverables": {
+    "final_mp4": "deliverables/kh01_your_shadow_knows_the_future/YOUR_SHADOW_KNOWS_THE_FUTURE_KH01_9x16_FINAL.mp4",
+    "final_mp4_bytes": 58719115,
+    "final_mp4_mb": 56.0,
+    "final_mp4_sha256": "5cd00e770c0ddd60bef78e3532c003526f82f526557ef7e31af5d0c54f751fd6",
+    "thumbnail": "deliverables/kh01_your_shadow_knows_the_future/KH01_thumbnail_IT_RAN_FIRST.png",
+    "music_free_variant_local_backup_only": true,
+    "music_free_mp4_sha256": "925bdb4d2f5444ea22339d966b68d0b0fe1039ebe50005c5c28d9d13879dac03",
+    "video_stream_md5_bit_exact_with_music_free": true,
+    "video_stream_md5": "MD5=60e327bf26113fadef77f4d1a74adfb6"
+  },
+  "specs": {
+    "resolution": "1080x1920",
+    "aspect": "9:16",
+    "fps": 30,
+    "frames": 2740,
+    "duration_s": 91.333,
+    "samples": 10,
+    "captions": false,
+    "branding": false,
+    "voice_profile": "docs/voice-profiles/the_ocean_pulls_back_010_style_v1",
+    "music_tracks": [
+      "NCS-MYST-50",
+      "NCS-PHONK-01",
+      "NCS-MYST-47"
+    ]
+  },
+  "targeted_repair_provenance": {
+    "repaired_shots": [
+      "S11 (frames 722..824, 103 frames)",
+      "S13 (frames 876..961, 86 frames)"
+    ],
+    "root_cause": "S11 and S13 cameras sat south of KH01_PlazaShadowWall (y=7.6); relocated unobstructed inside breakfast patio (y=8.20..8.55, S11 lens=16.5, S13 lens=15.5).",
+    "reused_frame_count": 2551,
+    "invalidated_and_rerendered_frame_count": 189,
+    "unaffected_camera_trace_diffs": 0,
+    "shadow_event_trace_invariant": true,
+    "audio_and_voice_regenerated": false,
+    "timed_json_crlf_mismatch_verified_line_endings_only": true,
+    "genuine_compile_log_and_causal_manifest_generated": true
+  },
+  "qa": {
+    "automated_qa_status": "PASS",
+    "verify_json_status": "PASS",
+    "verify_failures": [],
+    "environment_qa_mode": "release",
+    "environment_qa_technical_ok": true,
+    "environment_qa_issues": 0,
+    "environment_qa_warnings": 0,
+    "shadow_logic_unit_tests": "8/8 PASS",
+    "ffmpeg_full_decode_errors": 0,
+    "frozen_pairs": 0,
+    "integrated_lufs": -14.09,
+    "true_peak_dbtp": -2.07,
+    "av_sync_delta_s": 0.0003,
+    "human_visual_review": "PENDING_HUMAN_REVIEW",
+    "human_audio_review": "PENDING_HUMAN_REVIEW"
+  },
+  "r3_r2_benchmark_summary": {
+    "compile_and_bake_seconds": 294.243,
+    "macos_resume_487f_render_seconds": 598.12,
+    "macos_resume_487f_effective_fps": 0.814,
+    "macos_repair_189f_render_seconds": 192.324,
+    "macos_repair_189f_effective_fps": 0.9827,
+    "post_production_seconds": 134.565,
+    "release_qa_seconds": 57.365,
+    "peak_blender_aggregate_rss_mb": 2314.2,
+    "worker_config": "HF1 persistent_dynamic K=2 dynamic_chunk=16"
+  }
+}
