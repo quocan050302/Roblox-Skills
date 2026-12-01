@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "id": "the_ocean_pulls_back_010_style_v1",
+  "version": "v1",
+  "display_name": "The-Ocean-Pulls-Back_010 \u2014 Licensed Style Match (Not Exact Clone)",
+  "classification": "STYLE_MATCH_NOT_CLONE",
+  "provider": "kokoro",
+  "source_kind": "kokoro_tensor_blend",
+  "model_repo": "hexgrad/Kokoro-82M",
+  "model_revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+  "model_license": "Apache-2.0",
+  "lang_code": "a",
+  "locale": "en-US",
+  "speaker_id": "blend:am_puck+am_liam+af_sky",
+  "blend": {
+    "am_puck": 0.55,
+    "am_liam": 0.3,
+    "af_sky": 0.15
+  },
+  "post_fx": {
+    "presence_db": 1.5,
+    "warmth_db": 0.8
+  },
+  "default_speed": 1.08,
+  "target_style_descriptors": {
+    "reference_source_label": "The-Ocean-Pulls-Back_010",
+    "reference_voiced_f0_median_hz": 179.1,
+    "reference_cadence_hz": 4.58,
+    "matched_audition_f0_median_hz": 121.2,
+    "matched_audition_cadence_hz": 4.33,
+    "note": "Non-identifying prosody/cadence style match built solely from Apache-2.0 Kokoro-82M speaker tensors; NOT an exact speaker clone."
+  },
+  "created_utc": "2026-12-01T09:34:04Z",
+  "spec_hash": "0bf37a842bfcaaae"
+}

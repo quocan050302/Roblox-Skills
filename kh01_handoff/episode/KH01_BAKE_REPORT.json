@@ -1,0 +1,30 @@
+{
+  "schema_version": "kh01_bake_1.0",
+  "episode_dir": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode",
+  "n_frames": 2740,
+  "shadow_rigs": [
+    "Shadow_Leo",
+    "Shadow_Mia",
+    "Shadow_SchoolKid"
+  ],
+  "breakaway_planks": 6,
+  "rescue_rope_segments": 14,
+  "frame0_leo_pos": [
+    -20.0,
+    4.8,
+    0.999
+  ],
+  "frame0_shadow_pos": [
+    -17.6,
+    7.26,
+    1.054
+  ],
+  "frame20_shadow_pos": [
+    -15.5,
+    7.26,
+    1.054
+  ],
+  "frame0_to_20_shadow_displacement_studs": 2.1,
+  "shadow_events_logged": 10,
+  "shadow_trace_csv": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode\\SHADOW_EVENT_TRACE.csv"
+}

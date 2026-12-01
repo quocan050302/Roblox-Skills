@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "the_ocean_pulls_back_010_style_v1",
+  "version": "v1",
+  "source_reference_filename": "YTSave.to_Shorts_Media_YC7kiScw35Q_The-Ocean-Pulls-Back_010_128k.m4a",
+  "source_reference_bytes": 2198630,
+  "source_reference_sha256": "74b9c18bcb08739d398ca4e7d7c02277ca886f33e233a85a90f9607310444bf2",
+  "source_background_music_detected": true,
+  "selected_candidate": "cand_A_puck_liam_sky",
+  "audition_summary": [
+    {
+      "candidate": "cand_A_puck_liam_sky",
+      "blend": {
+        "am_puck": 0.55,
+        "am_liam": 0.3,
+        "af_sky": 0.15
+      },
+      "metrics": {
+        "duration_s": 9.922,
+        "peak": 0.92,
+        "rms_db": -19.06,
+        "f0_median_hz": 121.2,
+        "cadence_hz": 4.33
+      },
+      "style_distance": 0.2292
+    },
+    {
+      "candidate": "cand_C_michael_puck_liam",
+      "blend": {
+        "am_michael": 0.45,
+        "am_puck": 0.38,
+        "am_liam": 0.17
+      },
+      "metrics": {
+        "duration_s": 10.298,
+        "peak": 0.92,
+        "rms_db": -19.08,
+        "f0_median_hz": 117.1,
+        "cadence_hz": 4.27
+      },
+      "style_distance": 0.2487
+    },
+    {
+      "candidate": "cand_B_puck_liam",
+      "blend": {
+        "am_puck": 0.62,
+        "am_liam": 0.38
+      },
+      "metrics": {
+        "duration_s": 9.922,
+        "peak": 0.92,
+        "rms_db": -19.24,
+        "f0_median_hz": 114.8,
+        "cadence_hz": 4.33
+      },
+      "style_distance": 0.2525
+    }
+  ],
+  "portable_recipe_command": "python synthesize_profile.py --profile profile.json --text \"Your line here\" --out test.wav"
+}

@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.1",
+  "mode": "draft",
+  "project": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode",
+  "world_id": "kh01_shadow_knows_future_town",
+  "layout": "two_biome_valley",
+  "world_plan_sha256": "acfe8810605a514c2564be29712f5c982bafedfd004820c2c00c77963b2a5859",
+  "technical_ok": true,
+  "human_visual_review": "PENDING_HUMAN_REVIEW",
+  "issues": [],
+  "warnings": [],
+  "repair_recommendations": [],
+  "geometry_audit": {
+    "terrain_verts": 4096,
+    "terrain_faces": 3969,
+    "node_lint_issues": [],
+    "node_modifier_warnings": [],
+    "node_group_hashes": {
+      "RBX_WorldScatter_Scatter_SummerTrees": "63e4cfed9922d18fcbed560d5310ee79a07475c61759a079bfd2a79d481106be",
+      "RBX_WorldScatter_Scatter_WinterPines": "a9507cc272ae2392e6f5384ad81b8a88ba642491d8f5867672801460c92bedf4",
+      "RBX_WorldScatter_Scatter_SummerBlossoms": "5bb9bccfd83491fea9822804b78709a03ff9cbe605e2e95f05ffc44af765263c",
+      "RBX_WorldScatter_Scatter_SummerGrass": "27c9e75fc8291842254c0ce301f250e0e91a7067476204f6233a2a5926878fcf",
+      "RBX_WorldScatter_Scatter_SummerBushes": "02fcd6a26254db2b5bd05cf1611720c894dd0e758eb370b5a76c4932c1dbeba3"
+    },
+    "vegetation_instanced_only": true,
+    "upstream_terrain_used": true
+  },
+  "contact_audit": {
+    "samples_checked": 830,
+    "max_foot_contact_error_z": 0.1918,
+    "worst_contact": {
+      "frame": 1397,
+      "actor": "Leo",
+      "error_z": 0.1918,
+      "sole_source": "evaluated_foot_mesh"
+    },
+    "max_foot_slide_rate": 10.5586,
+    "stationary_slide_violations": 0,
+    "clash_count": 0
+  },
+  "camera_audit": {
+    "trace_samples": 108,
+    "bvh_adjusted_count": 0,
+    "camera_truth_summary": {
+      "samples": 192,
+      "all_intent_pass": true,
+      "failed_samples": 0,
+      "any_inside_mesh": false,
+      "any_behind_camera": false,
+      "any_hair_occluded": false,
+      "any_dialogue_hair_occluded": false,
+      "min_face_vis": 0.889,
+      "max_fg_blocked_frac": 0.0,
+      "max_fg_actor_blocked_frac": 0.0,
+      "max_fg_env_blocked_frac": 0.0,
+      "jump_cut_warnings": 1
+    }
+  },
+  "exposure_audit": {
+    "checked_frames": 5,
+    "black_frames": 0,
+    "blown_frames": 0,
+    "corrupt_frames": 0,
+    "flat_frames": 0
+  },
+  "semantic_region_audit": {
+    "evaluated": true,
+    "required_regions": [
+      "town_west",
+      "river_east"
+    ],
+    "present_region_ids": [
+      "town_west",
+      "river_east"
+    ],
+    "max_coverage": {
+      "town_west": 0.8302,
+      "river_east": 0.3031
+    },
+    "same_frame_multi_region": true
+  },
+  "biome_pixel_audit": {
+    "evaluated": true,
+    "frame": 234,
+    "left_stats": {
+      "mean_luma": 0.6165,
+      "std_luma": 0.2789,
+      "mean_r": 0.5163,
+      "mean_g": 0.6617,
+      "mean_b": 0.4637,
+      "warm_green_frac": 0.7569,
+      "snow_cool_frac": 0.0796,
+      "warm_glow_frac": 0.0127,
+      "dark_clip_frac": 0.0,
+      "bright_clip_frac": 0.0
+    },
+    "right_stats": {
+      "mean_luma": 0.6442,
+      "std_luma": 0.2759,
+      "mean_r": 0.5681,
+      "mean_g": 0.6843,
+      "mean_b": 0.4703,
+      "warm_green_frac": 0.7795,
+      "snow_cool_frac": 0.0099,
+      "warm_glow_frac": 0.0547,
+      "dark_clip_frac": 0.0001,
+      "bright_clip_frac": 0.0
+    },
+    "both_biomes_visible_same_frame": true,
+    "half_color_contrast": 0.0437
+  },
+  "event_pixel_audit": {
+    "evaluated": true,
+    "method": "fixed_camera_matched_causal_pairs",
+    "events": [
+      {
+        "id": "ev_warm_rescue_glow",
+        "ok": true,
+        "note": "causal_sunlight_ok(diff=0.0354,luma_d=+0.0240,warm_d=+0.0179)",
+        "metrics": {
+          "luma_pre": 0.71431,
+          "luma_post": 0.73833,
+          "luma_disabled": 0.7143,
+          "warm_pre": -0.03442,
+          "warm_post": -0.01649,
+          "warm_disabled": -0.0344,
+          "white_pre": 0.2129,
+          "white_post": 0.2114,
+          "white_disabled": 0.21293,
+          "mean_abs_diff_pre_post": 0.03545,
+          "mean_abs_diff_post_vs_disabled": 0.03543,
+          "luma_delta_causal": 0.024,
+          "warm_delta_causal": 0.0179,
+          "white_delta_causal": -0.00153
+        }
+      }
+    ]
+  },
+  "world_qa_sheet": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode\\WORLD_QA_SHEET.jpg",
+  "region_mask_sheet": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode\\REGION_MASK_SHEET.png",
+  "visual_truth_matrix_csv": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode\\VISUAL_TRUTH_MATRIX.csv"
+}

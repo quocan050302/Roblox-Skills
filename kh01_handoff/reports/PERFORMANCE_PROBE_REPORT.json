@@ -1,0 +1,161 @@
+{
+  "schema_version": "kh01_perf_probe_1.0",
+  "created_utc": "2026-12-01T10:18:27Z",
+  "resolution": [
+    1080,
+    1920
+  ],
+  "samples": 10,
+  "rep_frames": [
+    0,
+    18,
+    120,
+    234,
+    300,
+    480,
+    610,
+    685,
+    850,
+    1060,
+    1305,
+    1480,
+    1600,
+    1885,
+    2145,
+    2225,
+    2305,
+    2530
+  ],
+  "runs": [
+    {
+      "name": "legacy_k1_c9",
+      "rc": 0,
+      "mode": "legacy",
+      "k": 1,
+      "chunk": 9,
+      "order": "forward",
+      "frames": 18,
+      "wall_s": 101.641,
+      "sec_per_frame": 5.647,
+      "ram_avail_post_gb": 7.65,
+      "telemetry": {
+        "expected_frames": 18,
+        "frames_on_disk": 18,
+        "missing": 0,
+        "mode": "legacy_batch",
+        "order": "forward",
+        "pool_summary": {},
+        "wall_s": 101.43,
+        "workers": 1
+      },
+      "out_dir": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\perf_probes\\legacy_k1_c9\\probe_out",
+      "stderr_tail": ""
+    },
+    {
+      "name": "persist_k1_c9",
+      "rc": 0,
+      "mode": "persistent",
+      "k": 1,
+      "chunk": 9,
+      "order": "forward",
+      "frames": 18,
+      "wall_s": 99.485,
+      "sec_per_frame": 5.527,
+      "ram_avail_post_gb": 8.32,
+      "telemetry": {
+        "expected_frames": 18,
+        "frames_on_disk": 18,
+        "missing": 0,
+        "mode": "persistent_dynamic",
+        "order": "forward",
+        "pool_summary": {
+          "duration_s": 99.217,
+          "dyn_chunk": 9,
+          "frame_time_p50_s": 5.4099,
+          "frame_time_p95_s": 6.8688,
+          "frames_promoted": 18,
+          "frames_requested": 18,
+          "late_lease_rejects": 0,
+          "mode": "persistent_dynamic",
+          "peak_rss_mb": 0.0,
+          "startup_times_s": [
+            0.711
+          ],
+          "ts_utc": "2026-12-01T10:15:40Z",
+          "worker_restarts": 0,
+          "workers_k": 1
+        },
+        "wall_s": 99.22,
+        "workers": 1
+      },
+      "out_dir": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\perf_probes\\persist_k1_c9\\probe_out",
+      "stderr_tail": ""
+    },
+    {
+      "name": "persist_k2_c6",
+      "rc": 0,
+      "mode": "persistent",
+      "k": 2,
+      "chunk": 6,
+      "order": "forward",
+      "frames": 18,
+      "wall_s": 95.719,
+      "sec_per_frame": 5.318,
+      "ram_avail_post_gb": 8.52,
+      "telemetry": {
+        "expected_frames": 18,
+        "frames_on_disk": 18,
+        "missing": 0,
+        "mode": "persistent_dynamic",
+        "order": "forward",
+        "pool_summary": {
+          "duration_s": 95.471,
+          "dyn_chunk": 6,
+          "frame_time_p50_s": 10.3517,
+          "frame_time_p95_s": 13.1855,
+          "frames_promoted": 18,
+          "frames_requested": 18,
+          "late_lease_rejects": 0,
+          "mode": "persistent_dynamic",
+          "peak_rss_mb": 0.0,
+          "startup_times_s": [
+            0.771,
+            0.785
+          ],
+          "ts_utc": "2026-12-01T10:17:16Z",
+          "worker_restarts": 0,
+          "workers_k": 2
+        },
+        "wall_s": 95.48,
+        "workers": 2
+      },
+      "out_dir": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\perf_probes\\persist_k2_c6\\probe_out",
+      "stderr_tail": ""
+    },
+    {
+      "name": "persist_k3_c6",
+      "status": "SKIPPED_OR_BLOCKED(avail=8.52GiB)",
+      "k": 3
+    }
+  ],
+  "selected_config": {
+    "mode": "persistent_dynamic",
+    "workers_k": 2,
+    "dynamic_chunk": 16,
+    "measured_sec_per_frame": 5.318,
+    "speedup_vs_legacy_18f": 1.0619,
+    "pct_reduction_vs_legacy_18f": 5.83,
+    "projected_2740f_min_caveat": 242.9
+  },
+  "parity_legacy_vs_selected_18f": {
+    "pass": true,
+    "min_ssim": 1.0,
+    "max_mae": 0.001165
+  },
+  "parity_order_independence_6f": {
+    "pass": true,
+    "reverse_min_ssim": 0.999997,
+    "shuffled_min_ssim": 0.999998,
+    "max_mae": 0.015388
+  }
+}

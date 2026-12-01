@@ -1,0 +1,3108 @@
+{
+  "actor_scale": 1.0,
+  "anchors": {
+    "bridge_east": [
+      10.0,
+      0.0
+    ],
+    "bridge_mid": [
+      0.0,
+      0.0
+    ],
+    "bridge_west": [
+      -10.0,
+      0.0
+    ],
+    "summer_plaza": [
+      -17.0,
+      0.0
+    ],
+    "winter_plaza": [
+      17.0,
+      0.0
+    ]
+  },
+  "architecture_mode": "modular_sketch3d",
+  "biome_override": {
+    "biome": "summer_meadow",
+    "mode": "uniform",
+    "winter_side": "none"
+  },
+  "bounds": {
+    "x": [
+      -60.0,
+      60.0
+    ],
+    "y": [
+      -60.0,
+      60.0
+    ],
+    "z": [
+      -14.0,
+      48.0
+    ]
+  },
+  "bridges": [
+    {
+      "arch_height": 1.15,
+      "end": [
+        10.5,
+        0.0
+      ],
+      "id": "main_border_bridge",
+      "min_water_clearance": 1.5,
+      "start": [
+        -10.5,
+        0.0
+      ],
+      "vaulted_stone": true,
+      "width": 4.6
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -35.0,
+        12.5
+      ],
+      "family": "storybook_cottage",
+      "id": "sum_cottage_w",
+      "size": [
+        8.4,
+        7.2,
+        6.8
+      ],
+      "yaw": 0.0
+    },
+    {
+      "at": [
+        -28.5,
+        -12.0
+      ],
+      "family": "market_shopfront",
+      "id": "sum_shop_sw",
+      "size": [
+        8.0,
+        7.0,
+        6.5
+      ],
+      "yaw": 180.0
+    },
+    {
+      "at": [
+        -34.0,
+        23.0
+      ],
+      "family": "storybook_cottage",
+      "id": "sum_barn_nw",
+      "size": [
+        7.4,
+        6.6,
+        6.6
+      ],
+      "yaw": -20.0
+    },
+    {
+      "at": [
+        24.0,
+        9.5
+      ],
+      "family": "storybook_cottage",
+      "id": "win_chalet_e",
+      "size": [
+        8.6,
+        7.4,
+        7.0
+      ],
+      "snow_roof": false,
+      "yaw": 0.0
+    },
+    {
+      "at": [
+        24.0,
+        -9.5
+      ],
+      "family": "storybook_cottage",
+      "id": "win_chalet_se",
+      "size": [
+        7.8,
+        7.0,
+        6.4
+      ],
+      "snow_roof": false,
+      "yaw": 180.0
+    },
+    {
+      "at": [
+        14.5,
+        16.0
+      ],
+      "family": "storybook_cottage",
+      "id": "win_lodge_ne",
+      "size": [
+        7.8,
+        7.0,
+        7.2
+      ],
+      "snow_roof": false,
+      "yaw": 20.0
+    }
+  ],
+  "camera_plan": {},
+  "contact_anchors": {
+    "bridge_rail_mid": {
+      "at": [
+        0.0,
+        -2.1,
+        3.1
+      ],
+      "kind": "rail"
+    },
+    "winter_pedestal_top": {
+      "at": [
+        12.5,
+        -3.2,
+        2.55
+      ],
+      "kind": "pedestal"
+    }
+  },
+  "continuity_ledger": {
+    "cast_ids": [],
+    "persistent_world_id": "summer_winter_valley",
+    "prop_ids": []
+  },
+  "created_utc": "2026-12-01T10:06:11Z",
+  "event_trace_preview": [
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 0,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 0.0,
+      "t_effective": 0.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 30,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 1.0,
+      "t_effective": 1.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 60,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 2.0,
+      "t_effective": 2.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 90,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 3.0,
+      "t_effective": 3.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 120,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 4.0,
+      "t_effective": 4.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 150,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 5.0,
+      "t_effective": 5.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 180,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 6.0,
+      "t_effective": 6.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 210,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 7.0,
+      "t_effective": 7.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 240,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 8.0,
+      "t_effective": 8.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 270,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 9.0,
+      "t_effective": 9.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 300,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 10.0,
+      "t_effective": 10.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 330,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 11.0,
+      "t_effective": 11.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 360,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 12.0,
+      "t_effective": 12.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 390,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 13.0,
+      "t_effective": 13.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 420,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 14.0,
+      "t_effective": 14.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 450,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 15.0,
+      "t_effective": 15.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 480,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 16.0,
+      "t_effective": 16.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 510,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 17.0,
+      "t_effective": 17.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 540,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 18.0,
+      "t_effective": 18.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 570,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 19.0,
+      "t_effective": 19.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 600,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 20.0,
+      "t_effective": 20.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 630,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 21.0,
+      "t_effective": 21.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 660,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 22.0,
+      "t_effective": 22.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 690,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 23.0,
+      "t_effective": 23.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 720,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 24.0,
+      "t_effective": 24.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 750,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 25.0,
+      "t_effective": 25.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 780,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 26.0,
+      "t_effective": 26.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 810,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.0,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 27.0,
+      "t_effective": 27.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 0.0014
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 825,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.0011,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.0011,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 27.5,
+      "t_effective": 27.5,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 840,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.75,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 28.0,
+      "t_effective": 28.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 870,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.75,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 29.0,
+      "t_effective": 29.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 900,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.75,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 30.0,
+      "t_effective": 30.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 930,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.75,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 31.0,
+      "t_effective": 31.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 956,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.75,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 31.8667,
+      "t_effective": 31.8667,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 0.1256
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 960,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": -0.6369,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 32.0,
+      "t_effective": 32.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 974,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 32.4667,
+      "t_effective": 32.4667,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 990,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 33.0,
+      "t_effective": 33.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1020,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 34.0,
+      "t_effective": 34.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1050,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 35.0,
+      "t_effective": 35.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1080,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 36.0,
+      "t_effective": 36.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1110,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 37.0,
+      "t_effective": 37.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1140,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 38.0,
+      "t_effective": 38.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1170,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 39.0,
+      "t_effective": 39.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1200,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 40.0,
+      "t_effective": 40.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1230,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 41.0,
+      "t_effective": 41.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1260,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 42.0,
+      "t_effective": 42.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1290,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 43.0,
+      "t_effective": 43.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1320,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 44.0,
+      "t_effective": 44.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1350,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 45.0,
+      "t_effective": 45.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1370,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 45.6667,
+      "t_effective": 45.6667,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1380,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 46.0,
+      "t_effective": 46.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1410,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 47.0,
+      "t_effective": 47.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1440,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 48.0,
+      "t_effective": 48.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1470,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 49.0,
+      "t_effective": 49.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1500,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 50.0,
+      "t_effective": 50.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1530,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 51.0,
+      "t_effective": 51.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1560,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 52.0,
+      "t_effective": 52.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1590,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 53.0,
+      "t_effective": 53.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1620,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 54.0,
+      "t_effective": 54.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1650,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 55.0,
+      "t_effective": 55.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1680,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 56.0,
+      "t_effective": 56.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1710,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 57.0,
+      "t_effective": 57.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1740,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 58.0,
+      "t_effective": 58.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1770,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 59.0,
+      "t_effective": 59.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1800,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 60.0,
+      "t_effective": 60.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1830,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 61.0,
+      "t_effective": 61.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1860,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 62.0,
+      "t_effective": 62.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1890,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 63.0,
+      "t_effective": 63.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1920,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 64.0,
+      "t_effective": 64.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1950,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 65.0,
+      "t_effective": 65.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 1980,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 66.0,
+      "t_effective": 66.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2010,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 67.0,
+      "t_effective": 67.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2040,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 68.0,
+      "t_effective": 68.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2070,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 69.0,
+      "t_effective": 69.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2100,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 70.0,
+      "t_effective": 70.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2130,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 71.0,
+      "t_effective": 71.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2160,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 72.0,
+      "t_effective": 72.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2190,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 73.0,
+      "t_effective": 73.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2220,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 74.0,
+      "t_effective": 74.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2250,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 75.0,
+      "t_effective": 75.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2280,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 76.0,
+      "t_effective": 76.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2310,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 77.0,
+      "t_effective": 77.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2340,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 78.0,
+      "t_effective": 78.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2360,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.15,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0,
+      "t": 78.6667,
+      "t_effective": 78.6667,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.0026
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2370,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8001,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.1517,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0025,
+      "t": 79.0,
+      "t_effective": 79.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.0393
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2400,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.802,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.1759,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.0385,
+      "t": 80.0,
+      "t_effective": 80.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.1128
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2430,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8056,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.2241,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.1102,
+      "t": 81.0,
+      "t_effective": 81.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.2142
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2460,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8107,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.2909,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.2094,
+      "t": 82.0,
+      "t_effective": 82.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.3351
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2490,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8168,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.3703,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.3276,
+      "t": 83.0,
+      "t_effective": 83.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.4668
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2520,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8233,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.4569,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.4563,
+      "t": 84.0,
+      "t_effective": 84.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.6005
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2550,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.83,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.5449,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.587,
+      "t": 85.0,
+      "t_effective": 85.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.7278
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2580,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8364,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.6285,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.7114,
+      "t": 86.0,
+      "t_effective": 86.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.84
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2610,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.842,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.7023,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.8211,
+      "t": 87.0,
+      "t_effective": 87.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.9284
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2640,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8464,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.7604,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.9075,
+      "t": 88.0,
+      "t_effective": 88.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 0.9843
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2670,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.8492,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.7972,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.9622,
+      "t": 89.0,
+      "t_effective": 89.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2695,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.85,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.8075,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.9775,
+      "t": 89.8333,
+      "t_effective": 89.8333,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2700,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.85,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.8075,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.9775,
+      "t": 90.0,
+      "t_effective": 90.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2730,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.85,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.8075,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.9775,
+      "t": 91.0,
+      "t_effective": 91.0,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    },
+    {
+      "active_events": [
+        {
+          "action": "set_time_of_day",
+          "id": "ev_eclipse_flashback",
+          "progress": 1.0
+        },
+        {
+          "action": "set_time_of_day",
+          "id": "ev_return_daylight",
+          "progress": 1.0
+        },
+        {
+          "action": "sunlight_shift",
+          "id": "ev_warm_rescue_glow",
+          "progress": 1.0
+        }
+      ],
+      "caustic_strength": 0.0,
+      "door_open_amount": 0.0,
+      "frame": 2739,
+      "lantern_glow": 3.0,
+      "lantern_light_mult": 1.85,
+      "roof_snow_cover": 0.88,
+      "sky_warmth": 0.8075,
+      "snow_cover_shift": 0.0,
+      "sun_azimuth_shift": 0.9775,
+      "t": 91.3,
+      "t_effective": 91.3,
+      "thaw_progress": 0.0,
+      "weather_intensity": 1.0,
+      "wetness": 0.0,
+      "wind_strength": 0.45
+    }
+  ],
+  "interiors": [],
+  "layout": "two_biome_valley",
+  "living_world_dressing": true,
+  "lod": {
+    "far_dist": 75.0,
+    "max_instances": 2500,
+    "near_dist": 28.0
+  },
+  "navigation_graph": {
+    "edges": [
+      [
+        "sum_sq",
+        "br_w"
+      ],
+      [
+        "br_w",
+        "br_m"
+      ],
+      [
+        "br_m",
+        "br_e"
+      ],
+      [
+        "br_e",
+        "win_sq"
+      ]
+    ],
+    "nodes": {
+      "br_e": [
+        10.5,
+        0.0
+      ],
+      "br_m": [
+        0.0,
+        0.0
+      ],
+      "br_w": [
+        -10.5,
+        0.0
+      ],
+      "sum_sq": [
+        -17.0,
+        0.0
+      ],
+      "win_sq": [
+        17.0,
+        0.0
+      ]
+    }
+  },
+  "paths": [
+    {
+      "curbs": true,
+      "id": "summer_road",
+      "points": [
+        [
+          -28.0,
+          0.0
+        ],
+        [
+          -18.0,
+          0.0
+        ],
+        [
+          -10.5,
+          0.0
+        ]
+      ],
+      "width": 3.4
+    },
+    {
+      "curbs": true,
+      "id": "winter_road",
+      "points": [
+        [
+          10.5,
+          0.0
+        ],
+        [
+          18.0,
+          0.0
+        ],
+        [
+          28.0,
+          0.0
+        ]
+      ],
+      "width": 3.4
+    },
+    {
+      "curbs": false,
+      "id": "summer_north_lane",
+      "points": [
+        [
+          -19.0,
+          0.0
+        ],
+        [
+          -19.0,
+          14.0
+        ]
+      ],
+      "width": 2.8
+    },
+    {
+      "curbs": false,
+      "id": "winter_north_lane",
+      "points": [
+        [
+          19.0,
+          0.0
+        ],
+        [
+          19.0,
+          14.0
+        ]
+      ],
+      "width": 2.8
+    }
+  ],
+  "preflight_warnings": [],
+  "props": [
+    {
+      "at": [
+        -12.5,
+        -3.2
+      ],
+      "id": "summer_crate",
+      "kind": "crate"
+    },
+    {
+      "at": [
+        12.5,
+        -3.2
+      ],
+      "id": "winter_pedestal",
+      "kind": "pedestal"
+    }
+  ],
+  "regions": [
+    {
+      "biome": "summer_meadow",
+      "id": "town_west",
+      "label": "Sunlit Town & School",
+      "medium": "air",
+      "x_range": [
+        -60.0,
+        -1.0
+      ],
+      "y_range": [
+        -60.0,
+        60.0
+      ]
+    },
+    {
+      "biome": "summer_meadow",
+      "id": "river_east",
+      "label": "Riverbank & Bridge East",
+      "medium": "air",
+      "x_range": [
+        1.0,
+        60.0
+      ],
+      "y_range": [
+        -60.0,
+        60.0
+      ]
+    }
+  ],
+  "required_semantic_evidence": {
+    "event_ids": [
+      "ev_warm_rescue_glow"
+    ],
+    "region_ids": [
+      "town_west",
+      "river_east"
+    ]
+  },
+  "resource_limits": {
+    "max_buildings": 40,
+    "max_instances": 3500,
+    "max_terrain_verts": 20000,
+    "max_triangles": 250000
+  },
+  "schema_version": "1.1",
+  "seed": 202601,
+  "set_name": "WorldShadowTown",
+  "stairs": [],
+  "terrain": {
+    "flat": false,
+    "grid_h": 64,
+    "grid_w": 64,
+    "relief_amp": 6.4,
+    "require_upstream": true,
+    "river_bed_z": -3.2,
+    "river_enabled": true,
+    "river_half_width": 6.2,
+    "river_meander": 2.0,
+    "river_x_center": 0.0,
+    "source": "hybrid_terrain_generator",
+    "use_upstream_terrain_gen": true,
+    "water_z": -0.85
+  },
+  "terrain_summary": {
+    "biome_winter_max": 0.0,
+    "biome_winter_min": 0.0,
+    "region_ids": [
+      "town_west",
+      "river_east"
+    ],
+    "shape": [
+      64,
+      64
+    ],
+    "terrain_hash": "5f2ce134cf6027846152afade9eb52a8bbd517939bfe5ce46cf106be8c2e0cbe",
+    "upstream_terrain_generator": {
+      "array_sha256": {
+        "biome_idx": "2a808f07c0df2860e633c7f51d4ce9871495fe0ec341fd8d7eb6cbbfcd5cfd4c",
+        "canopy": "852a266feba521f0c2c59cac4f0582c8aea42d8e28d5185a156c1384fc136f2e",
+        "height_norm": "5e1d006c87e4028d891c00c98e55a702fcacf443171123f78c8b0619c7d45217"
+      },
+      "bundle": {
+        "bundle_dir": "C:\\Users\\QuocAn\\roblox-animation-runs\\KH01_SHADOW_FUTURE\\20261201_0930Z_f6b3850\\episode\\world_terrain_bundle",
+        "files": [
+          "biome.json",
+          "biome.png",
+          "canopy.json",
+          "canopy.png",
+          "config.json",
+          "height16.json",
+          "height16.png",
+          "lakes16.json",
+          "lakes16.png",
+          "rivers.json"
+        ]
+      },
+      "cache_invalidation_reason": null,
+      "cache_key": "c054203a2705a9ba7f01828fe6e157e905fdd84f6511159b81f01e0832c341d3",
+      "cache_key_envless": "b9291988df356933e307090e87bab40c85ecde6294a4a65a9737ee716d681b88",
+      "cache_schema_version": "2.0",
+      "cache_status": "hit",
+      "height_sha256": "09a8b169e60249c53d122e1dc13aff3625f3ce0deb0b650dfa5d146eb1bc6424",
+      "lake_count": 2,
+      "land_fraction": 0.2678,
+      "loaded_from_cache": true,
+      "npz_bytes": 17859,
+      "npz_sha256": "a0c3aef07c4152f0a9336a0b79d87ea820386c028058b8796b1d29a5da05bbd4",
+      "numpy_version": "2.5.5",
+      "river_count": 64,
+      "scipy_version": "1.18.1",
+      "seed": 202601,
+      "shape": [
+        64,
+        64
+      ],
+      "upstream_source_sha256": "07df0ca0eceecd32556034d197a8b3487181bf81a9334d109fe0546dce20bb03",
+      "used": true
+    },
+    "z_max": 19.309,
+    "z_min": -3.2
+  },
+  "units": "roblox_stud",
+  "up_axis": "Z",
+  "vegetation": {
+    "density": 1.0,
+    "enabled": true
+  },
+  "walkable_surfaces": [
+    {
+      "arch_height": 1.15,
+      "end": [
+        10.5,
+        0.0
+      ],
+      "id": "main_border_bridge",
+      "kind": "bridge",
+      "start": [
+        -10.5,
+        0.0
+      ],
+      "width": 4.6,
+      "z_end": 1.157,
+      "z_start": 1.137
+    }
+  ],
+  "water": {
+    "enabled": true,
+    "flow_speed": 1.35,
+    "optics_preset": "mountain_lake",
+    "shore_foam": true,
+    "water_z": -0.85
+  },
+  "weather": {
+    "time_of_day": "day",
+    "wind_strength": 0.45,
+    "zones": []
+  },
+  "world_events": [
+    {
+      "action": "set_time_of_day",
+      "id": "ev_eclipse_flashback",
+      "t0": 27.489,
+      "t1": 27.989,
+      "value": -0.75
+    },
+    {
+      "action": "set_time_of_day",
+      "id": "ev_return_daylight",
+      "t0": 31.867,
+      "t1": 32.467,
+      "value": 0.15
+    },
+    {
+      "action": "sunlight_shift",
+      "id": "ev_warm_rescue_glow",
+      "t0": 78.668,
+      "t1": 89.827,
+      "value": 0.85
+    }
+  ],
+  "world_id": "kh01_shadow_knows_future_town",
+  "world_plan_sha256": "acfe8810605a514c2564be29712f5c982bafedfd004820c2c00c77963b2a5859"
+}

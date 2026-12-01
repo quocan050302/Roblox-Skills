@@ -1,0 +1,11 @@
+owner_id,predicted_actor_id,event_id,handedness,preview_frame,diegetic_t_s,expected_actual_frame,superseding_event,observed_action,receiver_plane,camera_evidence
+Leo,Mia,ev_frame0_paradox_run,bilateral_run,0,0.0,offscreen_mia_jog_t+10s,,Shadow_Leo mid-stride running on cream plaza wall while Leo sits motionless on bench,KH01_PlazaShadowWall(y=7.26),S00:00000.jpg
+SchoolKid,SchoolKid,ev_school_trip_preview,neutral,234,10.0,superseded_by_ev_school_choice_change,ev_school_choice_change,Shadow_SchoolKid trips flat on courtyard ahead of SchoolKid,courtyard_ground,S03:00234.jpg
+SchoolKid,SchoolKid,ev_school_choice_change,neutral,300,12.5,371,,SchoolKid alters path; Shadow_SchoolKid updates upright immediately,courtyard_ground,S04:00300.jpg
+Leo,Mia,ev_left_hand_wave_clue,L_shadow_vs_R_owner,610,22.0,773,,Shadow_Leo waves LEFT hand while right-handed Leo waves RIGHT hand (matches left-handed Mia),KH01_PlazaShadowWall(y=7.26),S09:00610.jpg
+Leo,Mia,ev_breakfast_dance_clue,bilateral_dance,685,35.0,mia_happy_dance_t+10s,,Shadow_Leo dances on patio wall while Leo calmly eats breakfast,KH01_PatioShadowWall(y=16.16),S10:00685.jpg
+Leo,Mia,ev_dry_street_underwater_struggle,bilateral,1061,60.0,superseded_then_reasserted_S17,ev_rescue_reach_preview,Shadow_Leo falls & flails underwater on dry street while Leo stands dry,dry_street_ground,S15:01061.jpg
+Mia,Leo,ev_cross_twin_right_hand_proof,R_shadow_matches_R_Leo,1562,82.0,1607,,Shadow_Mia raises RIGHT hand BEFORE Leo raises his RIGHT hand (proves twin swap),bridge_deck_plane,S23:01604.jpg
+Mia,Leo,ev_bridge_slip_warning,neutral,1888,95.0,superseded_by_ev_leo_stops,ev_leo_stops,Leo approaches bridge; Shadow_Mia previews him slipping; Leo stops in S28 and preview stabilizes,bridge_deck_plane,S27:01888.jpg
+Leo,Mia,ev_rescue_reach_preview,L_reach_riverbank,2150,108.0,2306,,"Shadow_Leo updates to Mia reaching toward riverbank (t=108s); 10 diegetic sec later (t=118s, S32) bridge planks collapse and Mia catches floating orange rescue line",west_riverbank_ground,S30:02150.jpg->S32:02306.jpg
+Leo,Mia,ev_closing_left_hand_callback,L_hand_matches_L_Mia,2480,135.0,2535,,Shadow_Leo reaches out LEFT hand (t=135s); 10 diegetic sec later (t=145s) Mia reaches & holds Leo's hand,west_riverbank_ground,S34:02533.jpg

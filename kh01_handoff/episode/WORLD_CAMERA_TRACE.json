@@ -1,0 +1,2834 @@
+[
+  {
+    "shot_idx": 0,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -18.0,
+      -5.4,
+      13.804
+    ],
+    "target": [
+      -18.2,
+      6.2,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.791,
+      "max_accel": 5.229,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.4 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 0,
+    "local_frame": 20,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -17.273,
+      -5.088,
+      13.648
+    ],
+    "target": [
+      -17.473,
+      6.304,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.791,
+      "max_accel": 5.229,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.4 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 0,
+    "local_frame": 39,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -16.6,
+      -4.8,
+      13.504
+    ],
+    "target": [
+      -16.8,
+      6.4,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.791,
+      "max_accel": 5.229,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.4 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 1,
+    "local_frame": 0,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -17.086,
+      -0.316,
+      6.198
+    ],
+    "target": [
+      -19.986,
+      4.707,
+      5.298
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.468,
+      "max_accel": 1.104,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 1,
+    "local_frame": 25,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -16.867,
+      -0.158,
+      6.197
+    ],
+    "target": [
+      -19.99,
+      4.729,
+      5.297
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.468,
+      "max_accel": 1.104,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 1,
+    "local_frame": 49,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -16.662,
+      -0.033,
+      6.198
+    ],
+    "target": [
+      -19.989,
+      4.718,
+      5.298
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.468,
+      "max_accel": 1.104,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 2,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -14.0,
+      -38.0,
+      21.0
+    ],
+    "target": [
+      -2.0,
+      2.0,
+      2.5
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 4.849,
+      "max_accel": 5.058,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 2,
+    "local_frame": 57,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -8.934,
+      -34.96,
+      19.227
+    ],
+    "target": [
+      -0.987,
+      1.493,
+      2.348
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 4.849,
+      "max_accel": 5.058,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 2,
+    "local_frame": 113,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -4.0,
+      -32.0,
+      17.5
+    ],
+    "target": [
+      0.0,
+      1.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 4.849,
+      "max_accel": 5.058,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 3,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -10.8,
+      -14.8,
+      13.632
+    ],
+    "target": [
+      -15.5,
+      -6.2,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.102,
+      "max_accel": 2.131,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.6 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 3,
+    "local_frame": 30,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -10.3,
+      -14.3,
+      13.432
+    ],
+    "target": [
+      -14.95,
+      -6.2,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.102,
+      "max_accel": 2.131,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.6 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 3,
+    "local_frame": 60,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -9.8,
+      -13.8,
+      13.232
+    ],
+    "target": [
+      -14.4,
+      -6.2,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.102,
+      "max_accel": 2.131,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.6 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 4,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 36.0,
+    "eye": [
+      -19.0,
+      -14.8,
+      13.689
+    ],
+    "target": [
+      -14.6,
+      -7.0,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.749,
+      "max_accel": 1.265,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.8 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 4,
+    "local_frame": 35,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 36.0,
+    "eye": [
+      -18.591,
+      -14.391,
+      13.587
+    ],
+    "target": [
+      -14.396,
+      -7.204,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.749,
+      "max_accel": 1.265,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.8 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 4,
+    "local_frame": 69,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 36.0,
+    "eye": [
+      -18.2,
+      -14.0,
+      13.489
+    ],
+    "target": [
+      -14.2,
+      -7.4,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.749,
+      "max_accel": 1.265,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.8 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 5,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -15.326,
+      -14.863,
+      5.818
+    ],
+    "target": [
+      -14.296,
+      -7.535,
+      4.818
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.692,
+      "max_accel": 5.666,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 5,
+    "local_frame": 36,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -14.996,
+      -14.908,
+      5.807
+    ],
+    "target": [
+      -14.294,
+      -7.542,
+      4.807
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.692,
+      "max_accel": 5.666,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 5,
+    "local_frame": 71,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -14.686,
+      -14.918,
+      5.812
+    ],
+    "target": [
+      -14.299,
+      -7.528,
+      4.812
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.692,
+      "max_accel": 5.666,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 6,
+    "local_frame": 0,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -18.083,
+      -5.641,
+      5.947
+    ],
+    "target": [
+      -17.076,
+      0.071,
+      5.097
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.641,
+      "max_accel": 2.013,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 6,
+    "local_frame": 18,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -17.831,
+      -5.688,
+      5.948
+    ],
+    "target": [
+      -17.074,
+      0.062,
+      5.098
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.641,
+      "max_accel": 2.013,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 6,
+    "local_frame": 36,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -17.574,
+      -5.72,
+      5.949
+    ],
+    "target": [
+      -17.069,
+      0.058,
+      5.099
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.641,
+      "max_accel": 2.013,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 7,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -16.5,
+      -10.5,
+      14.093
+    ],
+    "target": [
+      -16.5,
+      1.5,
+      2.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.176,
+      "max_accel": 2.351,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 6.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 7,
+    "local_frame": 29,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -16.25,
+      -9.85,
+      13.793
+    ],
+    "target": [
+      -16.5,
+      1.5,
+      2.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.176,
+      "max_accel": 2.351,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 6.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 7,
+    "local_frame": 58,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -16.0,
+      -9.2,
+      13.493
+    ],
+    "target": [
+      -16.5,
+      1.5,
+      2.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.176,
+      "max_accel": 2.351,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 6.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 8,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -15.89,
+      -7.304,
+      6.089
+    ],
+    "target": [
+      -17.34,
+      0.156,
+      5.089
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.436,
+      "max_accel": 0.757,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 8,
+    "local_frame": 34,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -15.57,
+      -7.249,
+      6.091
+    ],
+    "target": [
+      -17.344,
+      0.141,
+      5.091
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.436,
+      "max_accel": 0.757,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 8,
+    "local_frame": 68,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -15.246,
+      -7.154,
+      6.09
+    ],
+    "target": [
+      -17.341,
+      0.151,
+      5.09
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.436,
+      "max_accel": 0.757,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 9,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -19.8,
+      -4.6,
+      13.696
+    ],
+    "target": [
+      -19.5,
+      6.0,
+      3.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.443,
+      "max_accel": 0.681,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 9,
+    "local_frame": 38,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -19.6,
+      -4.3,
+      13.596
+    ],
+    "target": [
+      -19.5,
+      6.1,
+      3.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.443,
+      "max_accel": 0.681,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 9,
+    "local_frame": 76,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -19.4,
+      -4.0,
+      13.496
+    ],
+    "target": [
+      -19.5,
+      6.2,
+      3.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.443,
+      "max_accel": 0.681,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 10,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -14.2,
+      4.2,
+      13.694
+    ],
+    "target": [
+      -22.2,
+      13.8,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.545,
+      "max_accel": 0.883,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 10,
+    "local_frame": 36,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -14.5,
+      4.5,
+      13.594
+    ],
+    "target": [
+      -22.2,
+      13.9,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.545,
+      "max_accel": 0.883,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 10,
+    "local_frame": 72,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -14.8,
+      4.8,
+      13.494
+    ],
+    "target": [
+      -22.2,
+      14.0,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.545,
+      "max_accel": 0.883,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 11,
+    "local_frame": 0,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -19.053,
+      6.886,
+      5.899
+    ],
+    "target": [
+      -20.095,
+      12.794,
+      4.999
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.229,
+      "max_accel": 0.274,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 11,
+    "local_frame": 51,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -18.796,
+      6.925,
+      5.898
+    ],
+    "target": [
+      -20.095,
+      12.782,
+      4.998
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.229,
+      "max_accel": 0.274,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 11,
+    "local_frame": 102,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -18.542,
+      7.001,
+      5.899
+    ],
+    "target": [
+      -20.095,
+      12.797,
+      4.999
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.229,
+      "max_accel": 0.274,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 12,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -21.5,
+      2.2,
+      13.508
+    ],
+    "target": [
+      -21.5,
+      16.0,
+      9.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.769,
+      "max_accel": 1.772,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 10.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 12,
+    "local_frame": 25,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -21.5,
+      2.6,
+      13.658
+    ],
+    "target": [
+      -21.5,
+      16.0,
+      10.1
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.769,
+      "max_accel": 1.772,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 10.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 12,
+    "local_frame": 50,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -21.5,
+      3.0,
+      13.808
+    ],
+    "target": [
+      -21.5,
+      16.0,
+      10.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.769,
+      "max_accel": 1.772,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 10.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 13,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      -23.72,
+      6.369,
+      6.604
+    ],
+    "target": [
+      -21.372,
+      13.597,
+      5.654
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.348,
+      "max_accel": 0.489,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 13,
+    "local_frame": 43,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      -23.397,
+      6.29,
+      6.601
+    ],
+    "target": [
+      -21.372,
+      13.615,
+      5.651
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.348,
+      "max_accel": 0.489,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 13,
+    "local_frame": 85,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      -23.082,
+      6.196,
+      6.603
+    ],
+    "target": [
+      -21.372,
+      13.601,
+      5.653
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.348,
+      "max_accel": 0.489,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 14,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -9.2,
+      -9.8,
+      13.057
+    ],
+    "target": [
+      -15.2,
+      0.2,
+      2.5
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.006,
+      "max_accel": 1.945,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 14,
+    "local_frame": 30,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -8.8,
+      -9.3,
+      12.857
+    ],
+    "target": [
+      -14.8,
+      0.2,
+      2.45
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.006,
+      "max_accel": 1.945,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 14,
+    "local_frame": 60,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -8.4,
+      -8.8,
+      12.657
+    ],
+    "target": [
+      -14.4,
+      0.2,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.006,
+      "max_accel": 1.945,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 15,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -14.0,
+      -11.4,
+      14.295
+    ],
+    "target": [
+      -13.8,
+      -1.0,
+      1.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.794,
+      "max_accel": 1.221,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 4.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 15,
+    "local_frame": 38,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -13.8,
+      -10.9,
+      13.895
+    ],
+    "target": [
+      -13.7,
+      -1.0,
+      1.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.794,
+      "max_accel": 1.221,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 4.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 15,
+    "local_frame": 76,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -13.6,
+      -10.4,
+      13.495
+    ],
+    "target": [
+      -13.6,
+      -1.0,
+      1.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.794,
+      "max_accel": 1.221,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 4.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 16,
+    "local_frame": 0,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -15.893,
+      -4.786,
+      5.853
+    ],
+    "target": [
+      -14.687,
+      0.887,
+      4.953
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.403,
+      "max_accel": 0.834,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 16,
+    "local_frame": 28,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -15.643,
+      -4.837,
+      5.855
+    ],
+    "target": [
+      -14.686,
+      0.883,
+      4.955
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.403,
+      "max_accel": 0.834,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 16,
+    "local_frame": 56,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 42.0,
+    "eye": [
+      -15.396,
+      -4.861,
+      5.849
+    ],
+    "target": [
+      -14.69,
+      0.896,
+      4.949
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.403,
+      "max_accel": 0.834,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 17,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -11.5,
+      -10.5,
+      13.493
+    ],
+    "target": [
+      -15.2,
+      0.4,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.923,
+      "max_accel": 1.075,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 17,
+    "local_frame": 51,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -12.515,
+      -10.754,
+      13.595
+    ],
+    "target": [
+      -15.707,
+      0.4,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.923,
+      "max_accel": 1.075,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 17,
+    "local_frame": 101,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 30.0,
+    "eye": [
+      -13.5,
+      -11.0,
+      13.693
+    ],
+    "target": [
+      -16.2,
+      0.4,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.923,
+      "max_accel": 1.075,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 18,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -13.0,
+      -18.0,
+      14.471
+    ],
+    "target": [
+      -3.0,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.124,
+      "max_accel": 3.945,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.0 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 18,
+    "local_frame": 47,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -9.952,
+      -16.984,
+      13.81
+    ],
+    "target": [
+      -1.222,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.124,
+      "max_accel": 3.945,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.0 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 18,
+    "local_frame": 93,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -7.0,
+      -16.0,
+      13.171
+    ],
+    "target": [
+      0.5,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.124,
+      "max_accel": 3.945,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.0 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 19,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -7.607,
+      3.332,
+      6.235
+    ],
+    "target": [
+      -14.438,
+      0.0,
+      4.935
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 4.509,
+      "max_accel": 38.549,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 19,
+    "local_frame": 18,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -5.658,
+      3.623,
+      6.254
+    ],
+    "target": [
+      -12.33,
+      -0.015,
+      4.954
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 4.509,
+      "max_accel": 38.549,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 19,
+    "local_frame": 35,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -3.818,
+      3.929,
+      6.254
+    ],
+    "target": [
+      -10.333,
+      0.015,
+      4.954
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 4.509,
+      "max_accel": 38.549,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 20,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -3.0,
+      -15.5,
+      10.101
+    ],
+    "target": [
+      1.5,
+      0.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.101,
+      "max_accel": 4.591,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 2.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 20,
+    "local_frame": 40,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -0.453,
+      -14.481,
+      9.693
+    ],
+    "target": [
+      2.009,
+      0.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.101,
+      "max_accel": 4.591,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 2.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 20,
+    "local_frame": 79,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      2.0,
+      -13.5,
+      9.301
+    ],
+    "target": [
+      2.5,
+      0.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.101,
+      "max_accel": 4.591,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 2.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 21,
+    "local_frame": 0,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -6.91,
+      -4.028,
+      6.147
+    ],
+    "target": [
+      -10.8,
+      0.0,
+      5.247
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 2.267,
+      "max_accel": 25.557,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 21,
+    "local_frame": 12,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -6.332,
+      -3.916,
+      6.104
+    ],
+    "target": [
+      -10.394,
+      -0.061,
+      5.204
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 2.267,
+      "max_accel": 25.557,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 21,
+    "local_frame": 24,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -6.148,
+      -3.742,
+      6.102
+    ],
+    "target": [
+      -10.375,
+      -0.068,
+      5.202
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 2.267,
+      "max_accel": 25.557,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 22,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      9.813,
+      -0.14,
+      7.228
+    ],
+    "target": [
+      2.614,
+      -0.015,
+      6.228
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.526,
+      "max_accel": 1.069,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 22,
+    "local_frame": 29,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      9.8,
+      0.187,
+      7.222
+    ],
+    "target": [
+      2.603,
+      -0.01,
+      6.222
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.526,
+      "max_accel": 1.069,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 22,
+    "local_frame": 57,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      9.76,
+      0.514,
+      7.207
+    ],
+    "target": [
+      2.577,
+      0.012,
+      6.207
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.526,
+      "max_accel": 1.069,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 23,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -13.8,
+      -13.2,
+      13.686
+    ],
+    "target": [
+      -3.2,
+      -0.1,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.739,
+      "max_accel": 0.837,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 23,
+    "local_frame": 52,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -13.2,
+      -12.6,
+      13.586
+    ],
+    "target": [
+      -2.7,
+      -0.05,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.739,
+      "max_accel": 0.837,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 23,
+    "local_frame": 104,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -12.6,
+      -12.0,
+      13.486
+    ],
+    "target": [
+      -2.2,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.739,
+      "max_accel": 0.837,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 24,
+    "local_frame": 0,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -7.015,
+      -3.671,
+      6.094
+    ],
+    "target": [
+      -11.043,
+      0.219,
+      5.194
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.416,
+      "max_accel": 0.906,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 24,
+    "local_frame": 27,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -6.852,
+      -3.483,
+      6.091
+    ],
+    "target": [
+      -11.051,
+      0.223,
+      5.191
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.416,
+      "max_accel": 0.906,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 24,
+    "local_frame": 53,
+    "mode": "world_cu",
+    "intent": "dialogue_cu",
+    "rig": "virtual",
+    "lens": 44.0,
+    "eye": [
+      -6.689,
+      -3.306,
+      6.094
+    ],
+    "target": [
+      -11.041,
+      0.218,
+      5.194
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.416,
+      "max_accel": 0.906,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 25,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -12.6,
+      -16.8,
+      14.026
+    ],
+    "target": [
+      -3.2,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.538,
+      "max_accel": 3.478,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.8 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 25,
+    "local_frame": 26,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -11.982,
+      -16.182,
+      13.82
+    ],
+    "target": [
+      -2.994,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.538,
+      "max_accel": 3.478,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.8 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 25,
+    "local_frame": 51,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 24.0,
+    "eye": [
+      -11.4,
+      -15.6,
+      13.626
+    ],
+    "target": [
+      -2.8,
+      0.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.538,
+      "max_accel": 3.478,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.8 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 26,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -3.545,
+      2.808,
+      6.389
+    ],
+    "target": [
+      -10.591,
+      -0.039,
+      5.239
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.374,
+      "max_accel": 0.568,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 26,
+    "local_frame": 40,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -3.663,
+      3.104,
+      6.39
+    ],
+    "target": [
+      -10.579,
+      -0.048,
+      5.24
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.374,
+      "max_accel": 0.568,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 26,
+    "local_frame": 80,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 36.0,
+    "eye": [
+      -3.824,
+      3.408,
+      6.389
+    ],
+    "target": [
+      -10.596,
+      -0.042,
+      5.239
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.374,
+      "max_accel": 0.568,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 27,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -4.5,
+      -14.5,
+      9.7
+    ],
+    "target": [
+      -4.2,
+      0.0,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.113,
+      "max_accel": 1.484,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 3.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 27,
+    "local_frame": 44,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -3.65,
+      -13.85,
+      9.5
+    ],
+    "target": [
+      -3.35,
+      0.0,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.113,
+      "max_accel": 1.484,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 3.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 27,
+    "local_frame": 88,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -2.8,
+      -13.2,
+      9.3
+    ],
+    "target": [
+      -2.5,
+      0.0,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.113,
+      "max_accel": 1.484,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 3.3 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 28,
+    "local_frame": 0,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      -16.552,
+      -3.64,
+      5.897
+    ],
+    "target": [
+      -10.677,
+      0.859,
+      4.947
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.294,
+      "max_accel": 1.172,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 28,
+    "local_frame": 27,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      -16.645,
+      -4.68,
+      5.9
+    ],
+    "target": [
+      -10.972,
+      0.071,
+      4.95
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.294,
+      "max_accel": 1.172,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 28,
+    "local_frame": 54,
+    "mode": "world_mcu",
+    "intent": "action_medium",
+    "rig": "virtual",
+    "lens": 38.0,
+    "eye": [
+      -16.726,
+      -5.709,
+      5.903
+    ],
+    "target": [
+      -11.266,
+      -0.715,
+      4.953
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.294,
+      "max_accel": 1.172,
+      "clamped_steps": 0
+    },
+    "rig_notes": []
+  },
+  {
+    "shot_idx": 29,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 34.0,
+    "eye": [
+      -9.5,
+      -11.8,
+      13.26
+    ],
+    "target": [
+      -10.0,
+      -2.6,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.56,
+      "max_accel": 0.589,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.9 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 29,
+    "local_frame": 56,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 34.0,
+    "eye": [
+      -9.35,
+      -11.15,
+      13.06
+    ],
+    "target": [
+      -10.0,
+      -2.6,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.56,
+      "max_accel": 0.589,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.9 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 29,
+    "local_frame": 112,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 34.0,
+    "eye": [
+      -9.2,
+      -10.5,
+      12.86
+    ],
+    "target": [
+      -10.0,
+      -2.6,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.56,
+      "max_accel": 0.589,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.9 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 30,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -5.2,
+      -15.4,
+      9.906
+    ],
+    "target": [
+      -10.0,
+      -3.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.643,
+      "max_accel": 0.771,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 0.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 30,
+    "local_frame": 49,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -5.0,
+      -14.8,
+      9.606
+    ],
+    "target": [
+      -9.9,
+      -3.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.643,
+      "max_accel": 0.771,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 0.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 30,
+    "local_frame": 98,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -4.8,
+      -14.2,
+      9.306
+    ],
+    "target": [
+      -9.8,
+      -3.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.643,
+      "max_accel": 0.771,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 0.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 31,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -6.0,
+      -18.5,
+      10.3
+    ],
+    "target": [
+      -3.0,
+      -0.5,
+      2.6
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.964,
+      "max_accel": 8.8,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 1.1 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 31,
+    "local_frame": 26,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -4.0,
+      -17.5,
+      9.8
+    ],
+    "target": [
+      -1.25,
+      -0.5,
+      2.5
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.964,
+      "max_accel": 8.8,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 1.1 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 31,
+    "local_frame": 52,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -2.0,
+      -16.5,
+      9.3
+    ],
+    "target": [
+      0.5,
+      -0.5,
+      2.4
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 3.964,
+      "max_accel": 8.8,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 1.1 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 32,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      0.5,
+      -15.5,
+      9.9
+    ],
+    "target": [
+      1.5,
+      0.0,
+      2.2
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.091,
+      "max_accel": 1.212,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 2.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 32,
+    "local_frame": 53,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -0.5,
+      -14.75,
+      9.6
+    ],
+    "target": [
+      1.15,
+      -0.1,
+      2.1
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.091,
+      "max_accel": 1.212,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 2.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 32,
+    "local_frame": 106,
+    "mode": "aerial_establish",
+    "intent": "establish_wide",
+    "rig": "drone",
+    "lens": 28.0,
+    "eye": [
+      -1.5,
+      -14.0,
+      9.3
+    ],
+    "target": [
+      0.8,
+      -0.2,
+      2.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 1.091,
+      "max_accel": 1.212,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 2.5 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 33,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -11.0,
+      -13.5,
+      13.886
+    ],
+    "target": [
+      -12.0,
+      -1.6,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.721,
+      "max_accel": 0.779,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.9 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 33,
+    "local_frame": 55,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -11.406,
+      -12.74,
+      13.683
+    ],
+    "target": [
+      -12.0,
+      -1.6,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.721,
+      "max_accel": 0.779,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.9 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 33,
+    "local_frame": 109,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 32.0,
+    "eye": [
+      -11.8,
+      -12.0,
+      13.486
+    ],
+    "target": [
+      -12.0,
+      -1.6,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.721,
+      "max_accel": 0.779,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 7.9 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 34,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 34.0,
+    "eye": [
+      -16.6,
+      -10.2,
+      13.693
+    ],
+    "target": [
+      -12.2,
+      -1.4,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.367,
+      "max_accel": 0.347,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 34,
+    "local_frame": 63,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 34.0,
+    "eye": [
+      -16.296,
+      -9.795,
+      13.592
+    ],
+    "target": [
+      -12.2,
+      -1.4,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.367,
+      "max_accel": 0.347,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 34,
+    "local_frame": 125,
+    "mode": "aerial_establish",
+    "intent": "action_medium",
+    "rig": "drone",
+    "lens": 34.0,
+    "eye": [
+      -16.0,
+      -9.4,
+      13.493
+    ],
+    "target": [
+      -12.2,
+      -1.4,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 0.367,
+      "max_accel": 0.347,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 8.7 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 35,
+    "local_frame": 0,
+    "mode": "aerial_establish",
+    "intent": "reveal_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -15.5,
+      -16.5,
+      13.763
+    ],
+    "target": [
+      -12.0,
+      -1.0,
+      3.0
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 5.97,
+      "max_accel": 4.94,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.6 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 35,
+    "local_frame": 72,
+    "mode": "aerial_establish",
+    "intent": "reveal_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -11.205,
+      -23.826,
+      18.209
+    ],
+    "target": [
+      -9.979,
+      0.01,
+      2.899
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 5.97,
+      "max_accel": 4.94,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.6 m above the path obstacles"
+    ]
+  },
+  {
+    "shot_idx": 35,
+    "local_frame": 143,
+    "mode": "aerial_establish",
+    "intent": "reveal_wide",
+    "rig": "drone",
+    "lens": 26.0,
+    "eye": [
+      -7.0,
+      -31.0,
+      22.563
+    ],
+    "target": [
+      -8.0,
+      1.0,
+      2.8
+    ],
+    "bvh_adjusted": false,
+    "kinematics": {
+      "max_vel": 5.97,
+      "max_accel": 4.94,
+      "clamped_steps": 0
+    },
+    "rig_notes": [
+      "drone raised by 5.6 m above the path obstacles"
+    ]
+  }
+]

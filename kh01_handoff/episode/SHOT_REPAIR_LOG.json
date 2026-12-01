@@ -1,0 +1,807 @@
+{
+  "schema_version": "1.0",
+  "shots_evaluated": 36,
+  "shots_repaired": 1,
+  "blocked_shots": [],
+  "records": [
+    {
+      "shot_idx": 0,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        0,
+        6,
+        10,
+        20,
+        30,
+        39
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 1,
+      "shot_intent": "dialogue_cu",
+      "sample_frames": [
+        40,
+        52,
+        65,
+        77,
+        89
+      ],
+      "original_pass": true,
+      "original_score": 1119.11,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1119.11,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 2,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        90,
+        118,
+        147,
+        175,
+        183,
+        203
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 3,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        204,
+        219,
+        234,
+        249,
+        264
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 4,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        265,
+        282,
+        300,
+        317,
+        334
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 5,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        335,
+        353,
+        371,
+        389,
+        406
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 6,
+      "shot_intent": "dialogue_cu",
+      "sample_frames": [
+        407,
+        416,
+        425,
+        434,
+        443
+      ],
+      "original_pass": true,
+      "original_score": 1118.45,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1118.45,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 7,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        444,
+        458,
+        473,
+        488,
+        502
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 8,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        503,
+        518,
+        520,
+        537,
+        554,
+        571
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 9,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        572,
+        591,
+        610,
+        629,
+        648
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 10,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        649,
+        667,
+        685,
+        703,
+        717,
+        721
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 11,
+      "shot_intent": "dialogue_cu",
+      "sample_frames": [
+        722,
+        747,
+        773,
+        799,
+        824
+      ],
+      "original_pass": true,
+      "original_score": 1119.85,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1119.85,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 12,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        825,
+        837,
+        850,
+        863,
+        875
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 13,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        876,
+        886,
+        897,
+        919,
+        940,
+        961
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 14,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        962,
+        977,
+        992,
+        1007,
+        1022
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 15,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        1023,
+        1042,
+        1061,
+        1080,
+        1099
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 16,
+      "shot_intent": "dialogue_cu",
+      "sample_frames": [
+        1100,
+        1114,
+        1128,
+        1142,
+        1156
+      ],
+      "original_pass": true,
+      "original_score": 1118.36,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1118.36,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 17,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        1157,
+        1182,
+        1208,
+        1233,
+        1258
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 18,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        1259,
+        1282,
+        1306,
+        1310,
+        1329,
+        1352
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 19,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        1353,
+        1362,
+        1371,
+        1380,
+        1381,
+        1388
+      ],
+      "original_pass": false,
+      "original_score": 69.33,
+      "original_fail_reasons": [
+        "subject_facing_camera_but_occluded(face_vis=0.00)"
+      ],
+      "repaired": true,
+      "selected_strategy": "front_3q_right_clear",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1109.0,
+      "final_fail_reasons": [],
+      "candidates_tried": [
+        {
+          "strategy": "front_3q_right_clear",
+          "pass": true,
+          "score": 1100.0,
+          "effective_score": 1109.0,
+          "fail_reasons": []
+        },
+        {
+          "strategy": "front_3q_left_clear",
+          "pass": true,
+          "score": 1095.75,
+          "effective_score": 1104.25,
+          "fail_reasons": []
+        },
+        {
+          "strategy": "wide_clear_hero_pair",
+          "pass": true,
+          "score": 1100.0,
+          "effective_score": 1107.5,
+          "fail_reasons": []
+        },
+        {
+          "strategy": "elevated_subject_clear",
+          "pass": true,
+          "score": 1100.0,
+          "effective_score": 1103.0,
+          "fail_reasons": []
+        }
+      ]
+    },
+    {
+      "shot_idx": 20,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        1389,
+        1409,
+        1429,
+        1449,
+        1462,
+        1468
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 21,
+      "shot_intent": "dialogue_cu",
+      "sample_frames": [
+        1469,
+        1475,
+        1481,
+        1487,
+        1493
+      ],
+      "original_pass": true,
+      "original_score": 1119.04,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1119.04,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 22,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        1494,
+        1508,
+        1523,
+        1537,
+        1551
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 23,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        1552,
+        1578,
+        1604,
+        1630,
+        1647,
+        1656
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 24,
+      "shot_intent": "dialogue_cu",
+      "sample_frames": [
+        1657,
+        1670,
+        1684,
+        1697,
+        1710
+      ],
+      "original_pass": true,
+      "original_score": 1119.26,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1119.26,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 25,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        1711,
+        1724,
+        1737,
+        1743,
+        1750,
+        1762
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 26,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        1763,
+        1783,
+        1803,
+        1823,
+        1833,
+        1843
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 27,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        1844,
+        1866,
+        1888,
+        1910,
+        1932
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 28,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        1933,
+        1946,
+        1960,
+        1974,
+        1987
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 29,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        1988,
+        2016,
+        2044,
+        2072,
+        2100
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 30,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        2101,
+        2125,
+        2150,
+        2175,
+        2199
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 31,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        2200,
+        2213,
+        2226,
+        2239,
+        2252
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 32,
+      "shot_intent": "establish_wide",
+      "sample_frames": [
+        2253,
+        2279,
+        2306,
+        2333,
+        2359
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 33,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        2360,
+        2387,
+        2415,
+        2442,
+        2469
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 34,
+      "shot_intent": "action_medium",
+      "sample_frames": [
+        2470,
+        2501,
+        2533,
+        2564,
+        2595
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    },
+    {
+      "shot_idx": 35,
+      "shot_intent": "reveal_wide",
+      "sample_frames": [
+        2596,
+        2597,
+        2632,
+        2668,
+        2704,
+        2739
+      ],
+      "original_pass": true,
+      "original_score": 1100.0,
+      "original_fail_reasons": [],
+      "repaired": false,
+      "selected_strategy": "original",
+      "blocked_shot": false,
+      "final_pass": true,
+      "final_score": 1100.0,
+      "final_fail_reasons": [],
+      "candidates_tried": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "the_ocean_pulls_back_010_style_v1",
+  "classification": "STYLE_MATCH_NOT_CLONE",
+  "reference_audio_rights_status": "UNVERIFIED_PUBLIC_YOUTUBE_AUDIO",
+  "cloning_performed": false,
+  "reference_audio_redistributed": false,
+  "synthesizer_model": "hexgrad/Kokoro-82M",
+  "synthesizer_license": "Apache-2.0",
+  "commercial_and_public_output_basis": "Synthesized exclusively from Apache-2.0 Kokoro-82M pretrained speaker tensors with non-identifying acoustic style calibration; zero source audio bytes, zero speaker embeddings, and zero reference transcripts embedded or distributed."
+}

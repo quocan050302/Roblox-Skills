@@ -1,0 +1,40 @@
+{
+  "source_filename": "YTSave.to_Shorts_Media_YC7kiScw35Q_The-Ocean-Pulls-Back_010_128k.m4a",
+  "duration_s": 135.7903,
+  "sample_rate_hz": 24000,
+  "peak_linear": 0.66794,
+  "clipped_samples": 0,
+  "rms_db": -17.29,
+  "p10_background_floor_db": -26.96,
+  "p50_db": -18.97,
+  "p90_db": -13.62,
+  "silence_pct_below_m42db": 0.04,
+  "background_music_or_bed_likely": true,
+  "voiced_f0_count": 2458,
+  "voiced_f0_median_hz": 179.1,
+  "voiced_f0_p25_p75_hz": [
+    143.7,
+    214.3
+  ],
+  "envelope_cadence_hz": 4.58,
+  "candidate_clean_5s_windows": [
+    {
+      "dyn_db": 13.1,
+      "t0_s": 82.5,
+      "t1_s": 87.5,
+      "mean_db": -19.09
+    },
+    {
+      "dyn_db": 12.95,
+      "t0_s": 57.5,
+      "t1_s": 62.5,
+      "mean_db": -20.98
+    },
+    {
+      "dyn_db": 12.88,
+      "t0_s": 130.0,
+      "t1_s": 135.0,
+      "mean_db": -20.48
+    }
+  ]
+}

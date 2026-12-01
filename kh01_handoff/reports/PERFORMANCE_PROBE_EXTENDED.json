@@ -1,0 +1,105 @@
+{
+  "k3_probe": {
+    "rc": 0,
+    "wall_s": 96.015,
+    "sec_per_frame": 5.334,
+    "telemetry": {
+      "expected_frames": 18,
+      "frames_on_disk": 18,
+      "missing": 0,
+      "mode": "persistent_dynamic",
+      "order": "forward",
+      "pool_summary": {
+        "duration_s": 95.791,
+        "dyn_chunk": 6,
+        "frame_time_p50_s": 15.1105,
+        "frame_time_p95_s": 19.1363,
+        "frames_promoted": 18,
+        "frames_requested": 18,
+        "late_lease_rejects": 0,
+        "mode": "persistent_dynamic",
+        "peak_rss_mb": 0.0,
+        "startup_times_s": [
+          0.835,
+          0.885,
+          0.892
+        ],
+        "ts_utc": "2026-12-01T10:20:32Z",
+        "worker_restarts": 0,
+        "workers_k": 3
+      },
+      "wall_s": 95.8,
+      "workers": 3
+    }
+  },
+  "k2_c9_probe": {
+    "rc": 0,
+    "wall_s": 94.063,
+    "sec_per_frame": 5.226,
+    "telemetry": {
+      "expected_frames": 18,
+      "frames_on_disk": 18,
+      "missing": 0,
+      "mode": "persistent_dynamic",
+      "order": "forward",
+      "pool_summary": {
+        "duration_s": 93.845,
+        "dyn_chunk": 9,
+        "frame_time_p50_s": 10.3342,
+        "frame_time_p95_s": 12.4633,
+        "frames_promoted": 18,
+        "frames_requested": 18,
+        "late_lease_rejects": 0,
+        "mode": "persistent_dynamic",
+        "peak_rss_mb": 0.0,
+        "startup_times_s": [
+          0.831,
+          0.836
+        ],
+        "ts_utc": "2026-12-01T10:22:06Z",
+        "worker_restarts": 0,
+        "workers_k": 2
+      },
+      "wall_s": 93.85,
+      "workers": 2
+    }
+  },
+  "resume_probe_4f": {
+    "rc1": 0,
+    "rc2": 0,
+    "out_jpgs": [
+      "00000.jpg",
+      "00234.jpg",
+      "00610.jpg",
+      "01600.jpg"
+    ],
+    "ledger_entries": 4,
+    "telemetry": {
+      "expected_frames": 4,
+      "frames_on_disk": 4,
+      "missing": 0,
+      "mode": "persistent_dynamic",
+      "order": "forward",
+      "pool_summary": {
+        "duration_s": 12.614,
+        "dyn_chunk": 2,
+        "frame_time_p50_s": 6.6289,
+        "frame_time_p95_s": 6.6289,
+        "frames_promoted": 2,
+        "frames_requested": 2,
+        "late_lease_rejects": 0,
+        "mode": "persistent_dynamic",
+        "peak_rss_mb": 0.0,
+        "startup_times_s": [
+          0.702
+        ],
+        "ts_utc": "2026-12-01T10:22:30Z",
+        "worker_restarts": 0,
+        "workers_k": 1
+      },
+      "wall_s": 12.65,
+      "workers": 1
+    },
+    "pass": true
+  }
+}
