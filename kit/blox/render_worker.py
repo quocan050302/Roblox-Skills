@@ -68,7 +68,8 @@ def _process_rss_mb():
 
 
 def _emit(payload):
-    sys.stdout.write(EVENT_PREFIX + json.dumps(payload, separators=(',', ':')) + '\n')
+    # Leading newline prevents Blender C stdout without trailing newline from corrupting EVENT_PREFIX!
+    sys.stdout.write('\n' + EVENT_PREFIX + json.dumps(payload, separators=(',', ':')) + '\n')
     sys.stdout.flush()
 
 

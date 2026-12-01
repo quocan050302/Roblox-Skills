@@ -161,12 +161,24 @@ _TRANSPARENT_MAT_NAMES = frozenset({
 })
 
 
+_ROLE_CACHE: Dict[Tuple[int, str, frozenset], Dict[str, Any]] = {}
+
+
+def clear_role_cache() -> None:
+    _ROLE_CACHE.clear()
+
+
 def resolve_object_owner_and_role(ob: Any, cast_names: Optional[set] = None) -> Dict[str, Any]:
     """Resolve true evaluated actor ownership, anatomical/semantic role, and transparency without prefix-only fragility."""
     if ob is None:
         return {'owner': '', 'role': 'none', 'category': 'none', 'transparent': False}
 
     c_set = cast_names or set()
+    cache_key = (id(ob), str(getattr(ob, 'name', '')), frozenset(c_set))
+    cached = _ROLE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
     owner = str(ob.get('rbx_owner') or '')
     role = str(ob.get('rbx_role') or '')
     sem_cls = str(ob.get('rbx_semantic_class') or '')
@@ -220,12 +232,16 @@ def resolve_object_owner_and_role(ob: Any, cast_names: Optional[set] = None) -> 
     else:
         cat = 'prop'
 
-    return {
+    res = {
         'owner': owner,
         'role': role or sem_cls or 'other',
         'category': cat,
         'transparent': transparent,
     }
+    if len(_ROLE_CACHE) > 4096:
+        _ROLE_CACHE.clear()
+    _ROLE_CACHE[cache_key] = res
+    return res
 
 
 def _raycast_first_opaque(

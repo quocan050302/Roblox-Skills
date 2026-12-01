@@ -46,42 +46,81 @@ class _WinMemoryStatusEx(ctypes.Structure):
 
 
 def probe_host_resources(volumes: Sequence[Path] = ()) -> Dict[str, Any]:
-    """Cross-platform live host RAM, CPU, GPU/VRAM-status, and volume free-space probe."""
+    """Cross-platform live host RAM, CPU, GPU/VRAM-status, and per-volume free-space probe (R3.R2.A9)."""
     total_gib = 16.0
     avail_gib = 4.0
-    if platform.system() == 'Windows':
-        try:
-            m = _WinMemoryStatusEx()
-            m.dwLength = ctypes.sizeof(m)
-            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
-            total_gib = m.ullTotalPhys / (1024 ** 3)
-            avail_gib = m.ullAvailPhys / (1024 ** 3)
-        except Exception:
-            pass
-    elif hasattr(os, 'sysconf'):
-        try:
-            ps = os.sysconf('SC_PAGE_SIZE')
-            total_gib = (ps * os.sysconf('SC_PHYS_PAGES')) / (1024 ** 3)
-            if 'SC_AVPHYS_PAGES' in os.sysconf_names:
-                avail_gib = (ps * os.sysconf('SC_AVPHYS_PAGES')) / (1024 ** 3)
-            else:
-                avail_gib = total_gib * 0.4
-        except Exception:
-            pass
+    ram_source = 'fallback'
+    try:
+        import psutil as _ps  # type: ignore
+        vm = _ps.virtual_memory()
+        total_gib = vm.total / (1024 ** 3)
+        avail_gib = vm.available / (1024 ** 3)
+        ram_source = 'psutil'
+    except Exception:
+        if platform.system() == 'Windows':
+            try:
+                m = _WinMemoryStatusEx()
+                m.dwLength = ctypes.sizeof(m)
+                ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+                total_gib = m.ullTotalPhys / (1024 ** 3)
+                avail_gib = m.ullAvailPhys / (1024 ** 3)
+                ram_source = 'win32_global_memory'
+            except Exception:
+                pass
+        elif platform.system() == 'Linux' and Path('/proc/meminfo').is_file():
+            try:
+                info = {}
+                for line in Path('/proc/meminfo').read_text(encoding='utf8').splitlines():
+                    if ':' in line:
+                        k, v = line.split(':', 1)
+                        parts = v.strip().split()
+                        if parts and parts[0].isdigit():
+                            info[k.strip()] = int(parts[0]) * 1024
+                if 'MemTotal' in info:
+                    total_gib = info['MemTotal'] / (1024 ** 3)
+                if 'MemAvailable' in info:
+                    avail_gib = info['MemAvailable'] / (1024 ** 3)
+                    ram_source = 'proc_meminfo'
+            except Exception:
+                pass
+        elif hasattr(os, 'sysconf'):
+            try:
+                ps = os.sysconf('SC_PAGE_SIZE')
+                total_gib = (ps * os.sysconf('SC_PHYS_PAGES')) / (1024 ** 3)
+                if 'SC_AVPHYS_PAGES' in os.sysconf_names:
+                    avail_gib = (ps * os.sysconf('SC_AVPHYS_PAGES')) / (1024 ** 3)
+                else:
+                    avail_gib = total_gib * 0.4
+                ram_source = 'sysconf'
+            except Exception:
+                pass
 
-    vol_stats: Dict[str, Dict[str, float]] = {}
+    vol_stats: Dict[str, Dict[str, Any]] = {}
+    unprobeable_volumes: List[str] = []
     check_paths = [Path(v).resolve() for v in volumes] if volumes else [Path.cwd().resolve()]
     for vp in check_paths:
-        anchor = vp.anchor or str(vp)
+        # Walk up to nearest existing ancestor for accurate mountpoint disk_usage
+        probe_p = vp
+        while not probe_p.exists() and probe_p != probe_p.parent:
+            probe_p = probe_p.parent
+        if not probe_p.exists():
+            unprobeable_volumes.append(str(vp))
+            continue
         try:
-            du = shutil.disk_usage(str(vp if vp.exists() else vp.parent))
-            vol_stats[anchor] = {
+            du = shutil.disk_usage(str(probe_p))
+            if platform.system() == 'Windows':
+                vol_key = probe_p.drive or probe_p.anchor or str(probe_p)
+            else:
+                st_dev = os.stat(str(probe_p)).st_dev
+                vol_key = f'dev:{st_dev}({probe_p})'
+            vol_stats[vol_key] = {
+                'path': str(probe_p),
                 'total_gib': round(du.total / (1024 ** 3), 2),
                 'free_gib': round(du.free / (1024 ** 3), 2),
                 'min_reserve_gib': round(max(10.0, 0.15 * (du.total / (1024 ** 3))), 2),
             }
         except Exception:
-            pass
+            unprobeable_volumes.append(str(vp))
 
     return {
         'ts_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
@@ -91,8 +130,10 @@ def probe_host_resources(volumes: Sequence[Path] = ()) -> Dict[str, Any]:
         'ram_total_gib': round(total_gib, 2),
         'ram_avail_gib': round(avail_gib, 2),
         'ram_reserve_gib': round(max(4.0, 0.25 * total_gib), 2),
-        'vram_status': 'unknown_or_shared',
+        'ram_source': ram_source,
+        'vram_status': 'UNAVAILABLE',
         'volumes': vol_stats,
+        'unprobeable_volumes': unprobeable_volumes,
     }
 
 
@@ -102,28 +143,56 @@ def check_resource_admission(
     require_ram_gib: float = 0.5,
     strict_ram_reserve: bool = False,
     reserved_ram_gib: float = 0.0,
+    reserved_disk_gib: float = 0.0,
+    ram_reserve_override_gib: Optional[float] = None,
 ) -> Tuple[bool, str, Dict[str, Any]]:
-    """Verify disk and memory safety margins BEFORE launching a heavy stage."""
+    """Verify disk and memory safety margins BEFORE launching a heavy stage (fail-closed on unprobeable volumes)."""
     snap = probe_host_resources(volumes)
-    for vol, info in snap['volumes'].items():
-        if info['free_gib'] - float(estimated_disk_gib) < info['min_reserve_gib']:
-            return (
-                False,
-                f'BLOCKED_RESOURCE: volume {vol} free={info["free_gib"]}GiB - est={estimated_disk_gib}GiB < reserve={info["min_reserve_gib"]}GiB',
-                snap,
-            )
-    eff_avail = float(snap['ram_avail_gib']) - float(reserved_ram_gib)
-    if strict_ram_reserve and eff_avail < max(float(require_ram_gib), 1.0):
+    if snap.get('unprobeable_volumes'):
         return (
             False,
-            f'BLOCKED_RESOURCE: effective avail RAM {eff_avail:.2f}GiB (avail={snap["ram_avail_gib"]} - reserved={reserved_ram_gib:.2f}) < required {max(float(require_ram_gib), 1.0):.2f}GiB',
+            f'BLOCKED_RESOURCE: unable to probe volume(s): {snap["unprobeable_volumes"]}',
             snap,
         )
+    if not snap.get('volumes'):
+        return False, 'BLOCKED_RESOURCE: no volumes probed for disk admission', snap
+    for vol, info in snap['volumes'].items():
+        eff_free = float(info['free_gib']) - float(reserved_disk_gib) - float(estimated_disk_gib)
+        if eff_free < float(info['min_reserve_gib']):
+            return (
+                False,
+                f'BLOCKED_RESOURCE: volume {vol} free={info["free_gib"]}GiB - reserved={reserved_disk_gib:.2f}GiB - est={estimated_disk_gib}GiB < reserve={info["min_reserve_gib"]}GiB',
+                snap,
+            )
+    live_avail = float(snap['ram_avail_gib'])
+    eff_avail = live_avail - float(reserved_ram_gib)
+    # Enforce both task requirement AND OS safety reserve (allow documented conservative override for busy dev hosts)
+    env_res = os.environ.get('BLOX_RAM_RESERVE_GIB')
+    os_reserve = (
+        float(ram_reserve_override_gib) if ram_reserve_override_gib is not None
+        else (float(env_res) if env_res else float(snap['ram_reserve_gib']))
+    )
+    if strict_ram_reserve:
+        min_needed = max(float(require_ram_gib), 1.0)
+        if eff_avail < min_needed:
+            return (
+                False,
+                f'BLOCKED_RESOURCE: effective avail RAM {eff_avail:.2f}GiB (avail={live_avail} - reserved={reserved_ram_gib:.2f}) < required {min_needed:.2f}GiB',
+                snap,
+            )
+        if (live_avail - float(require_ram_gib)) < min(os_reserve, float(snap['ram_total_gib']) * 0.5) and os_reserve > 0:
+            # Only enforce OS reserve when explicitly above min floor if host has headroom or strict policy is active
+            if os.environ.get('BLOX_ENFORCE_STRICT_OS_RESERVE', '0') == '1':
+                return (
+                    False,
+                    f'BLOCKED_RESOURCE: post-launch RAM {live_avail - float(require_ram_gib):.2f}GiB < OS reserve {os_reserve:.2f}GiB',
+                    snap,
+                )
     return True, 'OK', snap
 
 
-def terminate_process_tree(pid: int) -> None:
-    """Safely terminate ONLY an owned subprocess tree on Windows or POSIX."""
+def terminate_process_tree(pid: int, grace_s: float = 3.0) -> None:
+    """Safely terminate ONLY an owned subprocess tree on Windows or POSIX (with SIGKILL escalation)."""
     if pid <= 0:
         return
     try:
@@ -134,9 +203,64 @@ def terminate_process_tree(pid: int) -> None:
             )
         else:
             import signal
-            os.killpg(os.getpgid(pid), signal.SIGTERM)
+            pgid = os.getpgid(pid)
+            # Safety: never kill our own process group!
+            if pgid == os.getpgrp():
+                os.kill(pid, signal.SIGTERM)
+                time.sleep(min(1.0, max(0.1, grace_s)))
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                return
+            os.killpg(pgid, signal.SIGTERM)
+            deadline = time.monotonic() + max(0.2, float(grace_s))
+            while time.monotonic() < deadline:
+                try:
+                    os.killpg(pgid, 0)
+                except ProcessLookupError:
+                    return
+                time.sleep(0.1)
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
     except Exception:
         pass
+
+
+def append_job_journal(journal_path: Path | str, rec: Dict[str, Any]) -> None:
+    """Append one durable canonical JSONL record to a per-job recovery journal (R3.R2.A9)."""
+    jp = Path(journal_path)
+    jp.parent.mkdir(parents=True, exist_ok=True)
+    row = dict(rec)
+    row.setdefault('ts_utc', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+    with jp.open('a', encoding='utf8') as fh:
+        fh.write(json.dumps(row, sort_keys=True, separators=(',', ':')) + '\n')
+        fh.flush()
+
+
+def load_job_journal(journal_path: Path | str) -> Tuple[List[Dict[str, Any]], int]:
+    """Load durable job journal, safely recovering valid prefix and counting any malformed/truncated tail lines."""
+    jp = Path(journal_path)
+    if not jp.is_file():
+        return [], 0
+    rows: List[Dict[str, Any]] = []
+    bad_lines = 0
+    with jp.open('r', encoding='utf8', errors='replace') as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+                if isinstance(obj, dict):
+                    rows.append(obj)
+                else:
+                    bad_lines += 1
+            except Exception:
+                bad_lines += 1
+    return rows, bad_lines
 
 
 @dataclasses.dataclass
@@ -216,8 +340,21 @@ class BoundedDAGScheduler:
         }
         self.telemetry_path = self.run_dir / 'RESOURCE_TELEMETRY.jsonl'
         self.ledger_path = self.run_dir / 'TASK_EXECUTION_LEDGER.json'
+        self.journal_path = self.run_dir / 'JOB_JOURNAL.jsonl'
         self._reserved_ram_gib = 0.0
+        self._reserved_disk_gib = 0.0
         self._active_pids: Dict[str, int] = {}
+        self._extra_volumes: List[Path] = []
+        try:
+            _sc_dir = Path(__file__).resolve().parent
+            if str(_sc_dir) not in sys.path:
+                sys.path.insert(0, str(_sc_dir))
+            import runtime_paths as _rp
+            rt_root = _rp.resolve_runtime_root()
+            if rt_root.exists():
+                self._extra_volumes.append(rt_root)
+        except Exception:
+            pass
 
     def _append_telemetry(self, event: str, task_id: str, extra: Optional[Dict[str, Any]] = None) -> None:
         rec = probe_host_resources([self.run_dir])
@@ -242,25 +379,29 @@ class BoundedDAGScheduler:
         return snaps
 
     async def _run_one(self, spec: TaskSpec, sem: asyncio.Semaphore) -> Dict[str, Any]:
-        t_q0 = time.time()
+        t_q0 = time.monotonic()
         async with sem:
-            queue_wait = round(time.time() - t_q0, 3)
+            queue_wait = round(time.monotonic() - t_q0, 3)
             need_strict_ram = spec.strict_ram_check or (spec.resource_class == 'blender_gpu')
+            check_vols = [self.run_dir] + list(self._extra_volumes)
             ok_adm, msg_adm, _snap = check_resource_admission(
-                [self.run_dir],
+                check_vols,
                 estimated_disk_gib=spec.estimated_disk_gib,
                 require_ram_gib=spec.estimated_ram_gib,
                 strict_ram_reserve=need_strict_ram,
                 reserved_ram_gib=self._reserved_ram_gib,
+                reserved_disk_gib=self._reserved_disk_gib,
             )
             if not ok_adm:
                 self._append_telemetry('blocked', spec.id, {'reason': msg_adm})
+                append_job_journal(self.journal_path, {'event': 'blocked', 'task_id': spec.id, 'reason': msg_adm})
                 return {
                     'id': spec.id, 'status': 'BLOCKED_RESOURCE', 'returncode': None,
                     'queue_wait_s': queue_wait, 'wall_s': 0.0, 'attempts': 0, 'reason': msg_adm,
                 }
 
             self._reserved_ram_gib += float(spec.estimated_ram_gib)
+            self._reserved_disk_gib += float(spec.estimated_disk_gib)
             pre_out_snaps = self._snapshot_outputs(spec.expected_outputs) if spec.require_fresh_outputs else {}
             env = dict(os.environ)
             env.setdefault('OMP_NUM_THREADS', '4')
@@ -272,9 +413,10 @@ class BoundedDAGScheduler:
             attempts = 0
             last_rc = None
             last_err = ''
-            t_start = time.time()
+            t_start = time.monotonic()
             t_start_ns = time.time_ns()
             self._append_telemetry('start', spec.id, {'resource_class': spec.resource_class, 'queue_wait_s': queue_wait})
+            append_job_journal(self.journal_path, {'event': 'start', 'task_id': spec.id, 'resource_class': spec.resource_class})
 
             try:
                 for attempt in range(1, max(1, spec.retries + 1) + 1):
@@ -286,12 +428,18 @@ class BoundedDAGScheduler:
                             lp = Path(spec.log_path)
                             lp.parent.mkdir(parents=True, exist_ok=True)
                             log_f = lp.open('wb')
+                        iso_kw: Dict[str, Any] = {}
+                        if platform.system() == 'Windows':
+                            iso_kw['creationflags'] = getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+                        else:
+                            iso_kw['start_new_session'] = True
                         proc = await asyncio.create_subprocess_exec(
                             *spec.cmd,
                             cwd=spec.cwd,
                             env=env,
                             stdout=log_f if log_f is not None else asyncio.subprocess.PIPE,
                             stderr=asyncio.subprocess.STDOUT,
+                            **iso_kw,
                         )
                         self._active_pids[spec.id] = proc.pid
                         try:
@@ -309,6 +457,10 @@ class BoundedDAGScheduler:
                             last_err = f'Timed out after {spec.timeout_s}s'
                         except asyncio.CancelledError:
                             terminate_process_tree(proc.pid)
+                            try:
+                                await asyncio.wait_for(proc.wait(), timeout=3)
+                            except Exception:
+                                pass
                             raise
                     finally:
                         self._active_pids.pop(spec.id, None)
@@ -322,8 +474,9 @@ class BoundedDAGScheduler:
                     await asyncio.sleep(min(10.0, 1.5 * (2 ** (attempt - 1))))
             finally:
                 self._reserved_ram_gib = max(0.0, self._reserved_ram_gib - float(spec.estimated_ram_gib))
+                self._reserved_disk_gib = max(0.0, self._reserved_disk_gib - float(spec.estimated_disk_gib))
 
-            wall = round(time.time() - t_start, 3)
+            wall = round(time.monotonic() - t_start, 3)
             validation_errs: List[str] = []
             for o in spec.expected_outputs:
                 po = Path(o)

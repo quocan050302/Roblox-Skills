@@ -225,11 +225,24 @@ def build_caption_cues(
     return cues
 
 
+_FONT_CACHE: Dict[Tuple[str, int], ImageFont.FreeTypeFont] = {}
+
+
 def _load_font(size: int, font_path: Optional[str] = None) -> ImageFont.FreeTypeFont:
     fp = font_path or str(DEFAULT_FONT)
+    sz = max(12, int(size))
+    key = (fp, sz)
+    cached = _FONT_CACHE.get(key)
+    if cached is not None:
+        return cached
     if os.path.isfile(fp):
-        return ImageFont.truetype(fp, max(12, int(size)))
-    return ImageFont.load_default()
+        fnt = ImageFont.truetype(fp, sz)
+    else:
+        fnt = ImageFont.load_default()
+    if len(_FONT_CACHE) > 256:
+        _FONT_CACHE.clear()
+    _FONT_CACHE[key] = fnt
+    return fnt
 
 
 def _wrap_tokens(tokens: List[Dict[str, Any]], font: ImageFont.FreeTypeFont, max_w: float) -> List[List[Dict[str, Any]]]:

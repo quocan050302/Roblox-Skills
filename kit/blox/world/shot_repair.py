@@ -307,6 +307,12 @@ def verify_and_repair_world_shot(
     best_strat = 'original'
     best_reasons = orig_reasons
 
+    # R3.R2.A3: Pre-plan all candidate trajectories, then flip evaluation loop to OUTER=frame, INNER=candidate!
+    # Eliminates up to 7x redundant sc.frame_set(sf) calls while producing 100% IDENTICAL rows, scores & winner!
+    import bpy
+    from mathutils import Vector
+
+    planned = []
     for strat_name, patched_shot, bonus in candidates:
         cand_traj = plan_world_shot_trajectory(
             shot=patched_shot,
@@ -318,9 +324,38 @@ def verify_and_repair_world_shot(
             aspect=aspect,
             seed=seed + shot_idx * 13,
         )
-        c_pass, c_score, _c_rows, c_reasons = _evaluate_trajectory_on_frames(
-            sc, cam, world_rt, patched_shot, shot_idx, f0, cand_traj, sample_frames, fps, cast,
-        )
+        planned.append((strat_name, patched_shot, bonus, cand_traj))
+
+    cand_rows: List[List[Dict[str, Any]]] = [[] for _ in planned]
+    ox, oy, oz = world_rt.origin
+    for sf in sample_frames:
+        sc.frame_set(sf)
+        for ci, (_sn, patched_shot, _bon, cand_traj) in enumerate(planned):
+            pos_arr = cand_traj['positions']
+            tgt_arr = cand_traj['targets']
+            lens = float(cand_traj['lens'])
+            lf = max(0, min(len(pos_arr) - 1, sf - f0))
+            eye_w = (ox + float(pos_arr[lf, 0]), oy + float(pos_arr[lf, 1]), oz + float(pos_arr[lf, 2]))
+            tgt_w = (ox + float(tgt_arr[lf, 0]), oy + float(tgt_arr[lf, 1]), oz + float(tgt_arr[lf, 2]))
+            eye_safe, _ = enforce_bvh_camera_clearance(eye_w, tgt_w, world_rt.bvh)
+            cam.location = Vector(eye_safe)
+            cam.rotation_euler = (Vector(tgt_w) - Vector(eye_safe)).to_track_quat('-Z', 'Y').to_euler()
+            cam.data.lens = lens
+            bpy.context.view_layer.update()
+            dg = bpy.context.evaluated_depsgraph_get()
+            row = camera_truth.evaluate_frame_truth(
+                sc, dg, cam, patched_shot, shot_idx, sf, fps, cast, bvh=world_rt.bvh,
+            )
+            cand_rows[ci].append(row)
+
+    for ci, (strat_name, _patched_shot, bonus, cand_traj) in enumerate(planned):
+        rows_c = cand_rows[ci]
+        c_pass = all(bool(r['intent_pass']) for r in rows_c)
+        c_reasons = sorted(set(rr for r in rows_c if not r['intent_pass'] for rr in (r.get('fail_reasons') or [])))
+        scores = [float(r['quality_score']) for r in rows_c]
+        min_s = min(scores) if scores else 0.0
+        mean_s = (sum(scores) / float(len(scores))) if scores else 0.0
+        c_score = round((1000.0 if c_pass else 0.0) + 0.65 * min_s + 0.35 * mean_s, 2)
         eff_score = round(c_score + (bonus if c_pass else 0.0), 2)
         rec['candidates_tried'].append({
             'strategy': strat_name,

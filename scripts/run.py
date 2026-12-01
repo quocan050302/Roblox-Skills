@@ -142,6 +142,16 @@ class Runner:
         self.env['BLOX_BRANDING'] = '1' if self.branding else '0'
         self.env['BLOX_POST_WORKERS'] = str(self.post_workers)
         self.env['BLOX_POST_PROCS'] = str(self.post_workers)
+        if getattr(args, 'encoder', None):
+            self.env['BLOX_ENCODER'] = str(args.encoder)
+        if getattr(args, 'incremental', False):
+            self.env['BLOX_INCREMENTAL'] = '1'
+        if getattr(args, 'cache_dir', None):
+            self.env['BLOX_RENDER_CACHE_DIR'] = str(args.cache_dir)
+        if getattr(args, 'no_adaptive_chunks', False):
+            self.env['BLOX_ADAPTIVE_CHUNKS'] = '0'
+        elif getattr(args, 'adaptive_render', False):
+            self.env['BLOX_ADAPTIVE_CHUNKS'] = '1'
         self.env.setdefault('OMP_NUM_THREADS', '4')
         self.env.setdefault('OPENBLAS_NUM_THREADS', '4')
 
@@ -159,6 +169,9 @@ class Runner:
             'no_voice': self.no_voice,
             'resume': not self.args.clean_frames,
             'isolate_stale': self.args.isolate_stale,
+            'incremental': bool(getattr(self.args, 'incremental', False) or self.env.get('BLOX_INCREMENTAL') == '1'),
+            'adaptive_chunks': not bool(getattr(self.args, 'no_adaptive_chunks', False) or self.env.get('BLOX_ADAPTIVE_CHUNKS') == '0'),
+            'encoder': getattr(self.args, 'encoder', None) or self.env.get('BLOX_ENCODER', 'auto'),
             'voice_backend': self.args.voice_backend,
             'offline': self.offline,
             'allow_music_download': self.allow_music_download,
@@ -358,8 +371,16 @@ class Runner:
             cmd.append('--isolate-stale')
         if self.legacy_render:
             cmd.append('--legacy-render')
+        if getattr(self.args, 'incremental', False):
+            cmd.append('--incremental')
+        if getattr(self.args, 'cache_dir', None):
+            cmd += ['--cache-dir', str(self.args.cache_dir)]
+        if getattr(self.args, 'no_adaptive_chunks', False):
+            cmd.append('--no-adaptive-chunks')
+        if getattr(self.args, 'frame_timeout', None):
+            cmd += ['--frame-timeout', str(self.args.frame_timeout)]
 
-        # HF1.ASYNC 10.1 + 10.5: Safely overlap `post.py --mix-only` alongside Blender render via BoundedDAGScheduler!
+        # HF1.ASYNC 10.1 + 10.5 + R3.R2.A2/A9: Safely overlap `post.py --mix-only` alongside Blender render!
         can_overlap = (
             overlap_audio_mix
             and not self.legacy_render
@@ -369,8 +390,9 @@ class Runner:
         if can_overlap:
             import asyncio as _aio
             import task_scheduler as _ts
+            est_render_ram = round(min(8.0, max(2.4, 2.4 * int(self.procs))), 2)
             ok_adm, _msg, _snap = _ts.check_resource_admission(
-                [Path(self.d)], estimated_disk_gib=0.35, require_ram_gib=4.0, strict_ram_reserve=True,
+                [Path(self.d)], estimated_disk_gib=0.35, require_ram_gib=est_render_ram, strict_ram_reserve=True,
             )
             if ok_adm:
                 print('   [async pipeline] overlapping render_par || post --mix-only via BoundedDAGScheduler', flush=True)
@@ -378,12 +400,13 @@ class Runner:
                 sp_r = self.spec()
                 est_frames = max(1, int(math.ceil(float(sp_r.get('dur', 30.0)) * int(sp_r.get('fps', 30)))))
                 default_job_timeout = max(7200.0, min(43200.0, est_frames * 25.0))
-                render_job_timeout = float(os.environ.get('BLOX_RENDER_JOB_TIMEOUT') or os.environ.get('BLOX_WORKER_TIMEOUT') or default_job_timeout)
+                # R3.R2.A9 FIX: Separate total job deadline (BLOX_RENDER_JOB_TIMEOUT) from per-chunk timeout (BLOX_WORKER_TIMEOUT)!
+                render_job_timeout = float(os.environ.get('BLOX_RENDER_JOB_TIMEOUT') or default_job_timeout)
                 tasks = [
                     _ts.TaskSpec(
                         id='render_frames', cmd=cmd, resource_class='blender_gpu',
                         env=self.env, timeout_s=render_job_timeout,
-                        estimated_ram_gib=2.8, log_path=self.p('render.log'),
+                        estimated_ram_gib=est_render_ram, log_path=self.p('render.log'),
                     ),
                     _ts.TaskSpec(
                         id='premix_audio',
@@ -460,6 +483,12 @@ def build_parser():
     ap.add_argument('--clean-frames', action='store_true', help='Wipe frames/ before render (disables checkpoint/resume)')
     ap.add_argument('--isolate-stale', action='store_true', help='Quarantine mismatched stale frames instead of aborting on resume')
     ap.add_argument('--legacy-render', action='store_true', help='Use legacy per-chunk cold-spawn Blender batch renderer instead of persistent workers')
+    ap.add_argument('--adaptive-render', action='store_true', help='Explicitly enable adaptive cost-aware persistent chunk scheduling (default ON in persistent mode)')
+    ap.add_argument('--no-adaptive-chunks', action='store_true', help='Disable per-shot cost-aware chunk sizing (use fixed dynamic chunk + tail taper)')
+    ap.add_argument('--incremental', action='store_true', help='Enable verified shot-level content-addressed render cache & selective invalidation')
+    ap.add_argument('--cache-dir', default=None, help='Optional override directory for immutable shot-level render cache')
+    ap.add_argument('--frame-timeout', type=float, default=None, help='Per-frame worker inactivity watchdog timeout in seconds')
+    ap.add_argument('--encoder', default=None, choices=['auto', 'libx264', 'h264_nvenc', 'h264_qsv', 'h264_mf', 'h264_videotoolbox'], help='Video encoder selection (default: auto -> libx264/nvenc)')
     ap.add_argument('--procs', type=int, default=0, help='Blender render worker count (0 = BLOX_PROCS or safe auto from RAM)')
     ap.add_argument('--post-workers', type=int, default=None, help='Bounded post-compositing workers')
     ap.add_argument('--res-percent', type=int, default=None, help='Render resolution percentage (50 for fast preview)')

@@ -71,8 +71,9 @@ def _load_rgb_strict(path: Path) -> Tuple[Optional[np.ndarray], Optional[str]]:
         return None, f'corrupt_image:{path.name}:{exc}'
 
 
-def _frame_path(proj: Path, f: int) -> Optional[Path]:
-    for sub in ('frames', 'stills'):
+def _frame_path(proj: Path, f: int, *, allow_stills: bool = True) -> Optional[Path]:
+    subs = ('frames', 'stills') if allow_stills else ('frames',)
+    for sub in subs:
         p = proj / sub / f'{int(f):05d}.jpg'
         if p.is_file():
             return p
@@ -540,13 +541,14 @@ def audit_world_project(
             str(proj / 'frames'), 'Draft mode requires rendered frames or stills' if not avail_frames else '',
         )
 
+    allow_stills_fb = (eff_mode != 'release')
     if avail_frames:
-        check_fs = [f for f in sample_f_list if _frame_path(proj, f) is not None]
+        check_fs = [f for f in sample_f_list if _frame_path(proj, f, allow_stills=allow_stills_fb) is not None]
         if not check_fs:
             step = max(1, len(avail_frames) // 8)
             check_fs = avail_frames[::step][:8]
         for cf in check_fs:
-            fp = _frame_path(proj, cf)
+            fp = _frame_path(proj, cf, allow_stills=allow_stills_fb)
             arr, img_err = _load_rgb_strict(fp) if fp is not None else (None, 'missing')
             if img_err or arr is None:
                 exposure_audit['corrupt_frames'] += 1
@@ -568,7 +570,7 @@ def audit_world_project(
 
         # Supplementary pixel split check on establishing frame
         est_f = check_fs[0]
-        est_fp = _frame_path(proj, est_f)
+        est_fp = _frame_path(proj, est_f, allow_stills=allow_stills_fb)
         est_arr, _ = _load_rgb_strict(est_fp) if est_fp is not None else (None, 'missing')
         if est_arr is not None:
             biome_pixel_audit = {'evaluated': True, 'frame': est_f, **_analyze_same_frame_biome_split(est_arr)}

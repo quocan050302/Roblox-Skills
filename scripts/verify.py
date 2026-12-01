@@ -464,11 +464,49 @@ def verify_project(proj_dir, mp4_override=None, expect_w=None, expect_h=None, ex
             missing = [i for i in range(exp_src_frames) if f'{i:05d}.jpg' not in actual_names]
             extra = sorted(actual_names - expected_names)
             exp_dim_tuple = (expect_w or w, expect_h or h) if (expect_w or w) and (expect_h or h) else None
+            # Cryptographic ledger fast-path (verifies SHA-256 + byte size + dims against current render_key;
+            # falls back to full Pillow decode on miss or mismatch — NEVER trusts size/mtime alone!)
+            _v_ledger = {}
+            _v_mf = run_manifest.load_manifest(proj)
+            _v_rkey = (_v_mf or {}).get('render_key')
+            _v_lp = proj / 'FRAME_LEDGER.jsonl'
+            if _v_rkey and _v_lp.is_file():
+                try:
+                    for _rl in _v_lp.read_text(encoding='utf8', errors='replace').splitlines():
+                        _rl = _rl.strip()
+                        if not _rl:
+                            continue
+                        try:
+                            _rec = json.loads(_rl)
+                        except Exception:
+                            continue
+                        if (
+                            isinstance(_rec, dict)
+                            and _rec.get('status') == 'PROMOTED'
+                            and _rec.get('render_key') == _v_rkey
+                            and _rec.get('out_subdir') in (None, 'frames')
+                            and isinstance(_rec.get('frame'), int)
+                        ):
+                            _v_ledger[int(_rec['frame'])] = _rec
+                except Exception:
+                    _v_ledger = {}
             corrupt = []
+            ledger_fast_hits = 0
             for i in range(exp_src_frames):
                 if i in missing:
                     continue
-                ok, reason = run_manifest.validate_jpeg_file(frames_dir / f'{i:05d}.jpg', expected_dims=exp_dim_tuple)
+                fp_i = frames_dir / f'{i:05d}.jpg'
+                led_i = _v_ledger.get(i)
+                if led_i is not None and led_i.get('sha256') and led_i.get('dims'):
+                    ldims = tuple(int(x) for x in led_i['dims'])
+                    if (
+                        (exp_dim_tuple is None or ldims == tuple(exp_dim_tuple))
+                        and fp_i.stat().st_size == int(led_i.get('bytes', -1))
+                        and run_manifest.sha256_file(fp_i) == led_i.get('sha256')
+                    ):
+                        ledger_fast_hits += 1
+                        continue
+                ok, reason = run_manifest.validate_jpeg_file(fp_i, expected_dims=exp_dim_tuple)
                 if not ok:
                     corrupt.append(f'{i:05d}.jpg:{reason}')
             checks['frames'] = {
@@ -477,6 +515,7 @@ def verify_project(proj_dir, mp4_override=None, expect_w=None, expect_h=None, ex
                 'missing': len(missing),
                 'extra': len(extra),
                 'corrupt_or_wrong_dim': len(corrupt),
+                'ledger_sha_verified': ledger_fast_hits,
             }
             if missing:
                 failures.append(f'Missing rendered frames: {len(missing)}/{exp_src_frames} (first 10: {missing[:10]})')

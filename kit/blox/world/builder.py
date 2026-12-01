@@ -501,8 +501,9 @@ def build_world_in_scene(
         ambient_actors=settlement_rep.get('ambient_actors'),
     )
 
-    # Build BVH over static world buildings (both legacy & Sketch3D modular) + terrain for camera clearance & parity checks
-    bm_bvh = bmesh.new()
+    # Build BVH over static world buildings (both legacy & Sketch3D modular) + terrain using fast FromPolygons (R3.R2.A3)
+    all_verts = []
+    all_polys = []
     for ob in coll.objects:
         if ob.type != 'MESH':
             continue
@@ -512,18 +513,14 @@ def build_world_in_scene(
             or ob.name.startswith(('BldgWall_', 'BldgRoof_', 'ArchBldg_', 'ArchInterior_'))
             or sem in ('building', 'terrain')
         ):
-            bm_tmp = bmesh.new()
-            bm_tmp.from_mesh(ob.data)
-            bm_tmp.transform(ob.matrix_world)
-            for f in bm_tmp.faces:
-                try:
-                    vs = [bm_bvh.verts.new(v.co) for v in f.verts]
-                    bm_bvh.faces.new(vs)
-                except ValueError:
-                    pass
-            bm_tmp.free()
-    bvh = BVHTree.FromBMesh(bm_bvh) if len(bm_bvh.faces) else None
-    bm_bvh.free()
+            me = ob.data
+            mw = ob.matrix_world
+            v_off = len(all_verts)
+            all_verts.extend(mw @ v.co for v in me.vertices)
+            for poly in me.polygons:
+                if len(poly.vertices) >= 3:
+                    all_polys.append(tuple(v_off + vi for vi in poly.vertices))
+    bvh = BVHTree.FromPolygons(all_verts, all_polys) if all_polys else None
 
     return WorldRuntime(
         spec=wspec,

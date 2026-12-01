@@ -275,6 +275,39 @@ def _evaluated_mesh_sole_info(arm: Any, side: str, dg: Any) -> Tuple[float, floa
     return float(loc.x), float(loc.y), float(loc.z), 'armature_fallback'
 
 
+def build_static_support_cache(sc: Any, cast_names: Optional[set] = None) -> List[Tuple[Any, Any, Any, Any, float, float, float, float]]:
+    """Pre-filter static non-actor support meshes & cache world/inverse transforms + XY AABBs ONCE per compile (R3.R2.A3).
+
+    Exact same mesh raycasts & normal checks as uncached `_support_z_at`, eliminating O(F * Actors * SceneObjects) scans.
+    """
+    from mathutils import Vector
+
+    entries: List[Tuple[Any, Any, Any, Any, float, float, float, float]] = []
+    if sc is None:
+        return entries
+    c_set = cast_names or set()
+    for ob in sc.objects:
+        if ob.type != 'MESH' or ob.hide_viewport or ob.hide_render:
+            continue
+        pfx = ob.name.split('_')[0]
+        cname = ob.users_collection[0].name if ob.users_collection else ''
+        if (c_set and pfx in c_set) or cname in ('FX', 'AnimProps') or ob.name.startswith('WeatherP_'):
+            continue
+        # Only cache strictly static support meshes (no animation_data action)
+        if getattr(ob, 'animation_data', None) and getattr(ob.animation_data, 'action', None):
+            continue
+        mw = ob.matrix_world.copy()
+        bb_w = [mw @ Vector(c) for c in ob.bound_box]
+        xs = [p.x for p in bb_w]
+        ys = [p.y for p in bb_w]
+        try:
+            inv = mw.inverted()
+        except Exception:
+            continue
+        entries.append((ob, mw, inv, mw.to_3x3(), min(xs) - 0.15, max(xs) + 0.15, min(ys) - 0.15, max(ys) + 0.15))
+    return entries
+
+
 def _support_z_at(
     wx: float,
     wy: float,
@@ -285,6 +318,7 @@ def _support_z_at(
     cast_names: Optional[set] = None,
     walkable_fn: Optional[Callable[[float, float], float]] = None,
     origin: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    support_cache: Optional[List[Tuple[Any, Any, Any, Any, float, float, float, float]]] = None,
 ) -> Tuple[float, str]:
     """Independently measure support surface Z below `(wx, wy)` via scene raycast (excluding actor meshes) + walkable_fn."""
     from mathutils import Vector
@@ -293,48 +327,68 @@ def _support_z_at(
     analytic_z = (oz + float(walkable_fn(wx - ox, wy - oy))) if walkable_fn is not None else None
 
     if sc is not None and dg is not None:
-        # Raycast directly against non-actor scene mesh objects whose world AABB spans (wx, wy).
-        # Completely eliminates actor shoe-bevel self-shadowing / step-past-deck race conditions
-        # while remaining a 100% real Blender mesh-surface raycast!
         best_hit_z: Optional[float] = None
         best_hit_name: str = ''
         w_org = Vector((wx, wy, approx_z + 0.85))
         w_dn = Vector((0.0, 0.0, -1.0))
-        for ob in sc.objects:
-            if ob.type != 'MESH' or ob.hide_viewport or ob.hide_render:
-                continue
-            pfx = ob.name.split('_')[0]
-            cname = ob.users_collection[0].name if ob.users_collection else ''
-            if (cast_names and pfx in cast_names) or cname in ('FX', 'AnimProps') or ob.name.startswith('WeatherP_'):
-                continue
-            mw = ob.matrix_world
-            bb_w = [mw @ Vector(c) for c in ob.bound_box]
-            xs = [p.x for p in bb_w]
-            ys = [p.y for p in bb_w]
-            if wx < min(xs) - 0.15 or wx > max(xs) + 0.15 or wy < min(ys) - 0.15 or wy > max(ys) + 0.15:
-                continue
-            try:
-                inv = mw.inverted()
-            except Exception:
-                continue
-            l_org = inv @ w_org
-            l_dir = (inv.to_3x3() @ w_dn)
-            if l_dir.length <= 1e-8:
-                continue
-            l_dir.normalize()
-            ok, l_loc, l_nrm, _idx = ob.ray_cast(l_org, l_dir, distance=12.0)
-            if not ok:
-                continue
-            w_loc = mw @ l_loc
-            w_nrm = (mw.to_3x3() @ l_nrm).normalized()
-            if float(w_nrm.z) < 0.45:
-                continue
-            hz = float(w_loc.z)
-            if analytic_z is not None and abs(hz - analytic_z) > 2.2:
-                continue
-            if best_hit_z is None or hz > best_hit_z:
-                best_hit_z = hz
-                best_hit_name = ob.name
+        if support_cache is not None:
+            for ob, mw, inv, mw3, min_x, max_x, min_y, max_y in support_cache:
+                if wx < min_x or wx > max_x or wy < min_y or wy > max_y:
+                    continue
+                l_org = inv @ w_org
+                l_dir = (inv.to_3x3() @ w_dn)
+                if l_dir.length <= 1e-8:
+                    continue
+                l_dir.normalize()
+                ok, l_loc, l_nrm, _idx = ob.ray_cast(l_org, l_dir, distance=12.0)
+                if not ok:
+                    continue
+                w_loc = mw @ l_loc
+                w_nrm = (mw3 @ l_nrm).normalized()
+                if float(w_nrm.z) < 0.45:
+                    continue
+                hz = float(w_loc.z)
+                if analytic_z is not None and abs(hz - analytic_z) > 2.2:
+                    continue
+                if best_hit_z is None or hz > best_hit_z:
+                    best_hit_z = hz
+                    best_hit_name = ob.name
+        else:
+            for ob in sc.objects:
+                if ob.type != 'MESH' or ob.hide_viewport or ob.hide_render:
+                    continue
+                pfx = ob.name.split('_')[0]
+                cname = ob.users_collection[0].name if ob.users_collection else ''
+                if (cast_names and pfx in cast_names) or cname in ('FX', 'AnimProps') or ob.name.startswith('WeatherP_'):
+                    continue
+                mw = ob.matrix_world
+                bb_w = [mw @ Vector(c) for c in ob.bound_box]
+                xs = [p.x for p in bb_w]
+                ys = [p.y for p in bb_w]
+                if wx < min(xs) - 0.15 or wx > max(xs) + 0.15 or wy < min(ys) - 0.15 or wy > max(ys) + 0.15:
+                    continue
+                try:
+                    inv = mw.inverted()
+                except Exception:
+                    continue
+                l_org = inv @ w_org
+                l_dir = (inv.to_3x3() @ w_dn)
+                if l_dir.length <= 1e-8:
+                    continue
+                l_dir.normalize()
+                ok, l_loc, l_nrm, _idx = ob.ray_cast(l_org, l_dir, distance=12.0)
+                if not ok:
+                    continue
+                w_loc = mw @ l_loc
+                w_nrm = (mw.to_3x3() @ l_nrm).normalized()
+                if float(w_nrm.z) < 0.45:
+                    continue
+                hz = float(w_loc.z)
+                if analytic_z is not None and abs(hz - analytic_z) > 2.2:
+                    continue
+                if best_hit_z is None or hz > best_hit_z:
+                    best_hit_z = hz
+                    best_hit_name = ob.name
         if best_hit_z is not None:
             return best_hit_z, f'raycast:{best_hit_name}'
 
@@ -355,6 +409,7 @@ def evaluate_actor_contacts_at_frame(
     walkable_fn: Optional[Callable[[float, float], float]] = None,
     origin: Tuple[float, float, float] = (0.0, 0.0, 0.0),
     contact_anchors: Optional[Dict[str, Tuple[float, float, float]]] = None,
+    support_cache: Optional[List[Tuple[Any, Any, Any, Any, float, float, float, float]]] = None,
 ) -> List[Dict[str, Any]]:
     """Measure real evaluated left/right sole heights, support surface Z, and optional hand-to-anchor reach."""
     cast_names = set(cast.keys())
@@ -368,8 +423,8 @@ def evaluate_actor_contacts_at_frame(
         is_seated = any(k in anim for k in ('sit', 'huddle_rain', 'reach_comfort', 'reach_shoulder', 'comfort_sit'))
         lx, ly, lz, l_src = _evaluated_mesh_sole_info(arm, 'L', dg)
         rx, ry, rz, r_src = _evaluated_mesh_sole_info(arm, 'R', dg)
-        sup_l, sup_src_l = _support_z_at(lx, ly, lz, sc=sc, dg=dg, cast_names=cast_names, walkable_fn=walkable_fn, origin=origin)
-        sup_r, sup_src_r = _support_z_at(rx, ry, rz, sc=sc, dg=dg, cast_names=cast_names, walkable_fn=walkable_fn, origin=origin)
+        sup_l, sup_src_l = _support_z_at(lx, ly, lz, sc=sc, dg=dg, cast_names=cast_names, walkable_fn=walkable_fn, origin=origin, support_cache=support_cache)
+        sup_r, sup_src_r = _support_z_at(rx, ry, rz, sc=sc, dg=dg, cast_names=cast_names, walkable_fn=walkable_fn, origin=origin, support_cache=support_cache)
 
         sd_l = lz - sup_l
         sd_r = rz - sup_r

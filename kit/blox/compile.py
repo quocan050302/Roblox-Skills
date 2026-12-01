@@ -1027,22 +1027,39 @@ for f in range(N):
         WORLD_RT.key_frame(f, t)
 
 # ---------- Pass 2A (read-only evaluation — ZERO keyframe_insert so sc.frame_set is O(1)!) ----------
+# R3.R2.A3: Temporarily mute time-driven WorldTerrain scatter Geometry Nodes ONLY during pure armature/clash
+# sweeps (Pass 2A & Clash Gate) that never read terrain/vegetation, restoring True immediately before shot_repair/metrics/save!
+def _set_terrain_scatter_viewport(enabled: bool):
+    if WORLD_RT is None or getattr(WORLD_RT, 'terrain_obj', None) is None:
+        return
+    for mod in WORLD_RT.terrain_obj.modifiers:
+        if mod.type == 'NODES' and mod.name.startswith('RBX_WorldScatter_'):
+            mod.show_viewport = bool(enabled)
+
+
 RULE_RIGS = [rig for rig in ANIM_RIGS.values() if isinstance(rig, anim_fx.RuleDisplayRig)]
 PASS2_EVAL = []
-for f in range(N):
-    t, s, tl, dur, heads = FRAME_HEADS_META[f]
-    sc.frame_set(f)
-    eval_heads = {}
-    for nm, (hp_old, yaw, k) in heads.items():
-        arm = CAST[nm]
-        pb_h = arm.pose.bones.get('head')
-        eval_h = (arm.matrix_world @ pb_h.tail).copy() if pb_h is not None else hp_old
-        eval_heads[nm] = (eval_h, yaw, k)
-    rig_pos = {}
-    for rig in RULE_RIGS:
-        wp, byaw = rig._resolve_pos(t, s, cast=CAST)
-        rig_pos[rig.name] = (wp.copy() if wp is not None else None, byaw)
-    PASS2_EVAL.append((eval_heads, rig_pos))
+_set_terrain_scatter_viewport(False)
+try:
+    for f in range(N):
+        t, s, tl, dur, heads = FRAME_HEADS_META[f]
+        sc.frame_set(f)
+        eval_heads = {}
+        for nm, (hp_old, yaw, k) in heads.items():
+            arm = CAST[nm]
+            pb_h = arm.pose.bones.get('head')
+            eval_h = (arm.matrix_world @ pb_h.tail).copy() if pb_h is not None else hp_old
+            eval_heads[nm] = (eval_h, yaw, k)
+        rig_pos = {}
+        for rig in RULE_RIGS:
+            wp, byaw = rig._resolve_pos(t, s, cast=CAST)
+            rig_pos[rig.name] = (wp.copy() if wp is not None else None, byaw)
+        PASS2_EVAL.append((eval_heads, rig_pos))
+finally:
+    _set_terrain_scatter_viewport(True)
+
+if _CAMERA_TRUTH is not None and hasattr(_CAMERA_TRUTH, 'clear_role_cache'):
+    _CAMERA_TRUTH.clear_role_cache()
 
 # ---------- Pass 2A.5 (HF1.A2: Pre-verify & auto-repair world camera trajectories on real evaluated frames!) ----------
 if WORLD_RT is not None and _SHOT_REPAIR is not None:
@@ -1077,6 +1094,11 @@ if WORLD_RT is not None and _SHOT_REPAIR is not None:
 _PREV_CAM_EULER = None
 _PREV_CAM_SHOT = -1
 _SHOT_CAM_BOUNDS = {}
+# Hoist per-shot head slices once (avoids O(shot_len^2) list rebuild inside per-frame loop!)
+_SHOT_HEADS_BY_SI = {
+    _si_h: [PASS2_EVAL[_ff][0] for _ff in range(CUTF[_si_h], min(N, CUTF[_si_h + 1]))]
+    for _si_h in range(len(SHOTS))
+}
 for f in range(N):
     t, s, tl, dur, _ = FRAME_HEADS_META[f]
     heads, rig_pos = PASS2_EVAL[f]
@@ -1090,7 +1112,7 @@ for f in range(N):
     if WORLD_RT is not None and s['set'] == WORLD_SET_NAME and s.get('world_cam'):
         _lf_cam = f - CUTF[_si_cam]
         _sn_cam = max(1, CUTF[_si_cam + 1] - CUTF[_si_cam])
-        _shot_heads = [PASS2_EVAL[_ff][0] for _ff in range(CUTF[_si_cam], min(N, CUTF[_si_cam + 1]))]
+        _shot_heads = _SHOT_HEADS_BY_SI[_si_cam]
         _aspect = float(sc.render.resolution_x) / float(max(1, sc.render.resolution_y))
         _e_t, _t_t, lens, _f_t, fst = WORLD_RT.solve_world_cam_frame(
             _si_cam, s, _lf_cam, _sn_cam, FPS, _shot_heads, aspect=_aspect,
@@ -1196,32 +1218,53 @@ def hit(a, b):
 INTENTIONAL_CONTACTS = []
 step = 2
 _check_frames = sorted(set(list(range(0, N, step)) + [min(N - 1, max(0, c)) for c in CUTF[:-1]]))
-for f in _check_frames:
-    sc.frame_set(f)
-    s = SHOTS[shot_index_at_frame(f)]
-    names = [a['who'] for a in s['actors']]
-    contact_allow = {}
-    for a in s['actors']:
-        ca = a.get('contact_ok')
-        if ca is True:
-            contact_allow[a['who']] = set(names)
-        elif isinstance(ca, (list, tuple, set)):
-            contact_allow[a['who']] = set(ca)
-    boxes = {nm: [(o, aabb(o)) for o in chars.body_parts(CAST[nm]) if o.type == 'MESH' and max(o.dimensions) > 0.3] for nm in names}
-    for i in range(len(names)):
-        for j in range(i + 1, len(names)):
-            ni, nj = names[i], names[j]
-            pairs = [(x, y) for x in boxes[ni] for y in boxes[nj] if hit(x[1], y[1])]
-            if pairs:
-                dg = bpy.context.evaluated_depsgraph_get()
-                for x, y in pairs:
-                    if BVHTree.FromObject(x[0], dg).overlap(BVHTree.FromObject(y[0], dg)):
-                        is_allowed = (nj in contact_allow.get(ni, ())) or (ni in contact_allow.get(nj, ()))
-                        if is_allowed:
-                            INTENTIONAL_CONTACTS.append(f'{f}:{x[0].name}/{y[0].name}')
-                        else:
-                            CLASH.append(f'{f}:{x[0].name}/{y[0].name}')
-                        break
+_BODY_PARTS_CACHE = {
+    nm: [o for o in chars.body_parts(CAST[nm]) if o.type == 'MESH' and max(o.dimensions) > 0.3]
+    for nm in CAST
+}
+_set_terrain_scatter_viewport(False)
+try:
+    for f in _check_frames:
+        s = SHOTS[shot_index_at_frame(f)]
+        names = [a['who'] for a in s['actors']]
+        if len(names) < 2:
+            continue
+        sc.frame_set(f)
+        contact_allow = {}
+        for a in s['actors']:
+            ca = a.get('contact_ok')
+            if ca is True:
+                contact_allow[a['who']] = set(names)
+            elif isinstance(ca, (list, tuple, set)):
+                contact_allow[a['who']] = set(ca)
+        boxes = {nm: [(o, aabb(o)) for o in _BODY_PARTS_CACHE.get(nm, ())] for nm in names}
+        bvh_cache = {}
+        dg = None
+        for i in range(len(names)):
+            for j in range(i + 1, len(names)):
+                ni, nj = names[i], names[j]
+                pairs = [(x, y) for x in boxes[ni] for y in boxes[nj] if hit(x[1], y[1])]
+                if pairs:
+                    if dg is None:
+                        dg = bpy.context.evaluated_depsgraph_get()
+                    for x, y in pairs:
+                        bx = bvh_cache.get(x[0].name)
+                        if bx is None:
+                            bx = BVHTree.FromObject(x[0], dg)
+                            bvh_cache[x[0].name] = bx
+                        by = bvh_cache.get(y[0].name)
+                        if by is None:
+                            by = BVHTree.FromObject(y[0], dg)
+                            bvh_cache[y[0].name] = by
+                        if bx.overlap(by):
+                            is_allowed = (nj in contact_allow.get(ni, ())) or (ni in contact_allow.get(nj, ()))
+                            if is_allowed:
+                                INTENTIONAL_CONTACTS.append(f'{f}:{x[0].name}/{y[0].name}')
+                            else:
+                                CLASH.append(f'{f}:{x[0].name}/{y[0].name}')
+                            break
+finally:
+    _set_terrain_scatter_viewport(True)
 _clash_tmp = os.path.join(EP, f'.clash.tmp.{os.getpid()}.txt')
 with open(_clash_tmp, 'w', encoding='utf8') as _fh:
     _fh.write('\n'.join(CLASH))
@@ -1273,9 +1316,14 @@ _sample_frames = sorted(_sample_frames)
 _metrics_frames = []
 _all_contact_rows = []
 _cast_name_set = set(CAST.keys())
+_mid_frames = {0, max(0, N - 1)} | {min(N - 1, max(0, (CUTF[si] + CUTF[si + 1]) // 2)) for si in range(len(SHOTS))}
+_support_cache = (
+    _CONTACT_SOLVER.build_static_support_cache(sc, _cast_name_set)
+    if (WORLD_RT is not None and _CONTACT_SOLVER is not None and hasattr(_CONTACT_SOLVER, 'build_static_support_cache'))
+    else None
+)
 for _sf in _sample_frames:
     sc.frame_set(_sf)
-    bpy.context.view_layer.update()
     _dg_ev = bpy.context.evaluated_depsgraph_get()
     _si = shot_index_at_frame(_sf)
     _s = SHOTS[_si]
@@ -1288,6 +1336,7 @@ for _sf in _sample_frames:
             walkable_fn=WORLD_RT.walkable_z,
             origin=WORLD_RT.origin,
             contact_anchors=WORLD_RT.contact_anchors_world,
+            support_cache=_support_cache,
         )
         _all_contact_rows.extend(_c_rows)
         _frame_contacts = {cr['actor']: cr for cr in _c_rows}
@@ -1327,7 +1376,6 @@ for _sf in _sample_frames:
         _row['camera_truth'] = _ct_row
 
         # Evaluate semantic region masks on shot midpoints + frame 0 + final frame
-        _mid_frames = {0, max(0, N - 1)} | {min(N - 1, max(0, (CUTF[si] + CUTF[si + 1]) // 2)) for si in range(len(SHOTS))}
         if _sf in _mid_frames:
             _rm = _CAMERA_TRUTH.evaluate_semantic_region_masks(sc, _dg_ev, CAM, WORLD_RT)
             _rm['frame'] = _sf
